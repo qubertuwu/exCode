@@ -8,7 +8,7 @@ use std::cell::Cell;
 
 use opencode_i18n::t;
 use opencode_ui::palette::{Elevate, Pal, kit};
-use opencode_ui::style::{COMPOSER_RADIUS, composer_fill, dock_w};
+use opencode_ui::style::{composer_fill, composer_radius, dock_w};
 use opencode_ui::widgets::{
     BODY, BODY_MED, DialogKind, DialogSize, Fit, button, dialog_card, dialog_window, sized_modal,
 };
@@ -267,7 +267,7 @@ pub(super) fn free_limit_panel(p: &Pal) -> El {
         .label_static(t!("session.freeLimit.title"))
         .w_full()
         .max_w(dock_w())
-        .corners([COMPOSER_RADIUS; 4])
+        .corners([composer_radius(); 4])
         .box_shadow(Pal::ring_out(p.bg_base))
         .fill(composer_fill(p))
         .elevate(p.raised)

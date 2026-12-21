@@ -160,3 +160,36 @@ mod web {
 
 #[cfg(target_arch = "wasm32")]
 pub use web::*;
+
+/// New-session wordmark: branded text when the eXCode plugin names another brand, otherwise the
+/// original OpenCode logo unchanged.
+pub fn wordmark(s: &crate::App, p: &opencode_ui::palette::Pal, width: f32, top: Option<f32>, dark: bool) -> rune::El {
+    let brand = opencode_ui::excode_style::brand_name();
+    if brand == "OpenCode" {
+        return view::wordmark(s, p, width, top, dark);
+    }
+    let width = f64::from(if width > 0.0 { width } else { 1280.0 });
+    let span = 0.8 * (width - 48.0).min(720.0);
+    let bh = span * 42.0 / 234.0;
+    let chars = brand.chars().count().max(1) as f32;
+    let size = (bh * 0.95)
+        .min(span / (f64::from(chars) * 0.64 + 0.25))
+        .clamp(12.0, 160.0) as f32;
+    let mut font = rune::TextStyle::new(size, 650.0).lh(bh as f32).tracking(if chars <= 6.0 { 2.0 } else { 0.6 });
+    font = font.family(opencode_ui::excode_style::ui_font().map_or(rune::Family::Sans, |name| rune::Family::intern(&name)));
+    let boxed = rune::el()
+        .key("wordmark-box")
+        .w(span as f32)
+        .h(bh as f32)
+        .instant_changes()
+        .center()
+        .child(
+            rune::text(brand)
+                .key("wordmark")
+                .font(font)
+                .color(p.standard.icon.alpha(0.16))
+                .align(rune::Align::Center)
+                .truncate(),
+        );
+    rune::row().key("wordmark-row").w_full().justify_center().child(boxed)
+}

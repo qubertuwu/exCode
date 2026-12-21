@@ -34,7 +34,20 @@ use opencode_ui::themes;
 
 pub use adapter::{apply_args, poll};
 use host::AppearanceHost;
-pub use opencode_feature_settings::{CODE_FONTS, ReduceMotion, UI_FONTS, families, font_index};
+pub use opencode_feature_settings::{CODE_FONTS, ReduceMotion, UI_FONTS, font_index};
+
+/// Families for `settings`, with the eXCode plugin's UI font ahead of the saved sans choice.
+pub fn families(settings: &Settings) -> (String, String) {
+    let (sans, mono) = opencode_feature_settings::families(settings);
+    let Some(font) = opencode_ui::excode_style::ui_font() else { return (sans, mono) };
+    let clean: String = font
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.'))
+        .collect();
+    let clean = clean.trim();
+    if clean.is_empty() { return (sans, mono); }
+    (format!("\"{clean}\", {sans}"), mono)
+}
 
 pub(super) fn cli_arg(name: &str) -> Option<String> {
     let args = rune::extra_args();

@@ -141,14 +141,13 @@ pub const CONTENT_W: f32 = 696.0;
 pub const DOCK_SIDE: f32 = 12.0;
 pub const DOCK_W: f32 = CONTENT_W + 2.0 * DOCK_SIDE;
 
-/// The composer box's corner radius: Desktop's form is `rounded-xl`, 10 px (`editor.tsx:254`).
-/// The new-session Easter egg's paddle grows out of the composer from this radius.
+/// Desktop's composer radius (`rounded-xl`, 10 px); the egg's paddle grows from it.
 pub const COMPOSER_RADIUS: f32 = 10.0;
-
-/// The composer surface's background fill: `layer1` in dark mode, `bg_base` in light mode.
-pub fn composer_fill(p: &Pal) -> Color {
-    if p.dark { p.layer1 } else { p.bg_base }
-}
+pub fn composer_radius() -> f32 { crate::excode_style::composer_radius(COMPOSER_RADIUS) }
+pub fn popup_radius() -> f32 { crate::excode_style::panel_radius(6.0) }
+pub fn row_radius() -> f32 { crate::excode_style::row_radius(4.0) }
+/// Composer background fill: `layer1` in dark mode, `bg_base` in light mode.
+pub fn composer_fill(p: &Pal) -> Color { if p.dark { p.layer1 } else { p.bg_base } }
 
 /// Shared outline quote glyph used by quote buttons and quote cards.
 pub static OUTLINE_QUOTE: Icon = Icon {

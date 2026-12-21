@@ -15,8 +15,8 @@ use opencode_kernel::Slot;
 use rune::machine::Effects;
 use rune::time::Instant;
 use rune::{
-    Anim, Color, Cx, Direction, Easing, El, LineCap, LineJoin, Path, Shape, StrokeStyle,
-    Transition, Tx, canvas, el,
+    Align, Anim, Color, Cx, Direction, Easing, El, LineCap, LineJoin, Path, Shape, StrokeStyle,
+    TextStyle, Transition, Tx, canvas, el, text,
 };
 
 use crate::palette::Pal;
@@ -523,15 +523,17 @@ pub(super) fn view(s: &App, p: &Pal, cx: &Cx<App>, safe: [f32; 4], reduced_motio
     let (main, [mark_x, mark_y, mark_w, mark_h]) = wordmark_rect(s, cx, safe);
 
     let stroke = p.icon_faint.alpha(p.icon_faint.a * 0.5);
+    let brand = opencode_ui::excode_style::brand_name();
     let mark = (mark_w > 0.0 && mark_h > 0.0).then(|| {
         // Match `main-content`'s `.paint_contained(main)` so fractional-DPI pixel snapping aligns
         // the splash outline with `draft.rs` / `egg::view::wordmark` to 0 px.
-        el().key("first-launch-splash-stage")
+        let stage = el().key("first-launch-splash-stage")
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
             .dir(Direction::Ltr)
             .unmirrored()
-            .paint_contained(main)
-            .child(
+            .paint_contained(main);
+        if brand == "OpenCode" {
+            stage.child(
                 canvas(wordmark_shape(stroke, progress))
                     .key("first-launch-splash-mark")
                     .absolute(mark_x, mark_y)
@@ -539,6 +541,24 @@ pub(super) fn view(s: &App, p: &Pal, cx: &Cx<App>, safe: [f32; 4], reduced_motio
                     .dir(Direction::Ltr)
                     .unmirrored(),
             )
+        } else {
+            let chars = brand.chars().count().max(1) as f32;
+            let size = (mark_h * 0.95).min(mark_w / (chars * 0.64 + 0.25)).clamp(12.0, 160.0);
+            let font = TextStyle::new(size, 650.0).lh(mark_h).tracking(if chars <= 6.0 { 1.6 } else { 0.5 });
+            stage.child(
+                el().key("first-launch-splash-mark")
+                    .absolute(mark_x, mark_y)
+                    .size(mark_w, mark_h)
+                    .center()
+                    .child(
+                        text(brand)
+                            .font(font)
+                            .color(p.text.alpha(0.84 * progress.clamp(0.0, 1.0)))
+                            .align(Align::Center)
+                            .truncate(),
+                    ),
+            )
+        }
     });
 
     let mut overlay = el()

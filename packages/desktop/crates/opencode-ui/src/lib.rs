@@ -11,6 +11,8 @@
 pub mod compact_comment;
 pub mod dialog;
 pub mod drum;
+pub mod excode_style;
+
 mod field_selection;
 pub use field_selection::{SystemAccentGuard, enter_system_accent};
 pub mod find_bar;

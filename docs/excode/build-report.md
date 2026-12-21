@@ -225,3 +225,26 @@ for GNU/Linux 6.1.0, BuildID[sha1]=4f7a1e6eab44c3b1138f9f37a112b22994bbbcae, not
 
 **Статус: все 4 шага задания выполнены.** Готово к следующему шагу (push / релиз) —
 по заданию сейчас НЕ делается.
+
+## 6. Phase 2 — релиз `v0.2.0-phase2`
+
+Шаг 2.5: финальный хук смены темы, сборка, архив и публикация.
+
+- **Хук живой смены темы** (`apps/desktop/src/plugin_host/services/store.rs`):
+  `sync_excode_style` читает `activeTheme` из JSON `state` плагина `excode` и вызывает
+  `opencode_ui::themes::set_active(id)` (с резолвом зарегистрированного id `excode:<id>`).
+  Неизвестная или ещё не зарегистрированная тема игнорируется; при изменении применяется
+  `plugin_host::bump()` и обновление шрифтов.
+- **Guardrails** (`bash scripts/guardrails.sh` из `packages/desktop`):
+  `guardrails: ok (14/14 passed in 4.6s)`, exit 0.
+- **Сборка** (`cargo build --locked -p opencode-desktop --profile release-quick`):
+  exit 0 за 3m46s; бинарь `target/release-quick/opencode-desktop` 255 396 824 байт;
+  `--version` → `opencode-rune 0.0.1 (local)`, exit 0.
+- **Архив** (`dist-release/excode-desktop-linux-x86_64.tar.zst`): 62 065 670 байт,
+  SHA256 `434ccaaffb2070d9c433c935a29d46085eb7a2b91f17ebba5de640c36cb4cdf7`.
+  Внутри: `bin/excode-desktop` (stripped), `.desktop` (`eXCode`), 9 иконок,
+  `share/doc/excode-desktop/README.md`, `SHA256SUMS.txt`.
+- **Проверка**: `zstd -t` OK, `sha256sum -c` внешняя и внутренняя (12/12) OK,
+  запуск бинаря из архива `opencode-rune 0.0.1 (local)` OK.
+- **Публикация**: коммит в `main`, push в `origin/main`, GitHub Release
+  `v0.2.0-phase2` в `qubertuwu/exCode` с архивом и `SHA256SUMS.txt`.

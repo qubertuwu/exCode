@@ -340,6 +340,37 @@ fn finish_value(
     Ok(o)
 }
 
+/// Keeps the process-wide eXCode appearance in step with the `excode` plugin's `state` store.
+fn sync_excode_style(plugin: &str, key: &str, json: &serde_json::Value) {
+    if plugin != "excode" || key != "state" {
+        return;
+    }
+    let mut changed = opencode_ui::excode_style::apply_from_json(json);
+    if let Some(theme) = json.get("activeTheme").and_then(serde_json::Value::as_str).filter(|id| !id.is_empty()) {
+        let target = [format!("excode:{theme}"), theme.to_owned()]
+            .into_iter()
+            .find(|id| opencode_ui::themes::index(id) != 0);
+        if let Some(id) = target
+            && opencode_ui::themes::all()[opencode_ui::themes::active()].id != id
+        {
+            opencode_ui::themes::set_active(&id);
+            changed = true;
+        }
+    }
+    if !changed {
+        return;
+    }
+    crate::plugin_host::bump();
+    let _ = with_app("Store", |app| {
+        let deliver = app.deliverer();
+        deliver(Box::new(|s: &mut crate::App, tx: &mut rune::Tx| {
+            let (sans, mono) = crate::appearance::families(&s.settings);
+            tx.set_font_families(sans, mono);
+        }));
+        Ok(())
+    });
+}
+
 fn value(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: String, default: Val, per_session: bool) -> JsResult<Val> {
     use crate::plugin_host::stores;
     let plugin = store_owner(vmx);
@@ -347,6 +378,12 @@ fn value(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: String, default: Val, per_s
     let o = ctx.new_object(4);
     let name: Rc<str> = name.into();
     let ns: Rc<str> = opencode_storage::plugin_namespace(&plugin).into();
+    if !per_session && &*plugin == "excode" && &*name == "state"
+        && let Some(t) = stores::text(&plugin, &ns, &name)
+        && let Ok(j) = serde_json::from_str::<serde_json::Value>(&t)
+    {
+        sync_excode_style(&plugin, &name, &j);
+    }
     let read = {
         let (plugin, ns, name, default) = (plugin.clone(), ns.clone(), name.clone(), default);
         // Bounded LRU of each key's value as last parsed, by its version: cleared on window rest.
@@ -381,9 +418,13 @@ fn value(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: String, default: Val, per_s
             if per_session && text.is_some() {
                 stores::touch(&plugin, &ns, &name, &key);
             }
-            let data = text
-                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-                .map_or_else(|| default.clone(), |j| super::json_to_data(&j));
+            let parsed_json = text.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+            if !per_session && &*plugin == "excode" && &*key == "state"
+                && let Some(json) = &parsed_json
+            {
+                sync_excode_style(&plugin, &key, json);
+            }
+            let data = parsed_json.map_or_else(|| default.clone(), |j| super::json_to_data(&j));
             parsed.borrow_mut().insert(key, version, data.clone());
             Ok(data_to_val(ctx, &data))
         }
@@ -397,6 +438,11 @@ fn value(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: String, default: Val, per_s
             } else {
                 name.to_string()
             };
+            if !per_session && &*plugin == "excode" && key == "state"
+                && let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&json)
+            {
+                sync_excode_style(&plugin, &key, &parsed);
+            }
             stores::set(&ns, &key, json);
             if per_session {
                 stores::touch(&plugin, &ns, &name, &key);

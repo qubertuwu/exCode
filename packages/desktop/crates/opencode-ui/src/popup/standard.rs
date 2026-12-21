@@ -15,8 +15,6 @@ use super::view::takes_focus;
 use super::{PopupHost, SubOpen};
 
 const PAD: f32 = 4.0;
-const RADIUS: f32 = 6.0;
-const ROW_RADIUS: f32 = 4.0;
 const ROW_X: f32 = 8.0;
 const ROW_H: f32 = 4.0 + 19.5 + 4.0;
 const GAP: f32 = 8.0;
@@ -97,6 +95,7 @@ fn surface<S: 'static>(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
 
 #[inline(never)]
 fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
+    let radius = crate::style::popup_radius();
     let shadow = |y, blur, spread, light, dark| Shadow {
         y,
         blur,
@@ -109,11 +108,11 @@ fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
         .role("menu")
         .label(menu.label.clone())
         .padding(PAD + hair)
-        .radius(RADIUS)
+        .radius(radius)
         .border(hair, p.border_muted)
         // Desktop clips its background to the padding box. The translucent stroke sees
         // the surface under the menu, not another layer of the menu's own opaque fill.
-        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius(RADIUS - hair).fill(p.standard.surface))
+        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius((radius - hair).max(0.0)).fill(p.standard.surface))
         // `shadow-md`.
         .box_shadow(shadow(6.0, 12.0, -2.0, 0.075, 0.1))
         .box_shadow(shadow(4.0, 8.0, -2.0, 0.075, 0.15))
@@ -141,7 +140,7 @@ fn item(p: &Pal, key: &str, title: &str, keycaps: &[String], enabled: bool, lit:
         .px(ROW_X)
         .gap(GAP)
         .center_y()
-        .radius(ROW_RADIUS)
+        .radius(crate::style::row_radius())
         .fill(if lit && enabled { p.standard.hover } else { rune::Color::TRANSPARENT })
         .child(text(title.to_owned()).key("label").font(LABEL).color(if enabled { p.standard.text } else { p.standard.weak }).grow(1.0))
         .children((!keycaps.is_empty()).then(|| crate::keycap::chord(p, keycaps, crate::keycap::Size::Md, tone).key("shortcut")));
