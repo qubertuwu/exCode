@@ -1,0 +1,11 @@
+#:schema ../plugin.schema.json
+id = "excode"
+name = "eXCode"
+version = "0.1.0"
+contract = "1.22"
+description = "The isolated eXCode module: themes, skins, mascot, gateway, autoprompts and the hub (Phase 1 skeleton)"
+entry = "init.js"
+
+[[stores]]
+name = "state"
+scope = "global"

@@ -10,6 +10,7 @@ node_modules
 playground
 tmp
 dist
+dist-release/
 dist-node
 ts-dist
 .turbo

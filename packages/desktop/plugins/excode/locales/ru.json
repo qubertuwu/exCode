@@ -1,0 +1,14 @@
+{
+  "title": "eXCode",
+  "description": "Изолированный модуль eXCode",
+  "category.view": "Просмотр",
+  "command.about": "О eXCode",
+  "stage.themes": "Темы",
+  "stage.skins": "Скины",
+  "stage.mascot": "Маскот",
+  "stage.gateway": "Шлюз",
+  "stage.autoprompts": "Автопромпты",
+  "stage.hub": "Хаб",
+  "status.phase": "Фаза 1 · каркас",
+  "status.ready": "eXCode готов"
+}

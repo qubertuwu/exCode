@@ -1,0 +1,14 @@
+{
+  "title": "eXCode",
+  "description": "The isolated eXCode module",
+  "category.view": "View",
+  "command.about": "About eXCode",
+  "stage.themes": "Themes",
+  "stage.skins": "Skins",
+  "stage.mascot": "Mascot",
+  "stage.gateway": "Gateway",
+  "stage.autoprompts": "Autoprompts",
+  "stage.hub": "Hub",
+  "status.phase": "Phase 1 · skeleton",
+  "status.ready": "eXCode is ready"
+}
