@@ -282,9 +282,11 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
         })
         .on_pointer_move_local(|s: &mut App, ev: rune::PointerEvent, tx| {
             tx.live_only();
+            opencode_ui::excode_fx::update_pointer(ev.window_x, ev.window_y, false);
             crate::plugin_host::services::shaders::feed_pointer(s, ev.window_x, ev.window_y, ev.w, ev.h, false);
         })
         .on_any_press(|s: &mut App, _, at, tx| {
+            opencode_ui::excode_fx::update_pointer(at.window_x, at.window_y, true);
             crate::plugin_host::services::shaders::feed_pointer(s, at.window_x, at.window_y, at.w, at.h, true);
             crate::tabs::navigation::cancel(s);
             let changed = crate::panels::on_window_press(s, [at.window_x, at.window_y])

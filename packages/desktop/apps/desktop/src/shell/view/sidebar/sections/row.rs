@@ -503,7 +503,11 @@ fn build_pill(
         }
     };
     let cut = |e: El| e.transition(rune::Transition::none()).motion_intent(rune::MotionIntent::CUT);
-    let tail_box = || el().key("tail").pin(None, Some((super::ROW_H - SLOT) * 0.5), Some(SLOT_END), None).size(SLOT, SLOT);
+    let line2 = m.line2.design.second_line(p, m.line2.project, m.line2.server.as_deref(), age.as_deref(), meta);
+    let two = line2.is_some();
+    let row_h = if two { TWO_LINE_H } else if opencode_ui::excode_style::is_material_you() { 36.0 } else { super::ROW_H };
+    let pin_h = if two { super::ROW_H } else { row_h };
+    let tail_box = || el().key("tail").pin(None, Some((pin_h - SLOT) * 0.5), Some(SLOT_END), None).size(SLOT, SLOT);
     let tail = (!is_editing).then(|| match drag_count {
         Some(n) => Some(cut(row().key("drag-count").pin(None, Some(5.0), Some(SLOT_END), None).h(18.0).min_w(18.0).px(5.0)
             .center().radius(9.0).fill(p.bg_accent).a11y_hidden().child(text(n.to_string()).font(BADGE_FONT).color(Color::WHITE)))),
@@ -526,7 +530,7 @@ fn build_pill(
                 (true, Some(st)) => Some(cut(
                     side_by_side_slot("tail", st, close.instant_changes()).pin(
                         None,
-                        Some((super::ROW_H - SLOT) * 0.5),
+                        Some((pin_h - SLOT) * 0.5),
                         Some(SLOT_END),
                         None,
                     ),
@@ -565,18 +569,11 @@ fn build_pill(
     };
     let speaker = m.heard.map(|id| give_way(super::super::pins::speaker_mark(p, id).mr(if show_draft { 0.0 } else { mark_clear - 8.0 })));
     let draft_badge = show_draft.then(|| give_way(el().key("draft-badge").size(16.0, 16.0).center().mr(if preview_only && !has_status { 0.0 } else { 18.0 + tail_extra }).child(super::super::pins::draft_mark(p))));
-    // Show on row's second line, under the title, as on Recent's rows.
-    let design = m.line2.design;
-    let line2 = design.second_line(p, m.line2.project, m.line2.server.as_deref(), age.as_deref(), meta);
-    let two = line2.is_some();
-    let row_h = if two { TWO_LINE_H } else { super::ROW_H };
     let pill = row().w_full().h(row_h).px(8.0).gap(8.0);
     // A two-line row hangs its avatar and slot from the first line, which centres where a
     // one-line row's does (14 pt down), so the slot and actions keep their place.
     let pill = if two { pill.items_start().pt(6.0) } else { pill.center_y() };
     let pill = pill
-        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
         .child(super::look::wash(fill))
         // The project's avatar leads only while its name isn't shown, as Recent's tile does.
         .children(has_avatar.then(|| el().size(16.0, 16.0).center().a11y_hidden().child(avatar)));
@@ -587,13 +584,13 @@ fn build_pill(
         pill.child(title).children(speaker).children(draft_badge)
     };
     let acts = acts.map(|(bar, _)| {
-        let bar = bar.pin(None, Some((super::ROW_H - ACTION_BTN) * 0.5), Some(acts_end), None);
+        let bar = bar.pin(None, Some((pin_h - ACTION_BTN) * 0.5), Some(acts_end), None);
         if always_acts { bar } else { bar.group_opacity(0.0, 1.0) }
     });
     // The age sits where the status would, or before the ✕ while it always shows.
     let slot_age = slot_age.map(|a| {
         let end = age_inset + if tail_extra > 0.0 { SLOT_END + SLOT + SLOT_GAP } else { SLOT_END };
-        let a = cut(slot_age_el(a, 16.0, meta).h(SLOT).pin(None, Some((super::ROW_H - SLOT) * 0.5), Some(end), None));
+        let a = cut(slot_age_el(a, 16.0, meta).h(SLOT).pin(None, Some((pin_h - SLOT) * 0.5), Some(end), None));
         // Wider than the slot, it gives way to actions that always show, which start past the ✕.
         match () {
             _ if tail_extra > 0.0 || !has_close => a,
@@ -602,11 +599,13 @@ fn build_pill(
         }
     });
     let mut pill = pill.children(tail).children(slot_age).children(acts);
-    pill = if lifted {
+    let pill = opencode_ui::excode_fx::row_pill(pill, p, m.active || lifted);
+    let pill = if lifted {
         pill.motion(super::GLIDE).elevate(p.floating)
+    } else if preview_only {
+        pill.motion(super::GLIDE).box_shadow(Pal::ring_in(super::look::pill_ring(p, m.picked)))
     } else {
-        let motion = if preview_only { super::GLIDE } else { Spring::NONE };
-        pill.motion(motion).box_shadow(Pal::ring_in(super::look::pill_ring(p, m.picked)))
+        pill.motion(opencode_ui::excode_fx::pill_motion()).box_shadow(Pal::ring_in(super::look::pill_ring(p, m.picked)))
     };
     PillBuilt { pill, selection_ring, row_h }
 }
@@ -630,19 +629,19 @@ pub(super) fn preview_tab(
     let meta = tab_meta(s, t, nav_order, active, None, true, shown, now_minute_ms, &[], bare);
     let built = build_pill(s, p, &meta, None, 0.0, None, show_hints, session_view::style::hover_none(), None, lifted, drag_count, true, bare);
     let row_h = built.row_h;
-    let two = row_h > super::ROW_H;
+    let two = row_h >= TWO_LINE_H;
     let stacked = drag_count.map(|_| {
         el().key("stack")
             .pin(Some(3.0), Some(3.0), Some(3.0), None)
             .h(row_h)
-            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
-            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
+            .radius(opencode_ui::excode_fx::row_pill_radius())
+            .fill(if opencode_ui::excode_style::is_material_you() || opencode_ui::excode_style::is_liquid_glass() { p.row_active } else { p.bg_deep })
             .box_shadow(Pal::ring_in(built.selection_ring))
             .a11y_hidden()
     });
     let mut wrap = el().w_full().h(row_h).children(stacked).child(built.pill.key("pill"));
     if meta.muted {
-        wrap = super::super::pins::marked_slot(wrap, muted_bell(p, two, super::ROW_H), meta.raw_mark);
+        wrap = super::super::pins::marked_slot(wrap, muted_bell(p, two, row_h), meta.raw_mark);
     }
     wrap
 }
@@ -738,7 +737,7 @@ fn build_tab_row(
         })
         .child(r);
     if m.muted {
-        slot = super::super::pins::marked_slot(slot, muted_bell(p, row_h > super::ROW_H, super::REACH + super::ROW_H), m.raw_mark);
+        slot = super::super::pins::marked_slot(slot, muted_bell(p, row_h >= TWO_LINE_H, super::REACH + super::ROW_H), m.raw_mark);
     }
     slot = if place.over { slot.raise() } else { slot };
     if hidden_by_preview {

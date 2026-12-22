@@ -1,7 +1,7 @@
 #:schema ../plugin.schema.json
 id = "excode"
 name = "eXCode"
-version = "0.5.0"
+version = "0.6.0"
 contract = "1.22"
 description = "eXCode skins (Original, Material You M3 Expressive, Apple Liquid Glass Clear/Tinted), clean palette settings and the interactive Clawd mascot"
 entry = "init.js"

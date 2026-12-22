@@ -3,7 +3,7 @@
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
 use opencode_ui::style::INSTANT;
-use rune::{El, TextStyle, icon, row, text};
+use rune::{Color, El, TextStyle, icon, row, text};
 use rune_theme_opencode::icons as ic;
 
 /// Ghost toolbar button around any label: `button-v2` ghost-muted at size normal
@@ -12,16 +12,25 @@ use rune_theme_opencode::icons as ic;
 /// end, in `icon-icon-muted` (`icon-icon-base` while `open`). Its keyboard ring sits 2 inside it
 /// (`editor.css:70-73`).
 pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: bool) -> El {
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let skinned = glass || m3;
     let room = chevron;
-    row()
+    let el = row()
         .key(key)
         .role("button")
-        .h(28.0)
-        .pl(11.0)
-        .pr(if room { 7.0 } else { 11.0 })
+        .h(if skinned { 30.0 } else { 28.0 })
+        .pl(if skinned { 12.0 } else { 11.0 })
+        .pr(if skinned { 12.0 } else if room { 7.0 } else { 11.0 })
+        .py(if m3 { 4.0 } else if skinned { 5.0 } else { 0.0 })
         .gap(4.0)
         .center_y()
-        .radius(6.0)
+        .radius(if skinned { 999.0 } else { 6.0 })
+        .fill(if m3 { p.layer3 } else if glass { if opencode_ui::excode_style::glass_tinted() { p.frost } else { Color::WHITE.alpha(if p.dark { 0.18 } else { 0.62 }) } } else { Color::TRANSPARENT })
+        .border(
+            if glass { 1.0 } else { 0.0 },
+            if glass { if opencode_ui::excode_style::glass_tinted() { p.border } else { Color::WHITE.alpha(if p.dark { 0.35 } else { 0.72 }) } } else { Color::TRANSPARENT },
+        )
         .hover(p.hover)
         .press(p.pressed)
         .focus_inset(p)
@@ -31,7 +40,21 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
                 .key("chevron")
                 .color(if open { p.icon } else { p.icon_muted })
                 .opacity_motion(INSTANT)
-        }))
+        }));
+    let el = opencode_ui::excode_fx::interactive_pill(el);
+    if m3 {
+        opencode_ui::excode_fx::m3_surface(el, 999.0, p.accent, p.dark)
+    } else if glass {
+        opencode_ui::excode_fx::glass_surface(
+            el,
+            999.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else {
+        el
+    }
 }
 
 /// The `/` between a provider and its model (`slash.css`): the neighbouring text's size and

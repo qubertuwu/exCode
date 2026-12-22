@@ -16,7 +16,7 @@
  *   M3_PRESET_SEEDS                         -> [{ id, name, seed }]
  */
 
-const DEFAULT_SEED = "#6750A4";
+const DEFAULT_SEED = "#76C893";
 const HCT2OKLCH = 1 / 380;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -218,9 +218,18 @@ function roleColor(pal, spec, dark) {
  * Light: Tone ~98.5 / 94.5 / 92 / 89.5 / 87.
  */
 function surfaces(seedHex, isDark) {
+  if (isDark && String(seedHex || "").toUpperCase() === "#76C893") {
+    return {
+      bgBase: "#303234",
+      bgDeep: "#3A3D3F",
+      layer1: "#3D4043",
+      layer2: "#4D5053",
+      layer3: "#5E6165"
+    };
+  }
   const s = seedInfo(seedHex);
-  const c = 8.5;
-  const levels = isDark ? [7.5, 12, 16, 20.5, 25.5] : [98.5, 94.5, 92, 89.5, 87];
+  const c = isDark ? 2.2 : 4.5;
+  const levels = isDark ? [20.5, 25.5, 27, 34, 41] : [98, 94.5, 92, 89.5, 87];
   return {
     bgBase: tone(s.h, c, levels[0]),
     bgDeep: tone(s.h, c, levels[1]),
@@ -247,6 +256,35 @@ function scheme(seedHex, isDark) {
   out.surfaceContainer = surf.layer1;
   out.surfaceContainerHigh = surf.layer2;
   out.surfaceContainerHighest = surf.layer3;
+  if (dark && String(seedHex || "").toUpperCase() === "#76C893") {
+    Object.assign(out, {
+      primary: "#B8E6C1",
+      onPrimary: "#15331D",
+      primaryContainer: "#B8E6C1",
+      onPrimaryContainer: "#15331D",
+      secondary: "#B7CCBC",
+      onSecondary: "#22352A",
+      secondaryContainer: "#5C6D63",
+      onSecondaryContainer: "#FFFFFF",
+      tertiary: "#9FD0D9",
+      onTertiary: "#00363D",
+      tertiaryContainer: "#9FD0D9",
+      onTertiaryContainer: "#00363D",
+      error: "#FFB4AB",
+      onError: "#690005",
+      errorContainer: "#93000A",
+      onErrorContainer: "#FFDAD6",
+      onSurface: "#FFFFFF",
+      onSurfaceVariant: "#C7C8CA",
+      outline: "#909295",
+      outlineVariant: "#44474A",
+      surfaceDim: "#2A2C2E",
+      surfaceBright: "#434649",
+      inverseSurface: "#E4E4E5",
+      inverseOnSurface: "#303234",
+      inversePrimary: "#3D6B4C"
+    });
+  }
   return out;
 }
 
@@ -325,10 +363,10 @@ function buildVariant(seedHex, dark, opts) {
   const warning = tone(hW, 60, dark ? 82 : 36);
   const info = tone(hI, 44, dark ? 80 : 40);
 
-  const layer0 = s.surfaceContainerLowest;
-  const layer1 = s.surfaceContainerLow;
-  const layer2 = s.surfaceContainer;
-  const layer3 = s.surfaceContainerHigh;
+  const layer0 = s.surfaceContainerLow;
+  const layer1 = s.surfaceContainer;
+  const layer2 = s.surfaceContainerHigh;
+  const layer3 = s.surfaceContainerHighest;
   const layer4 = s.surfaceContainerHighest;
 
   const seeds = {
@@ -469,7 +507,7 @@ function buildCustomThemeSpec(custom) {
 }
 
 const M3_PRESET_SEEDS = [
-  { id: "violet", name: "Violet", seed: "#6750A4" },
+  { id: "sage", name: "Sage Mint", seed: "#76C893" },
   { id: "teal", name: "Teal Expressive", seed: "#006B5A" },
   { id: "blue", name: "Google Blue", seed: "#0B57D0" },
   { id: "rose", name: "Rose", seed: "#B3265A" },

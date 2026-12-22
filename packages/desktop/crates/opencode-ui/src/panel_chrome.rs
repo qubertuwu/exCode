@@ -80,9 +80,20 @@ fn sidebar_toggle_shell(p: &Pal, key: &'static str, open: bool, disabled: bool, 
     if disabled {
         return b.inert();
     }
-    b
-        .hover(if open { p.layer2 } else { p.hover })
-        .press(p.pressed)
+    let b = b.hover(if open { p.layer2 } else { p.hover }).press(p.pressed);
+    if crate::excode_style::is_material_you() {
+        crate::excode_fx::interactive_pill(crate::excode_fx::m3_surface(b, 999.0, p.accent, p.dark))
+    } else if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_surface(
+            crate::excode_fx::interactive_pill(b),
+            999.0,
+            p.dark,
+            crate::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else {
+        b
+    }
 }
 
 /// The tree toggle (`SessionReviewV2SidebarToggle`): 36 × 28 at 8, 9.5 from the panel's corner
@@ -163,6 +174,14 @@ fn filter_field_frame(p: &Pal, hovered_key: &str, focused: bool, input: El, clea
         .child(icon(&SEARCH, 14.0).color(p.icon_muted))
         .child(input)
         .children(clear);
+    let radius = crate::excode_style::control_radius(6.0);
+    let field = if crate::excode_style::is_material_you() {
+        crate::excode_fx::m3_surface(field, radius, p.accent, p.dark)
+    } else if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_surface(field, radius, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    } else {
+        field
+    };
     col().w_full().px(8.0).pb(4.0).child(field)
 }
 
@@ -211,7 +230,7 @@ pub fn tree_row_in(p: &Pal, name: &str, depth: u32, expanded: Option<bool>, file
     // Official `packages/gui-plugins/src/file/pierre-tree.tsx:50,86`: long labels keep their
     // natural unwrapped width (`flex: 1 0 auto; max-width: none; overflow: visible; white-space: nowrap`)
     // so deeply nested rows scroll sideways instead of clipping to zero width.
-    base.w_full()
+    let row_el = base.w_full()
         .h(ROW_H)
         .pl(8.0 + depth as f32 * INDENT)
         .pr(8.0)
@@ -230,7 +249,21 @@ pub fn tree_row_in(p: &Pal, name: &str, depth: u32, expanded: Option<bool>, file
                 .child(lead)
                 .child(text(crate::one_line::one_line(name).into_owned()).font(font).color(if selected { p.text } else { p.muted })),
         )
-        .child(el().grow(1.0))
+        .child(el().grow(1.0));
+    let radius = crate::excode_style::row_radius(6.0);
+    if crate::excode_style::is_material_you() {
+        crate::excode_fx::interactive_pill(crate::excode_fx::m3_surface(row_el, radius, p.accent, p.dark))
+    } else if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_surface(
+            crate::excode_fx::interactive_pill(row_el),
+            radius,
+            p.dark,
+            crate::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else {
+        row_el
+    }
 }
 
 /// A file's change letter at a row's end (`file-tree-v2-change`).

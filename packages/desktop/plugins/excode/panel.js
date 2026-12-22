@@ -1,4 +1,4 @@
-// eXCode v0.5.0 — clean settings page and minimal sidebar skin switcher.
+// eXCode v0.6.0 — clean settings page and minimal sidebar skin switcher.
 "use strict";
 const themes = require("./themes.js");
 const m3 = require("./m3.js");
@@ -12,13 +12,13 @@ const SKINS = [
     },
     {
         id: "material-you", radius: 1.5, theme: "excode-material-you", name: "Material You (M3 Expressive)", short: "M3", badge: "M3",
-        descRu: "Тонированные поверхности · 24–28px", descEn: "Tonal surfaces · 24–28px",
-        swatches: ["#18151f", "#292435", "#d6c2ff"],
+        descRu: "Тонированные поверхности · 20–22px", descEn: "Tonal surfaces · 20–22px",
+        swatches: ["#303234", "#4d5053", "#b8e6c1"],
     },
     {
         id: "liquid-glass", radius: 1.65, theme: "excode-liquid-glass", name: "Apple Liquid Glass", short: "Glass", badge: "Glass",
-        descRu: "Парящее стекло · Clear / Tinted", descEn: "Floating glass · Clear / Tinted",
-        swatches: ["#070d1a", "#122038", "#38bdf8"],
+        descRu: "3D-шёлк и матовое стекло · Clear / Tinted", descEn: "3D silk ribbons & matte glass · Clear / Tinted",
+        swatches: ["#253775", "#483a8c", "#38f2ff"],
     },
 ];
 const FONTS = [
@@ -203,7 +203,7 @@ function renderSettings(ui, ctx, view, s, deps) {
         const selected = String(s.m3Seed).toUpperCase() === String(preset.seed).toUpperCase();
         return ui.box({
             key: "seed-" + preset.id, w: 24, h: 24, radius: 999, shrink: false, focusable: true, role: "button",
-            fill: safeHex(ui, preset.seed, "#6750A4"),
+            fill: safeHex(ui, preset.seed, "#76C893"),
             border: ui.hex(selected ? tok.text : "#00000000"), borderWidth: selected ? 2 : 0,
             selected: selected, label: preset.name, help: preset.name + " · " + preset.seed, helpSide: "top", cursor: "pointer",
             pressScale: 0.94,
@@ -219,7 +219,7 @@ function renderSettings(ui, ctx, view, s, deps) {
         if (next) update({ m3Seed: next, skin: "material-you", radiusScale: 1.5, activeTheme: "excode-material-you" });
     };
     const seedField = editor ? ui.field({
-        key: "seed-field", editor: editor, placeholder: "#6750A4", size: "small", mono: true, w: 128,
+        key: "seed-field", editor: editor, placeholder: "#76C893", size: "small", mono: true, w: 128,
         onSubmit: () => applySeed(),
     }) : null;
     const filters = groups.map((g) => ui.button({
@@ -326,40 +326,67 @@ function renderSidebar(ui, ctx, view, s, deps) {
     const glass = skinId === "liquid-glass";
     const glassMode = common.glassMode(s, ctx);
 
-    const pillRow = ui.row({ key: "excode-sidebar-skins", w: "full", gap: 4, align: "center", shrink: true }, SKINS.map((skin) => {
-        const active = skinId === skin.id;
-        let fill;
-        let border;
-        let borderWidth = 0;
-        let color;
-        if (m3) {
-            fill = active ? tok.headerPill : "#00000000";
-            border = "#00000000";
-            color = active ? tok.activeText : tok.text;
-        } else if (glass) {
-            const tinted = glassMode === "tinted";
-            fill = active ? (tinted ? tok.accentContainer : tok.headerPill) : "#00000000";
-            border = active ? tok.chipBorder : "#00000000";
-            borderWidth = active ? 1 : 0;
-            color = active ? tok.activeText : tok.muted;
-        } else {
-            fill = active ? tok.headerPill : "#00000000";
-            border = "#00000000";
-            color = active ? tok.activeText : tok.muted;
-        }
-        return ui.box({
-            key: "sidebar-skin-" + skin.id, grow: 1, align: "center", justify: "center", px: 6, py: 6, radius: 999,
-            focusable: true, role: "button", cursor: "pointer", selected: active, hoverTransition: 0.14,
-            label: skin.name, help: skin.name, helpSide: "top", pressScale: 0.97,
-            onPress: () => applySkin(skin),
-            fill: ui.hex(fill), border: ui.hex(border), borderWidth: borderWidth,
-            hover: ui.hex(glass ? (dark ? "#ffffff1a" : "#0f172a14") : tok.hover),
-        }, [
-            ui.text(skin.short, { key: "t", size: 11, weight: active ? "semibold" : "medium", color: ui.hex(color), noWrap: true, lineHeight: 14 }),
-        ]);
-    }));
+    let topRow;
+    if (m3) {
+        topRow = ui.row({
+            key: "excode-sidebar-skins", w: "full", gap: 2, align: "center", shrink: true,
+            radius: 999, fill: ui.hex(tok.layer2),
+        }, SKINS.map((skin) => {
+            const active = skinId === skin.id;
+            return ui.box({
+                key: "sidebar-skin-" + skin.id, grow: 1, align: "center", justify: "center", px: 6, py: 6, radius: 6,
+                focusable: true, role: "button", cursor: "pointer", selected: active, hoverTransition: 0.14,
+                label: skin.name, help: skin.name, helpSide: "top", pressScale: 0.93,
+                onPress: () => applySkin(skin),
+                fill: ui.hex(active ? tok.headerPill : "#00000000"),
+                hover: ui.hex(tok.hover),
+            }, [
+                ui.text((active ? "✓ " : "") + skin.short, {
+                    key: "t", size: 11, weight: active ? "semibold" : "medium",
+                    color: ui.hex(active ? tok.activeText : tok.text), noWrap: true, lineHeight: 14,
+                }),
+            ]);
+        }));
+    } else if (glass) {
+        const tinted = glassMode === "tinted";
+        topRow = ui.row({
+            key: "excode-sidebar-skins", w: "full", gap: 0, align: "center", shrink: true,
+            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: 1,
+        }, SKINS.map((skin) => {
+            const active = skinId === skin.id;
+            const activeFill = tinted ? tok.accentContainer : tok.headerPill;
+            return ui.box({
+                key: "sidebar-skin-" + skin.id, grow: 1, align: "center", justify: "center", px: 6, py: 5, radius: 999,
+                focusable: true, role: "button", cursor: "pointer", selected: active, hoverTransition: 0.14,
+                label: skin.name, help: skin.name, helpSide: "top", pressScale: 0.95,
+                onPress: () => applySkin(skin),
+                fill: ui.hex(active ? activeFill : "#00000000"),
+                gradient: active ? [ui.hex("#ffffff40"), ui.hex("#ffffff08")] : undefined,
+                angle: active ? 135 : undefined,
+                border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? 1 : 0,
+                hover: ui.hex(dark ? "#ffffff1a" : "#0f172a14"),
+                shadow: active ? "floating" : undefined,
+            }, [
+                ui.text(skin.short, { key: "t", size: 11, weight: active ? "semibold" : "medium", color: ui.hex(active ? tok.activeText : tok.muted), noWrap: true, lineHeight: 14 }),
+            ]);
+        }));
+    } else {
+        topRow = ui.row({ key: "excode-sidebar-skins", w: "full", gap: 4, align: "center", shrink: true }, SKINS.map((skin) => {
+            const active = skinId === skin.id;
+            return ui.box({
+                key: "sidebar-skin-" + skin.id, grow: 1, align: "center", justify: "center", px: 6, py: 6, radius: 999,
+                focusable: true, role: "button", cursor: "pointer", selected: active, hoverTransition: 0.14,
+                label: skin.name, help: skin.name, helpSide: "top", pressScale: 0.97,
+                onPress: () => applySkin(skin),
+                fill: ui.hex(active ? tok.headerPill : "#00000000"),
+                hover: ui.hex(tok.hover),
+            }, [
+                ui.text(skin.short, { key: "t", size: 11, weight: active ? "semibold" : "medium", color: ui.hex(active ? tok.activeText : tok.muted), noWrap: true, lineHeight: 14 }),
+            ]);
+        }));
+    }
 
-    const children = [pillRow];
+    const children = [topRow];
 
     if (glass) {
         const modePill = (mode, label) => {
@@ -368,19 +395,24 @@ function renderSidebar(ui, ctx, view, s, deps) {
             return ui.box({
                 key: "excode-glass-" + mode, grow: 1, align: "center", justify: "center", px: 6, py: 3, radius: 999,
                 focusable: true, role: "button", cursor: "pointer", selected: active, hoverTransition: 0.14,
-                label: label, helpSide: "top", pressScale: 0.97,
+                label: label, helpSide: "top", pressScale: 0.95,
                 onPress: () => {
                     if (typeof deps.update === "function") deps.update({ glassMode: mode, skin: "liquid-glass", radiusScale: 1.65, activeTheme: "excode-liquid-glass" });
                     return false;
                 },
                 fill: ui.hex(active ? (tinted ? tok.accentContainer : tok.headerPill) : "#00000000"),
+                gradient: active ? [ui.hex("#ffffff38"), ui.hex("#ffffff06")] : undefined,
+                angle: active ? 135 : undefined,
                 border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? 1 : 0,
                 hover: ui.hex(dark ? "#ffffff1a" : "#0f172a14"),
             }, [
                 ui.text(label, { key: "t", size: 10, weight: active ? "semibold" : "medium", color: ui.hex(active ? tok.activeText : tok.muted), noWrap: true, lineHeight: 13 }),
             ]);
         };
-        children.push(ui.row({ key: "excode-sidebar-glass-mode", w: "full", gap: 4, align: "center", shrink: true }, [
+        children.push(ui.row({
+            key: "excode-sidebar-glass-mode", w: "full", gap: 2, align: "center", shrink: true,
+            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: 1,
+        }, [
             modePill("clear", t(ctx, "glass.clearShort", "Clear", "Clear")),
             modePill("tinted", t(ctx, "glass.tintedShort", "Tinted", "Tinted")),
         ]));

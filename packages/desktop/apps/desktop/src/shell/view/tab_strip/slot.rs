@@ -184,7 +184,7 @@ fn attach_tab_label(
                 .pr(4.0)
                 .center_y()
                 .radius(opencode_ui::excode_style::pill_or(6.0))
-                .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep })
+                .fill(if opencode_ui::excode_style::is_liquid_glass() { if active_pill { p.frost } else { Color::TRANSPARENT } } else if opencode_ui::excode_style::is_material_you() { if active_pill { p.row_active } else { Color::TRANSPARENT } } else { p.bg_deep })
                 .border(
                     if opencode_ui::excode_style::is_liquid_glass() && active_pill { 1.0 } else { 0.0 },
                     if active_pill { p.q.border_strong } else { Color::TRANSPARENT },
@@ -213,6 +213,18 @@ fn attach_tab_label(
                     .truncate()
                     .dir(rune::Direction::Auto),
             );
+            chip = opencode_ui::excode_fx::interactive_pill(chip);
+            chip = if opencode_ui::excode_style::is_liquid_glass() && active_pill {
+                opencode_ui::excode_fx::glass_surface(
+                    chip,
+                    999.0,
+                    p.dark,
+                    opencode_ui::excode_style::glass_tinted(),
+                    p.accent,
+                )
+            } else {
+                opencode_ui::excode_fx::m3_surface(chip, 999.0, p.accent, p.dark)
+            };
             row()
                 .key(wrap_key)
                 .pin(None, Some(0.0), Some(end), Some(0.0))

@@ -11,7 +11,7 @@ use std::time::Duration;
 use opencode_feature_settings::new_navigation::RowAction;
 use opencode_i18n::t;
 use opencode_ui::focus::FocusExt;
-use opencode_ui::palette::Pal;
+use opencode_ui::palette::{Elevate as _, Pal};
 use rune::{Color, El, Key, KeyEvent, Mods, Tx, col, el, icon, row, text};
 use rune_theme_opencode::icons as ic;
 
@@ -750,22 +750,37 @@ fn user_header(s: &App, p: &Pal, sec: &Section, id: &str, name: &str) -> El {
 }
 
 fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'static str, pressed: bool) -> El {
-    let ink = if pressed { p.text } else { p.faint };
-    row()
+    let (glass, m3) = (opencode_ui::excode_style::is_liquid_glass(), opencode_ui::excode_style::is_material_you());
+    let fab = key == "nav-new" && (glass || m3);
+    let ink = if fab { if m3 { p.icon_contrast } else { p.text } } else if pressed { p.text } else { p.faint };
+    let group_ink = if fab && m3 { p.icon_contrast } else { p.text };
+    let r = row()
         .key(key)
         .role("button")
         .label(label)
-        .h(28.0)
         .w_full()
-        .px(8.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .h(if m3 && fab { 44.0 } else if glass && fab { 40.0 } else { 28.0 })
+        .px(if fab { 14.0 } else { 8.0 })
+        .radius(if fab { 14.0 } else { 6.0 })
         .focus_inset(p)
         .hover_group_focus()
-        .fill(if pressed { p.pressed } else { Color::TRANSPARENT })
-        .hover(if pressed { Color::TRANSPARENT } else { p.hover })
-        .press(if pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(p.text))
-        .child(section_head::fade(text(label).font(UI).color(ink).group_color(p.text), UI))
+        .fill(if fab { if m3 { p.bg_accent } else { p.frost } } else if pressed { p.pressed } else { Color::TRANSPARENT })
+        .border(if glass && fab { 1.0 } else { 0.0 }, if glass && fab { p.q.border_strong } else { Color::TRANSPARENT })
+        .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
+        .press(if fab || pressed { Color::TRANSPARENT } else { p.pressed })
+        .child(icon(glyph, 16.0).color(ink).group_color(group_ink))
+        .child(section_head::fade(text(label).font(UI).color(ink).group_color(group_ink), UI));
+    if !fab {
+        return r;
+    }
+    let r = if m3 { r.elevate(p.raised) } else { r };
+    let r = if m3 {
+        opencode_ui::excode_fx::m3_surface(r, 14.0, p.accent, p.dark)
+    } else {
+        opencode_ui::excode_fx::glass_surface(r, 14.0, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+    };
+    r.press_scale(if m3 { 0.94 } else { 0.95 })
+        .motion(if m3 { rune::Spring::new(0.32, 0.65) } else { rune::Spring::new(0.24, 0.78) })
 }

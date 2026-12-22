@@ -47,26 +47,53 @@ pub(super) const FADE_FLOOR: f32 = 0.5;
 /// faint until hovered or pressed, their keys as keycap chips at the row's end on hover or
 /// keyboard focus (`titlebar.tsx` SidebarAction, `recently-closed-tabs-menu.tsx`).
 pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, keys: Vec<String>, pressed: bool) -> El {
-    let ink = if pressed { p.text } else { p.faint };
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let fab = key == "new" && (glass || m3);
+    let ink = if fab { if m3 { p.icon_contrast } else { p.text } } else if pressed { p.text } else { p.faint };
+    let group_ink = if m3 && fab { p.icon_contrast } else { p.text };
     // `text-[13px] leading-[var(--line-height-compact)]` (no negative tracking), fading out where it doesn't fit.
     let font = TextStyle::new(13.0, 440.0).lh(16.0);
-    let name = || section_head::fade(text(label).font(font).color(ink).group_color(p.text), font);
+    let name = || section_head::fade(text(label).font(font).color(ink).group_color(group_ink), font);
     let r = row()
         .key(key)
         .role("button")
         .label(label)
-        .h(28.0)
+        .h(if m3 && fab { 44.0 } else if glass && fab { 40.0 } else { 28.0 })
         .w_full()
-        .px(8.0)
+        .px(if fab { 14.0 } else { 8.0 })
         .gap(8.0)
         .center_y()
-        .radius(opencode_ui::excode_style::control_radius(6.0))
+        .radius(if fab { 14.0 } else { opencode_ui::excode_style::control_radius(6.0) })
         .focus_inset(p)
         .hover_group_focus()
-        .hover(if pressed { Color::TRANSPARENT } else { p.hover })
-        .press(if pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(p.text));
-    let r = if pressed { r.fill(p.row_active) } else { r };
+        .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
+        .press(if fab || pressed { Color::TRANSPARENT } else { p.pressed })
+        .child(icon(glyph, 16.0).color(ink).group_color(group_ink));
+    let r = if fab {
+        let r = if m3 {
+            r.fill(p.bg_accent).elevate(p.raised)
+        } else {
+            r.fill(p.frost).border(1.0, p.q.border_strong)
+        };
+        let r = if m3 {
+            opencode_ui::excode_fx::m3_surface(r, 14.0, p.accent, p.dark)
+        } else {
+            opencode_ui::excode_fx::glass_surface(
+                r,
+                14.0,
+                p.dark,
+                opencode_ui::excode_style::glass_tinted(),
+                p.accent,
+            )
+        };
+        r.press_scale(if m3 { 0.94 } else { 0.95 })
+            .motion(if m3 { Spring::new(0.32, 0.65) } else { Spring::new(0.24, 0.78) })
+    } else if pressed {
+        r.fill(p.row_active)
+    } else {
+        r
+    };
     if keys.is_empty() {
         return r.child(name());
     }
@@ -154,6 +181,8 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     };
     let row_h = chrome().row_h;
     let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let floating = glass || m3;
     let body = contents_region(s, p, chrome().top() - row_h, peek_shown);
     let dim = el()
         .key("sidebar-dim")
@@ -162,11 +191,11 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .opacity(dim_opacity)
         .opacity_motion(dim_fade)
         .a11y_hidden();
-    let inner_w = if glass { (surface - 20.0).max(80.0) } else { surface };
-    let inner_left = if glass { start.map(|v| v + 10.0).or(Some(10.0)) } else { start };
-    let inner_top = if glass { row_h + 8.0 } else { row_h };
-    let inner_right = if glass { None } else { (!peek_shown).then_some(GAP_ROOM) };
-    let inner_bottom = if glass { 8.0 } else { 0.0 };
+    let inner_w = if floating { (surface - 20.0).max(80.0) } else { surface };
+    let inner_left = if floating { start.map(|v| v + 10.0).or(Some(10.0)) } else { start };
+    let inner_top = if floating { row_h + 8.0 } else { row_h };
+    let inner_right = if floating { None } else { (!peek_shown).then_some(GAP_ROOM) };
+    let inner_bottom = if floating { 8.0 } else { 0.0 };
     let mut inner = col()
         .key("sidebar-inner")
         .w(inner_w)
@@ -178,11 +207,12 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .opacity_motion(inner_fade)
         .child(body)
         .child(dim);
-    if glass {
-        inner = inner
-            .radius(opencode_ui::excode_style::panel_radius(14.0))
-            .border(1.0, p.q.border_strong)
-            .elevate(p.floating);
+    if floating {
+        inner = if glass {
+            inner.radius(18.0).border(1.25, p.q.border_strong).elevate(p.floating)
+        } else {
+            inner.radius(20.0).elevate(p.floating)
+        };
     }
     // Lifted off the panel along its end edge while peeking; omit the shadows while docked
     // (`lift == 0.0`) so `VisualRare::shadows` stays unallocated across docked toggles while
@@ -223,6 +253,19 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         inner = inner.live_width(&lv.inner_w);
     }
     let inner = crate::plugin_host::services::shaders::apply(s, opencode_plugin_spec::ShaderTarget::Sidebar, inner);
+    let inner = if glass {
+        opencode_ui::excode_fx::glass_surface(
+            inner,
+            18.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else if m3 {
+        opencode_ui::excode_fx::m3_surface(inner, 20.0, p.accent, p.dark)
+    } else {
+        inner
+    };
     if peek_shown {
         // Over the panel, which comes after it; the aside's clip would hide it.
         aside.child(inner.raise())
@@ -398,8 +441,8 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
         .grow(1.0)
         .min_h(0.0)
         .pt(top)
-        .pl(if opencode_ui::excode_style::is_liquid_glass() { 12.0 } else { INSET_START })
-        .pr(if opencode_ui::excode_style::is_liquid_glass() {
+        .pl(if opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::is_material_you() { 12.0 } else { INSET_START })
+        .pr(if opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::is_material_you() {
             if peek_shown { 12.0 + GAP_ROOM } else { 12.0 }
         } else if peek_shown { INSET_END + GAP_ROOM } else { INSET_END })
         .pb(10.0)

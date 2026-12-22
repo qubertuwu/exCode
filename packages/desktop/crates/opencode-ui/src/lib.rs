@@ -13,6 +13,7 @@ pub mod dialog;
 pub mod drum;
 pub mod excode_style;
 pub mod excode_palette;
+pub mod excode_fx;
 
 mod field_selection;
 pub use field_selection::{SystemAccentGuard, enter_system_accent};

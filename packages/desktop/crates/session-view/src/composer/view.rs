@@ -60,22 +60,38 @@ fn apply_card_surface_in(
         box_el
     };
     let styled = if opencode_ui::excode_style::is_material_you() {
-        let border = if focused { 2.0 } else { 0.0 };
         underlay
             .fill(p.layer2)
-            .border(border, if focused { p.accent.alpha(0.65) } else { Color::TRANSPARENT })
             .elevate(p.raised)
             .clip_soft(0.0)
     } else if opencode_ui::excode_style::is_liquid_glass() {
-        let edge = if focused { p.accent } else { p.q.border_strong };
-        underlay.fill(p.frost).border(1.0, edge).elevate(p.raised).clip_soft(0.0)
+        let edge = if focused {
+            p.accent
+        } else if opencode_ui::excode_style::glass_tinted() {
+            p.q.border_strong
+        } else {
+            Color::WHITE.alpha(0.52)
+        };
+        underlay.fill(p.frost).border(1.25, edge).elevate(p.raised).clip_soft(0.0)
     } else {
         underlay
             .fill(composer_fill(p))
             .elevate(p.raised)
             .clip_soft(0.0)
     };
-    styled
+    if opencode_ui::excode_style::is_material_you() {
+        opencode_ui::excode_fx::m3_surface(styled, 22.0, p.accent, p.dark)
+    } else if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_surface(
+            styled,
+            20.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else {
+        styled
+    }
 }
 
 #[inline(never)]
@@ -338,7 +354,8 @@ fn toolbar_frame(
     submit: Option<El>,
 ) -> El {
     let slot = submit.map(|b| {
-        let s = el().key("submit-slot").size(28.0, 28.0).child(b);
+        let size = opencode_ui::excode_fx::submit_size();
+        let s = el().key("submit-slot").size(size, size).child(b);
         match flight {
             Some(f) => s
                 .matched(format!("{f}/submit"))
@@ -592,7 +609,7 @@ pub fn composer_with_region<S: ComposerHost, P: std::ops::Deref<Target = Pal>>(
             Some(sr) => el()
                 .key("submit-host")
                 .transition(Transition::none())
-                .size(28.0, 28.0)
+                .size(opencode_ui::excode_fx::submit_size(), opencode_ui::excode_fx::submit_size())
                 .retained(sr, move |s: &S, cx: &mut rune::Cx<S>| {
                     let p = sync_submit(s, cx);
                     on_submit(s);

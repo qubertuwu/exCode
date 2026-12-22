@@ -186,15 +186,21 @@ pub enum DialogKind { Form, List }
 
 pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     let fill = if crate::excode_style::is_liquid_glass() {
-        p.frost
+        p.layer1
     } else if crate::excode_style::is_material_you() {
         p.layer3
     } else {
         match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base }
     };
-    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 22.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
+    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
         .motion(rune::Spring::NONE);
-    if crate::excode_style::is_liquid_glass() { card.border(1.0, p.border) } else { card }
+    if crate::excode_style::is_material_you() {
+        crate::excode_fx::m3_surface(card, 20.0, p.accent, p.dark)
+    } else if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_surface(card.border(1.0, p.border), 18.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    } else {
+        card
+    }
 }
 
 /// Keep danger buttons quiet at rest, as in packages/ui/src/actions/button/button.css.
@@ -211,34 +217,50 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
     if crate::excode_style::is_material_you() {
-        let b = el()
-            .key("submit")
-            .role("button")
-            .size(28.0, 28.0)
-            .radius(crate::excode_style::control_radius(14.0))
-            .center()
-            .fill(p.q.submit)
-            .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
-            .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
-            .motion(Spring::NONE)
-            .motion_intent(MotionIntent::CUT);
+        let size = crate::excode_fx::submit_size();
+        let b = crate::excode_fx::m3_surface(
+            crate::excode_fx::interactive_pill(
+                el()
+                    .key("submit")
+                    .role("button")
+                    .size(size, size)
+                    .radius(999.0)
+                    .center()
+                    .fill(p.q.submit)
+                    .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
+                    .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
+                    .elevate(p.raised),
+            ),
+            999.0,
+            p.accent,
+            p.dark,
+        );
         if !live {
             return not_allowed(b.disabled(true).focusable(false), true);
         }
         return b.focus_default(p);
     }
     if crate::excode_style::is_liquid_glass() {
-        let b = el()
-            .key("submit")
-            .role("button")
-            .size(28.0, 28.0)
-            .radius(crate::excode_style::control_radius(14.0))
-            .center()
-            .fill(p.q.submit)
-            .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
-            .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
-            .motion(Spring::NONE)
-            .motion_intent(MotionIntent::CUT);
+        let size = crate::excode_fx::submit_size();
+        let b = crate::excode_fx::glass_surface(
+            crate::excode_fx::interactive_pill(
+                el()
+                    .key("submit")
+                    .role("button")
+                    .size(size, size)
+                    .radius(999.0)
+                    .center()
+                    .fill(p.q.submit)
+                    .border(1.0, p.q.border_strong)
+                    .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
+                    .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
+                    .elevate(p.raised),
+            ),
+            999.0,
+            p.dark,
+            crate::excode_style::glass_tinted(),
+            p.accent,
+        );
         if !live {
             return not_allowed(b.disabled(true).focusable(false), true);
         }

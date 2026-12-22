@@ -592,7 +592,7 @@ fn frame_base(p: &Pal, title: &str, body: El, progress: Option<f32>) -> El {
     // A group named by its title: what it says reaches a reader once, through the announcement
     // `show` makes, not as a live region that also reads its buttons as part of the message.
     let fill = if crate::excode_style::is_liquid_glass() {
-        p.frost
+        p.layer1
     } else if crate::excode_style::is_material_you() {
         p.layer2
     } else {
@@ -609,7 +609,7 @@ fn frame_base(p: &Pal, title: &str, body: El, progress: Option<f32>) -> El {
         .child(body)
         .children(progress.map(|fraction| progress_bar(p, title, fraction)));
     if crate::excode_style::is_liquid_glass() {
-        card.border(1.0, p.border)
+        card.border(1.25, p.border)
     } else {
         card
     }

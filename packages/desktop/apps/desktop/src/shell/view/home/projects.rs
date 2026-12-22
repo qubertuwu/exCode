@@ -499,7 +499,7 @@ pub(crate) fn home_projects_popover(s: &App, p: &Pal) -> Option<[El; 2]> {
         .w(width)
         .padding(6.0)
         .radius(opencode_ui::excode_style::panel_radius(10.0))
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { p.bg_base })
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { p.bg_base })
         .elevate(p.floating)
         .transition(rune::Transition::none())
         .motion(Spring::NONE)

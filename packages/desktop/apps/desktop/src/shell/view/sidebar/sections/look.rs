@@ -51,7 +51,7 @@ pub(super) fn pill_ring(p: &Pal, picked: bool) -> Color {
 pub(super) fn wash(color: Color) -> El {
     el().key("wash")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+        .radius(opencode_ui::excode_fx::row_pill_radius())
         .fill(color)
         .motion(Spring::NONE)
         .a11y_hidden()

@@ -19,7 +19,7 @@
 
 const m3 = require("./m3.js");
 
-const DEFAULT_SEED = "#6750A4";
+const DEFAULT_SEED = "#76C893";
 
 const THEME_GROUPS = ["OllieCode", "AI IDEs", "Vibrant", "Skins", "Custom"];
 
@@ -289,17 +289,17 @@ const VIBRANT_PALETTES = {
 
 const LIQUID_GLASS = {
   light: {
-    bg: "#e8f0fc", subtle: "#dce7f7", l1: "#f4f8ff", l2: "#eaf2fd", l3: "#e0ecfa",
+    bg: "#dce8fc", subtle: "#e8dff9", l1: "#f4f8ff", l2: "#eaf2fd", l3: "#e0ecfa",
     accent: "#0ea5e9", accentFill: "#0284c7", accentText: "#0369a1", accentHover: "#0284c7",
-    onAccent: "#ffffff", text: "#0f172a", muted: "#475569", faint: "#64748b",
+    onAccent: "#1e293b", text: "#0f172a", muted: "#475569", faint: "#64748b",
     border: "#ffffff", borderStrong: "#cfe0f5",
     danger: "#c02643", warn: "#8a6a06", success: "#17743f", info: "#0284c7"
   },
   dark: {
-    bg: "#070d1a", subtle: "#0b1528", l1: "#122038", l2: "#162844", l3: "#1b304f",
+    bg: "#253775", subtle: "#344792", l1: "#1c2c5e", l2: "#263a72", l3: "#483a8c",
     accent: "#38bdf8", accentFill: "#38bdf8", accentText: "#7dd3fc", accentHover: "#7dd3fc",
-    onAccent: "#061322", text: "#f8fafc", muted: "#a9bdd6", faint: "#8fa3bd",
-    border: "#a5d7ff", borderStrong: "#d7eeff",
+    onAccent: "#1e293b", text: "#ffffff", muted: "#dbe7ff", faint: "#b4c8e8",
+    border: "#ffffff", borderStrong: "#ffffff",
     danger: "#ff6b81", warn: "#ffd166", success: "#4ade80", info: "#7dd3fc"
   }
 };
