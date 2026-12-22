@@ -3,11 +3,12 @@
 /*
  * eXCode — Material You (Material Design 3) palette engine.
  *
- * Dependency-free, deterministic OKLab/OKLCh implementation of the TonalSpot
- * scheme described in `docs/excode` guidance (material_you_guide.md §5).
+ * Direct port of Google material-color-utilities CAM16/HCT + TonalSpot scheme
+ * (see hct.js). All roles are generated from HCT tonal palettes for any seed.
  *
  * Public API:
  *   scheme(seedHex, isDark)                 -> { role: "#RRGGBB", ... }
+ *   surfaces(seedHex, isDark)               -> { bgBase, bgDeep, layer1..3 }
  *   contrast(a, b)                          -> WCAG ratio (2 decimals)
  *   tone(hue, chromaHCT, toneLevel)         -> "#RRGGBB"
  *   hexToOklab(hex)                         -> { L, a, b }
@@ -16,8 +17,9 @@
  *   M3_PRESET_SEEDS                         -> [{ id, name, seed }]
  */
 
+const hct = require("./hct.js");
+
 const DEFAULT_SEED = "#76C893";
-const HCT2OKLCH = 1 / 380;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -93,34 +95,12 @@ function lin2hex(rgb) {
   );
 }
 
-/* HCT tone -> OKLab lightness */
-function tone2L(t) {
-  const tt = clamp(t, 0, 100);
-  return Math.cbrt(tt <= 8 ? tt / 903.2963 : Math.pow((tt + 16) / 116, 3));
-}
-
 /**
- * Build a colour at HCT-ish hue/chroma and a perceptual tone level.
- * Chroma is compressed (binary search) until the sRGB gamut is reached.
+ * Build a colour from official HCT hue/chroma/tone (L*) via HctSolver.
  */
 function tone(hue, chromaHCT, toneLevel) {
-  const L = tone2L(toneLevel);
-  const C = Math.max(0, Number(chromaHCT) || 0) * HCT2OKLCH;
-  const rad = (Number(hue) || 0) * Math.PI / 180;
-  const ca = Math.cos(rad);
-  const sa = Math.sin(rad);
-  let c = C;
-  if (C > 0 && !inGamut(oklab2lin(L, ca * C, sa * C))) {
-    let lo = 0;
-    let hi = C;
-    for (let i = 0; i < 18; i++) {
-      const mid = (lo + hi) / 2;
-      if (inGamut(oklab2lin(L, ca * mid, sa * mid))) lo = mid;
-      else hi = mid;
-    }
-    c = lo;
-  }
-  return lin2hex(oklab2lin(L, ca * c, sa * c));
+  const t = clamp(Number(toneLevel) || 0, 0, 100);
+  return hct.toHex(hct.solveToInt(Number(hue) || 0, Math.max(0, Number(chromaHCT) || 0), t));
 }
 
 function hexToOklab(hex) {
@@ -134,24 +114,20 @@ function hexToOklab(hex) {
 /* ------------------------------------------------------------------ */
 
 function seedInfo(hex) {
-  const lab = hexToOklab(hex) || { L: 0.5, a: 0, b: 0 };
-  const chroma = Math.hypot(lab.a, lab.b);
-  let hue = Math.atan2(lab.b, lab.a) * 180 / Math.PI;
-  if (hue < 0) hue += 360;
-  // Achromatic seeds collapse to the M3 "default" purple hue.
-  if (chroma < 0.008) hue = 293.7;
-  return { h: hue, c: chroma * 380 };
+  const argb = hct.fromHex(hex2rgb(hex) ? hex : DEFAULT_SEED);
+  const h = hct.hctFromInt(argb);
+  return { h: h.hue, c: h.chroma };
 }
 
 function palettes(hex) {
   const s = seedInfo(hex);
   return {
-    primary: { h: s.h, c: Math.max(36, s.c) },
+    primary: { h: s.h, c: 36 },
     secondary: { h: s.h, c: 16 },
     tertiary: { h: (s.h + 60) % 360, c: 24 },
     neutral: { h: s.h, c: 6 },
     nv: { h: s.h, c: 8 },
-    error: { h: 27, c: 84 }
+    error: { h: 25, c: 84 }
   };
 }
 

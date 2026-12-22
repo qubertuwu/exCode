@@ -84,7 +84,7 @@ fn apply_card_surface_in(
     } else if opencode_ui::excode_style::is_liquid_glass() {
         opencode_ui::excode_fx::glass_surface(
             styled,
-            20.0,
+            22.0,
             p.dark,
             opencode_ui::excode_style::glass_tinted(),
             p.accent,

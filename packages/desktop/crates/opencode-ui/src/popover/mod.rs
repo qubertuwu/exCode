@@ -191,7 +191,7 @@ fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
         .key(key)
         .role("menu")
         .label(label)
-        .radius(if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(look.radius()) })
+        .radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(look.radius()) })
         .fill(fill)
         .elevate(p.floating)
         .clip_soft(0.0)
@@ -203,7 +203,7 @@ fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
     if crate::excode_style::is_material_you() {
         crate::excode_fx::m3_surface(surface, 20.0, p.accent, p.dark)
     } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(surface.border(1.0, p.border), 18.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+        crate::excode_fx::glass_surface(surface, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
     } else {
         surface
     }
@@ -762,10 +762,10 @@ fn composer_popup_inner(
     let frame = match style {
         ComposerPopupStyle::ListSurface => surface_shell(p, LIST, spec.key.to_owned(), spec.label.to_owned()),
         ComposerPopupStyle::ComposerRaised => {
-            let radius = if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(10.0) };
+            let radius = if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(10.0) };
             let frame = col().elevate(p.raised).key(spec.key).radius(radius).fill(if crate::excode_style::is_liquid_glass() { p.layer1 } else if crate::excode_style::is_material_you() { p.layer3 } else { crate::style::composer_fill(p) });
             if crate::excode_style::is_liquid_glass() {
-                crate::excode_fx::glass_surface(frame.border(1.0, p.border), 18.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+                crate::excode_fx::glass_surface(frame, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
             } else if crate::excode_style::is_material_you() {
                 crate::excode_fx::m3_surface(frame, 20.0, p.accent, p.dark)
             } else {

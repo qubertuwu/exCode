@@ -1,4 +1,4 @@
-// eXCode v0.6.0 — Apple Liquid Glass bright 3D silk ribbon backdrop.
+// eXCode v0.7.0 — Apple Liquid Glass bright 3D silk ribbon backdrop.
 // Three diagonal, interweaving pearlescent ribbons flow across a deep cobalt gradient
 // and bend gently toward the live cursor. No glyphs, grid or opaque overlays.
 // Uniform params (rune_param 0..23):
@@ -30,7 +30,7 @@ fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
     }
 
     let bg = vec3<f32>(rune_param(3u), rune_param(4u), rune_param(5u));
-    let bg_mask = 1.0 - smoothstep(0.025, 0.12, length(base.rgb - bg));
+    let bg_mask = 1.0 - smoothstep(0.008, 0.035, length(base.rgb - bg));
 
     let dark = clamp(rune_param(14u), 0.0, 1.0);
     let tinted = select(0.0, 1.0, skin_mode > 2.5);

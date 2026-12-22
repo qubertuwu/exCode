@@ -1,4 +1,4 @@
-// eXCode v0.6.0 — skins (Original / Material You / Apple Liquid Glass),
+// eXCode v0.7.0 — skins (Original / Material You / Apple Liquid Glass),
 // 3D silk ribbon backdrop, interactive Clawd mascot and a quiet skin switcher.
 "use strict";
 const plugin = require("@opencode/plugin");
@@ -8,7 +8,7 @@ const mascot = require("./mascot.js");
 const common = require("./common.js");
 const shadersSrc = require("./shaders_src.js");
 
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const DEFAULT_STATE = {
     enabled: true,
     version: VERSION,

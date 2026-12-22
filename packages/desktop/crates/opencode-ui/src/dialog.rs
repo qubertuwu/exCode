@@ -268,7 +268,7 @@ pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: E
     } else {
         p.bg_base
     };
-    let card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) })
+    let card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) })
         .fill(fill).elevate(p.overlay).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
         .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))
@@ -277,7 +277,7 @@ pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: E
     if crate::excode_style::is_material_you() {
         crate::excode_fx::m3_surface(card_el, 20.0, p.accent, p.dark)
     } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(card_el.border(1.0, p.border), 18.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+        crate::excode_fx::glass_surface(card_el, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
     } else {
         card_el
     }

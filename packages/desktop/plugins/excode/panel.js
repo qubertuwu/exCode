@@ -1,4 +1,4 @@
-// eXCode v0.6.0 — clean settings page and minimal sidebar skin switcher.
+// eXCode v0.7.0 — clean settings page and minimal sidebar skin switcher.
 "use strict";
 const themes = require("./themes.js");
 const m3 = require("./m3.js");
@@ -138,7 +138,7 @@ function skinCard(ui, ctx, opts) {
         onPress: () => opts.onPress(skin),
         fill: ui.hex(m3Skin && active ? tok.accentContainer : (active ? tok.tileBg : tok.card)),
         border: ui.hex(m3Skin ? "#00000000" : (active ? tok.accent : tok.border)),
-        borderWidth: m3Skin ? 0 : (active ? 1 : (tok.cardBorderWidth ? 1 : 0)),
+        borderWidth: (m3Skin || skin.id === "liquid-glass") ? 0 : (active ? 1 : (tok.cardBorderWidth ? 1 : 0)),
         hover: ui.hex(tok.hover), pressScale: 0.98,
     }, [
         strip,
@@ -244,7 +244,7 @@ function renderSettings(ui, ctx, view, s, deps) {
             align: "start", selected: active, focusable: true, cursor: "pointer", hoverTransition: 0.12,
             fill: ui.hex(active && skinId === "material-you" ? tok.accentContainer : tok.tileBg),
             border: ui.hex(skinId === "material-you" ? "#00000000" : (active ? tok.accent : tok.border)),
-            borderWidth: skinId === "material-you" ? 0 : (active ? 1 : (tok.cardBorderWidth ? 1 : 0)),
+            borderWidth: (skinId === "material-you" || skinId === "liquid-glass") ? 0 : (active ? 1 : (tok.cardBorderWidth ? 1 : 0)),
             hover: ui.hex(tok.hover), pressScale: 0.98,
             onPress: () => update({ activeTheme: th.id }),
         }, [
@@ -351,7 +351,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
         const tinted = glassMode === "tinted";
         topRow = ui.row({
             key: "excode-sidebar-skins", w: "full", gap: 0, align: "center", shrink: true,
-            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: 1,
+            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: tok.cardBorderWidth || 0,
         }, SKINS.map((skin) => {
             const active = skinId === skin.id;
             const activeFill = tinted ? tok.accentContainer : tok.headerPill;
@@ -363,7 +363,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
                 fill: ui.hex(active ? activeFill : "#00000000"),
                 gradient: active ? [ui.hex("#ffffff40"), ui.hex("#ffffff08")] : undefined,
                 angle: active ? 135 : undefined,
-                border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? 1 : 0,
+                border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? (tok.cardBorderWidth || 0) : 0,
                 hover: ui.hex(dark ? "#ffffff1a" : "#0f172a14"),
                 shadow: active ? "floating" : undefined,
             }, [
@@ -403,7 +403,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
                 fill: ui.hex(active ? (tinted ? tok.accentContainer : tok.headerPill) : "#00000000"),
                 gradient: active ? [ui.hex("#ffffff38"), ui.hex("#ffffff06")] : undefined,
                 angle: active ? 135 : undefined,
-                border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? 1 : 0,
+                border: ui.hex(active ? tok.chipBorder : "#00000000"), borderWidth: active ? (tok.cardBorderWidth || 0) : 0,
                 hover: ui.hex(dark ? "#ffffff1a" : "#0f172a14"),
             }, [
                 ui.text(label, { key: "t", size: 10, weight: active ? "semibold" : "medium", color: ui.hex(active ? tok.activeText : tok.muted), noWrap: true, lineHeight: 13 }),
@@ -411,7 +411,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
         };
         children.push(ui.row({
             key: "excode-sidebar-glass-mode", w: "full", gap: 2, align: "center", shrink: true,
-            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: 1,
+            radius: 999, fill: ui.hex(tok.chipBg), border: ui.hex(tok.chipBorder), borderWidth: tok.cardBorderWidth || 0,
         }, [
             modePill("clear", t(ctx, "glass.clearShort", "Clear", "Clear")),
             modePill("tinted", t(ctx, "glass.tintedShort", "Tinted", "Tinted")),

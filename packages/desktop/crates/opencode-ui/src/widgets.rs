@@ -192,12 +192,12 @@ pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     } else {
         match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base }
     };
-    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
+    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
         .motion(rune::Spring::NONE);
     if crate::excode_style::is_material_you() {
         crate::excode_fx::m3_surface(card, 20.0, p.accent, p.dark)
     } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(card.border(1.0, p.border), 18.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+        crate::excode_fx::glass_surface(card, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
     } else {
         card
     }

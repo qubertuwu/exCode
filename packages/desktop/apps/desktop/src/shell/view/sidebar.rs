@@ -209,7 +209,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .child(dim);
     if floating {
         inner = if glass {
-            inner.radius(18.0).border(1.25, p.q.border_strong).elevate(p.floating)
+            inner.radius(20.0).elevate(p.floating)
         } else {
             inner.radius(20.0).elevate(p.floating)
         };
@@ -256,7 +256,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let inner = if glass {
         opencode_ui::excode_fx::glass_surface(
             inner,
-            18.0,
+            20.0,
             p.dark,
             opencode_ui::excode_style::glass_tinted(),
             p.accent,
