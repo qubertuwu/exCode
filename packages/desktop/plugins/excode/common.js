@@ -149,30 +149,30 @@ function withAlpha(hex, a) {
     const c = rgbOf(hex);
     return "#" + c.map(function (v) { return v.toString(16).padStart(2, "0"); }).join("") + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
 }
-function mixHexA(a, b, t) { return mixHex(rgbOf(a).length ? a : "#76C893", b, t); }
+function mixHexA(a, b, t) { return mixHex(rgbOf(a).length ? a : "#6750A4", b, t); }
 
 function surfaceTokens(snapshot, dark, ctx) {
     const skin = skinId(snapshot, ctx);
     if (skin === "material-you") {
-        const seed = snapshot && snapshot.m3Seed ? snapshot.m3Seed : "#76C893";
+        const seed = snapshot && snapshot.m3Seed ? snapshot.m3Seed : "#6750A4";
         let scheme;
         let surf;
         try { scheme = m3.scheme(seed, dark); } catch (_e) { scheme = null; }
         try { surf = m3.surfaces(seed, dark); } catch (_e) { surf = null; }
         const fallbackScheme = dark ? {
-            primary: "#B8E6C1", onPrimary: "#15331D", primaryContainer: "#B8E6C1", onPrimaryContainer: "#15331D",
-            secondaryContainer: "#5C6D63", onSecondaryContainer: "#FFFFFF", onSurface: "#FFFFFF",
-            onSurfaceVariant: "#C7C8CA", outline: "#909295",
+            primary: "#D0BCFF", onPrimary: "#381E72", primaryContainer: "#4F378B", onPrimaryContainer: "#EADDFF",
+            secondaryContainer: "#4A4458", onSecondaryContainer: "#E8DEF8", onSurface: "#E6E1E5",
+            onSurfaceVariant: "#CAC4D0", outline: "#938F99",
         } : {
-            primary: "#167041", onPrimary: "#FFFFFF", primaryContainer: "#A6F9C1", onPrimaryContainer: "#00230E",
-            secondaryContainer: "#CEEBD6", onSecondaryContainer: "#092112", onSurface: "#161E18",
-            onSurfaceVariant: "#3E4A42", outline: "#6E7B72",
+            primary: "#6750A4", onPrimary: "#FFFFFF", primaryContainer: "#EADDFF", onPrimaryContainer: "#21005D",
+            secondaryContainer: "#E8DEF8", onSecondaryContainer: "#1D192B", onSurface: "#1D1B20",
+            onSurfaceVariant: "#49454F", outline: "#79747E",
         };
         const sc = Object.assign({}, fallbackScheme, scheme || {});
         const st = surf || (dark ? {
-            bgBase: "#303234", bgDeep: "#3A3D3F", layer1: "#3D4043", layer2: "#4D5053", layer3: "#5E6165",
+            bgBase: "#141218", bgDeep: "#1D1B20", layer1: "#211F26", layer2: "#2B2930", layer3: "#36343B",
         } : {
-            bgBase: "#F4FCF6", bgDeep: "#EAF2EC", layer1: "#E2EBE5", layer2: "#DBE4DE", layer3: "#D4DCD7",
+            bgBase: "#FEF7FF", bgDeep: "#F7F2FA", layer1: "#F3EDF7", layer2: "#ECE6F0", layer3: "#E6E0E9",
         });
         const cardBg = st.layer1;
         const tileBg = st.layer2;

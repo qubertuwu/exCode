@@ -49,7 +49,7 @@ fn apply_card_surface_in(
     has_face: bool,
     face_bare: bool,
     border_underlay: bool,
-    focused: bool,
+    _focused: bool,
 ) -> El {
     if has_face && face_bare {
         return box_el;
@@ -65,14 +65,7 @@ fn apply_card_surface_in(
             .elevate(p.raised)
             .clip_soft(0.0)
     } else if opencode_ui::excode_style::is_liquid_glass() {
-        let edge = if focused {
-            p.accent
-        } else if opencode_ui::excode_style::glass_tinted() {
-            p.q.border_strong
-        } else {
-            Color::WHITE.alpha(0.52)
-        };
-        underlay.fill(p.frost).border(1.25, edge).elevate(p.raised).clip_soft(0.0)
+        underlay.fill(p.frost).elevate(p.raised).clip_soft(0.0)
     } else {
         underlay
             .fill(composer_fill(p))

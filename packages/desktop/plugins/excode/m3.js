@@ -19,7 +19,7 @@
 
 const hct = require("./hct.js");
 
-const DEFAULT_SEED = "#76C893";
+const DEFAULT_SEED = "#6750A4";
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -133,13 +133,13 @@ function palettes(hex) {
 
 /* [palette, lightTone, darkTone] or [lightTone, darkTone] (primary) */
 const ROLES = {
-  primary: ["primary", 40, 82],
+  primary: ["primary", 40, 80],
   onPrimary: ["primary", 100, 20],
-  primaryContainer: ["primary", 90, 34],
+  primaryContainer: ["primary", 90, 30],
   onPrimaryContainer: ["primary", 10, 90],
   secondary: ["secondary", 40, 80],
   onSecondary: ["secondary", 100, 20],
-  secondaryContainer: ["secondary", 90, 32],
+  secondaryContainer: ["secondary", 90, 30],
   onSecondaryContainer: ["secondary", 10, 90],
   tertiary: ["tertiary", 40, 80],
   onTertiary: ["tertiary", 100, 20],
@@ -189,33 +189,23 @@ function roleColor(pal, spec, dark) {
 }
 
 /**
- * Five-step tonal surface hierarchy (HCT-inspired) seeded by the dynamic seed.
- * Dark: Tone ~7.5 / 12 / 16 / 20.5 / 25.5 (bg_base, bg_deep, layer1..3).
- * Light: Tone ~98.5 / 94.5 / 92 / 89.5 / 87.
+ * Official Material 3 SchemeTonalSpot tonal surface hierarchy (neutral chroma 6).
+ * Dark tones: surface 6, low 10, container 12, high 17, highest 22.
+ * Light tones: surface 98, low 96, container 94, high 92, highest 90.
  */
 function surfaces(seedHex, isDark) {
-  if (isDark && String(seedHex || "").toUpperCase() === "#76C893") {
-    return {
-      bgBase: "#303234",
-      bgDeep: "#3A3D3F",
-      layer1: "#3D4043",
-      layer2: "#4D5053",
-      layer3: "#5E6165"
-    };
-  }
   const s = seedInfo(seedHex);
-  const c = isDark ? 2.2 : 4.5;
-  const levels = isDark ? [20.5, 25.5, 27, 34, 41] : [98, 94.5, 92, 89.5, 87];
+  const levels = isDark ? [6, 10, 12, 17, 22] : [98, 96, 94, 92, 90];
   return {
-    bgBase: tone(s.h, c, levels[0]),
-    bgDeep: tone(s.h, c, levels[1]),
-    layer1: tone(s.h, c, levels[2]),
-    layer2: tone(s.h, c, levels[3]),
-    layer3: tone(s.h, c, levels[4])
+    bgBase: tone(s.h, 6, levels[0]),
+    bgDeep: tone(s.h, 6, levels[1]),
+    layer1: tone(s.h, 6, levels[2]),
+    layer2: tone(s.h, 6, levels[3]),
+    layer3: tone(s.h, 6, levels[4])
   };
 }
 
-/** Full M3 role map for a seed colour. */
+/** Full official M3 SchemeTonalSpot role map for a seed colour. */
 function scheme(seedHex, isDark) {
   const pal = palettes(seedHex);
   const dark = !!isDark;
@@ -224,42 +214,6 @@ function scheme(seedHex, isDark) {
     if (Object.prototype.hasOwnProperty.call(ROLES, key)) {
       out[key] = roleColor(pal, ROLES[key], dark);
     }
-  }
-  const surf = surfaces(seedHex, dark);
-  out.surface = surf.bgBase;
-  out.surfaceContainerLowest = surf.bgBase;
-  out.surfaceContainerLow = surf.bgDeep;
-  out.surfaceContainer = surf.layer1;
-  out.surfaceContainerHigh = surf.layer2;
-  out.surfaceContainerHighest = surf.layer3;
-  if (dark && String(seedHex || "").toUpperCase() === "#76C893") {
-    Object.assign(out, {
-      primary: "#B8E6C1",
-      onPrimary: "#15331D",
-      primaryContainer: "#B8E6C1",
-      onPrimaryContainer: "#15331D",
-      secondary: "#B7CCBC",
-      onSecondary: "#22352A",
-      secondaryContainer: "#5C6D63",
-      onSecondaryContainer: "#FFFFFF",
-      tertiary: "#9FD0D9",
-      onTertiary: "#00363D",
-      tertiaryContainer: "#9FD0D9",
-      onTertiaryContainer: "#00363D",
-      error: "#FFB4AB",
-      onError: "#690005",
-      errorContainer: "#93000A",
-      onErrorContainer: "#FFDAD6",
-      onSurface: "#FFFFFF",
-      onSurfaceVariant: "#C7C8CA",
-      outline: "#909295",
-      outlineVariant: "#44474A",
-      surfaceDim: "#2A2C2E",
-      surfaceBright: "#434649",
-      inverseSurface: "#E4E4E5",
-      inverseOnSurface: "#303234",
-      inversePrimary: "#3D6B4C"
-    });
   }
   return out;
 }
@@ -483,6 +437,7 @@ function buildCustomThemeSpec(custom) {
 }
 
 const M3_PRESET_SEEDS = [
+  { id: "material", name: "Material Purple", seed: "#6750A4" },
   { id: "sage", name: "Sage Mint", seed: "#76C893" },
   { id: "teal", name: "Teal Expressive", seed: "#006B5A" },
   { id: "blue", name: "Google Blue", seed: "#0B57D0" },
@@ -491,11 +446,11 @@ const M3_PRESET_SEEDS = [
   { id: "forest", name: "Forest", seed: "#2E6B3E" },
   { id: "indigo", name: "Indigo", seed: "#3F51B5" },
   { id: "crimson", name: "Crimson", seed: "#BA1A1A" },
-  { id: "cyan", name: "Cyan", seed: "#006874" },
-  { id: "plum", name: "Plum", seed: "#7E5260" }
+  { id: "cyan", name: "Cyan", seed: "#006874" }
 ];
 
 module.exports = {
+  DEFAULT_SEED: DEFAULT_SEED,
   scheme: scheme,
   surfaces: surfaces,
   contrast: contrast,

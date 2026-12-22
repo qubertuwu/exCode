@@ -251,7 +251,6 @@ pub fn submit_button(p: &Pal, live: bool) -> El {
                     .radius(999.0)
                     .center()
                     .fill(p.q.submit)
-                    .border(1.0, p.q.border_strong)
                     .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
                     .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
                     .elevate(p.raised),

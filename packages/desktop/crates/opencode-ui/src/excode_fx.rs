@@ -14,7 +14,6 @@ use crate::palette::Pal;
 use crate::excode_style::{ExcodeSkin, glass_tinted, is_liquid_glass, nav_row_radius, skin};
 
 const GLASS_PANEL_WGSL: &str = r#"
-const PI: f32 = 3.141592653589793;
 const N_R: f32 = 0.98;
 const N_G: f32 = 1.0;
 const N_B: f32 = 1.02;
@@ -39,6 +38,78 @@ fn safe_asin(x: f32) -> f32 {
     return asin(clamp(x, -1.0, 1.0));
 }
 
+// Shared procedural wallpaper (macOS 26 Tahoe palette). Identical to
+// plugins/excode/shaders/liquid_glass.wgsl so refraction matches the window canvas.
+fn sample_bg(uv: vec2<f32>, time: f32, dark: f32) -> vec3<f32> {
+    let p = uv * vec2<f32>(1.7777778, 1.0);
+    let t = time * 0.04;
+    let sx = sin(p.y * 2.1 + t * 1.1) * 0.14;
+    let sy = cos(p.x * 1.8 - t * 0.9) * 0.11;
+    let q = p + vec2<f32>(sx, sy);
+    let w1 = 0.5 + 0.5 * sin(q.x * 2.2 + q.y * 3.0 + t * 0.8);
+    let w2 = 0.5 + 0.5 * sin(q.x * 3.7 - q.y * 2.4 - t * 0.6 + 1.9);
+    let w3 = 0.5 + 0.5 * cos(q.x * 1.5 + q.y * 4.1 + t * 0.5 + 0.7);
+    let diag = clamp(uv.x * 0.58 + uv.y * 0.42, 0.0, 1.0);
+    let dark_top = vec3<f32>(0.020, 0.055, 0.165);
+    let dark_mid = vec3<f32>(0.045, 0.155, 0.430);
+    let dark_bot = vec3<f32>(0.095, 0.070, 0.360);
+    let light_top = vec3<f32>(0.835, 0.905, 0.990);
+    let light_mid = vec3<f32>(0.760, 0.865, 0.985);
+    let light_bot = vec3<f32>(0.905, 0.880, 0.985);
+    let top = mix(light_top, dark_top, dark);
+    let mid = mix(light_mid, dark_mid, dark);
+    let bot = mix(light_bot, dark_bot, dark);
+    var col = mix(top, mid, smoothstep(0.0, 0.55, diag));
+    col = mix(col, bot, smoothstep(0.48, 1.0, diag));
+    let cyan = mix(vec3<f32>(0.86, 0.95, 1.0), vec3<f32>(0.13, 0.62, 0.99), dark);
+    let violet = mix(vec3<f32>(0.96, 0.87, 1.0), vec3<f32>(0.38, 0.32, 0.96), dark);
+    col = col + cyan * pow(clamp(w1 * 0.65 + w2 * 0.35, 0.0, 1.0), 2.2) * mix(0.08, 0.20, dark);
+    col = col + violet * pow(clamp(w2 * 0.55 + w3 * 0.45, 0.0, 1.0), 2.6) * mix(0.07, 0.17, dark);
+    let ribbon_y = 0.50 + 0.16 * sin(q.x * 2.0 + t * 0.9) + 0.05 * sin(q.x * 4.6 - t * 0.5);
+    let ribbon = exp(-abs(q.y - ribbon_y) * 7.5);
+    let ribbon_col = mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.38, 0.78, 1.0), dark);
+    col = col + ribbon_col * ribbon * mix(0.10, 0.11, dark);
+    let hl = exp(-length((uv - vec2<f32>(0.18, 0.12)) * vec2<f32>(1.2, 1.6)) * 3.2);
+    let hl_col = mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.50, 0.78, 1.0), dark);
+    col = col + hl_col * hl * mix(0.12, 0.13, dark);
+    return clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+// 9-point gaussian blur: center 0.25, 4 orthogonal 0.125, 4 diagonal 0.0625.
+fn sample_blurred_bg(uv: vec2<f32>, time: f32, dark: f32, blur_uv: vec2<f32>) -> vec3<f32> {
+    let bx = vec2<f32>(blur_uv.x, 0.0);
+    let by = vec2<f32>(0.0, blur_uv.y);
+    var acc = sample_bg(uv, time, dark) * 0.25;
+    acc = acc + sample_bg(uv + bx, time, dark) * 0.125;
+    acc = acc + sample_bg(uv - bx, time, dark) * 0.125;
+    acc = acc + sample_bg(uv + by, time, dark) * 0.125;
+    acc = acc + sample_bg(uv - by, time, dark) * 0.125;
+    acc = acc + sample_bg(uv + bx + by, time, dark) * 0.0625;
+    acc = acc + sample_bg(uv + bx - by, time, dark) * 0.0625;
+    acc = acc + sample_bg(uv - bx + by, time, dark) * 0.0625;
+    acc = acc + sample_bg(uv - bx - by, time, dark) * 0.0625;
+    return acc;
+}
+
+// Chromatic dispersion along the bevel: R/G/B sampled at wavelength-scaled offsets.
+fn get_texture_dispersion(
+    uv: vec2<f32>,
+    blur_mix: f32,
+    ref_offset_uv: vec2<f32>,
+    dispersion: f32,
+    time: f32,
+    dark: f32,
+    blur_uv: vec2<f32>,
+) -> vec3<f32> {
+    let ur = uv + ref_offset_uv * (1.0 - (N_R - 1.0) * dispersion);
+    let ug = uv + ref_offset_uv * (1.0 - (N_G - 1.0) * dispersion);
+    let ub = uv + ref_offset_uv * (1.0 - (N_B - 1.0) * dispersion);
+    let r = mix(sample_bg(ur, time, dark).r, sample_blurred_bg(ur, time, dark, blur_uv).r, blur_mix);
+    let g = mix(sample_bg(ug, time, dark).g, sample_blurred_bg(ug, time, dark, blur_uv).g, blur_mix);
+    let b = mix(sample_bg(ub, time, dark).b, sample_blurred_bg(ub, time, dark, blur_uv).b, blur_mix);
+    return vec3<f32>(r, g, b);
+}
+
 @fragment
 fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
     let size = max(u_rune.layer_size, vec2<f32>(1.0));
@@ -50,81 +121,54 @@ fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
     if (d > 0.5) {
         return rune_from_srgb(base);
     }
-    let tinted = rune_param(10u);
-    let accent = vec3<f32>(rune_param(12u), rune_param(13u), rune_param(14u));
-    let win_px = u_rune.layer_offset + in.uv * size;
-    let mouse_px = vec2<f32>(rune_param(0u), rune_param(1u));
-    let mouse_local = mouse_px - (u_rune.layer_offset + half_size);
-    let mdist = length(win_px - mouse_px);
+    let dark = clamp(rune_param(9u), 0.0, 1.0);
+    let tinted = clamp(rune_param(10u), 0.0, 1.0);
+    let win_size = max(vec2<f32>(rune_param(16u), rune_param(17u)), vec2<f32>(1.0));
+    // Fragment position in logical window pixels gives exact subpixel alignment with the wallpaper.
+    let win_px = in.pos.xy / max(u_rune.scale, 1.0);
+    let win_uv = win_px / win_size;
 
     // Snell refraction through the rounded bevel (iyinchao/liquid-glass-studio).
     let n_in = max(-d, 0.0);
-    let ref_thickness = mix(20.0, 14.0, tinted);
-    let ref_factor = mix(1.5, 1.35, tinted);
+    let ref_thickness = select(22.0, 14.0, tinted > 0.5);
+    let ref_factor = select(1.50, 1.35, tinted > 0.5);
     let x_ratio = clamp(1.0 - n_in / ref_thickness, 0.0, 1.0);
     let theta_i = safe_asin(x_ratio * x_ratio);
     let theta_t = safe_asin(sin(theta_i) / ref_factor);
     let edge_factor = select(0.0, -tan(theta_t - theta_i), n_in < ref_thickness);
     let normal = sdf_normal(p, half_size, r);
-    let n_angle = atan2(normal.y, normal.x);
+    let ref_distance = select(24.0, 12.0, tinted > 0.5);
+    let ref_offset_uv = -normal * edge_factor * ref_distance / win_size;
+    let blur_px = select(14.0, 26.0, tinted > 0.5);
+    let blur_uv = vec2<f32>(blur_px) / win_size;
+    let time = u_rune.time;
 
-    // Fresnel rim and cursor glare.
-    let fresnel_base = max(1.0 + d / 26.0 + 0.12, 0.0);
-    let fresnel = clamp(pow(fresnel_base, 5.0), 0.0, 1.0);
+    let bg = get_texture_dispersion(win_uv, 1.0, ref_offset_uv, 1.0, time, dark, blur_uv);
+
+    // Tints from iyinchao: mix(blurred, tint.rgb, tint.a * 0.8).
+    let clear_tint = mix(vec4<f32>(1.0, 1.0, 1.0, 0.42), vec4<f32>(0.92, 0.96, 1.0, 0.08), dark);
+    let tinted_tint = mix(vec4<f32>(0.90, 0.95, 1.0, 0.62), vec4<f32>(0.08, 0.16, 0.30, 0.36), dark);
+    let tint = select(clear_tint, tinted_tint, tinted > 0.5);
+    var out_rgb = mix(bg, tint.rgb, tint.a * 0.8);
+
+    // Fresnel rim and cursor glare (iyinchao lines 253-310).
+    let fresnel = clamp(pow(max(1.0 + d / 24.0 + 0.08, 0.0), 5.0), 0.0, 1.0);
+    out_rgb = mix(out_rgb, vec3<f32>(1.0), fresnel * 0.48 * length(normal));
+    let mouse_px = vec2<f32>(rune_param(0u), rune_param(1u));
+    let element_center = win_px - p;
+    let mouse_local = mouse_px - element_center;
     let theta_l = atan2(mouse_local.y, mouse_local.x);
-    let glare_angle = (n_angle - theta_l) * 2.0;
+    let glare_angle = (atan2(normal.y, normal.x) - theta_l) * 2.0;
     let glare = pow(clamp(0.5 + 0.5 * sin(glare_angle), 0.0, 1.0), 3.0) * fresnel;
+    out_rgb = mix(out_rgb, vec3<f32>(1.0), glare * 0.55);
 
-    // Chromatic dispersion along the bevel edge.
-    let uv_off = normal * edge_factor * 8.0 / size;
-    let r_scale = 1.0 - (N_R - 1.0);
-    let g_scale = 1.0 - (N_G - 1.0);
-    let b_scale = 1.0 - (N_B - 1.0);
-    let c_r = rune_sample_srgb(in.uv + uv_off * r_scale).r;
-    let c_g = rune_sample_srgb(in.uv + uv_off * g_scale).g;
-    let c_b = rune_sample_srgb(in.uv + uv_off * b_scale).b;
-    let dispersed = vec3<f32>(c_r, c_g, c_b);
-    let rainbow = mix(
-        vec3<f32>(0.22, 0.95, 1.0),
-        vec3<f32>(0.78, 0.36, 1.0),
-        clamp(0.5 + 0.5 * sin(n_angle * 1.4 + n_in * 0.15), 0.0, 1.0),
-    );
-    let edge_strength = clamp(abs(edge_factor) * 1.4, 0.0, 1.0);
-    let rim_tint = mix(vec3<f32>(1.0), rainbow, 0.7 * edge_strength);
-    let clear_w = 1.0 - tinted;
-    let rim_strength = clamp(
-        fresnel * (0.35 + 0.25 * clear_w) + edge_strength * (0.35 + 0.20 * clear_w) + glare * 0.75,
-        0.0,
-        1.0,
-    );
+    // Barely visible light-mode contour only; no heavy dark inner frame.
+    let light = 1.0 - dark;
+    let rim_shade = (1.0 - smoothstep(0.0, 1.2, n_in)) * light * 0.06;
+    out_rgb = out_rgb * (1.0 - rim_shade);
 
-    // Inner dark edge (rimShade, 1.2px) for a crisp glass contour.
-    let rim_shade = (1.0 - smoothstep(0.0, 1.2, n_in)) * select(0.0, 1.0, d <= 0.0);
-
-    let cursor_reach = exp(-(mdist / 220.0) * (mdist / 220.0)) * rune_param(3u);
-    let cursor_sheen = exp(-(mdist / 150.0) * (mdist / 150.0))
-        * (0.07 + 0.05 * clamp(rune_param(2u), 0.0, 1.0))
-        * rune_param(3u);
-    let click_px = vec2<f32>(rune_param(4u), rune_param(5u));
-    let age = max(0.0, rune_param(7u) - rune_param(6u));
-    let cdist = length(win_px - click_px);
-    let wave = (cdist - age * 420.0) / 28.0;
-    let pulse = exp(-wave * wave) * exp(-age * 2.6) * step(age, 1.2) * step(0.001, rune_param(6u));
-
-    var rgb = base.rgb;
-    rgb = rgb * (1.0 - 0.32 * rim_shade);
-    rgb = mix(dispersed, rim_tint, clamp(rim_strength * 0.75, 0.0, 0.75));
-    rgb = mix(rgb, rim_tint, clamp(rim_strength * 0.55, 0.0, 0.65));
-    let top_light = 1.0 - smoothstep(-0.5, 0.35, in.uv.y - 0.5);
-    rgb = rgb + vec3<f32>(1.0) * (glare * 0.35 + top_light * fresnel * 0.10);
-    rgb = rgb + rim_tint * (cursor_sheen + cursor_reach * 0.05 + pulse * 0.14);
-    rgb = rgb + accent * pulse * 0.08;
-    let alpha = clamp(
-        base.a + rim_strength * 0.24 + rim_shade * 0.10 + glare * 0.12 + pulse * 0.08,
-        0.0,
-        1.0,
-    );
-    return rune_from_srgb(vec4<f32>(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0)), alpha));
+    let cov = 1.0 - smoothstep(-0.75, 0.75, d);
+    return rune_from_srgb(vec4<f32>(clamp(out_rgb, vec3<f32>(0.0), vec3<f32>(1.0)), cov));
 }
 "#;
 
@@ -144,7 +188,7 @@ fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
     if (d > 0.5) {
         return rune_from_srgb(base);
     }
-    let win_px = u_rune.layer_offset + in.uv * size;
+    let win_px = in.pos.xy / max(u_rune.scale, 1.0);
     let mouse_px = vec2<f32>(rune_param(0u), rune_param(1u));
     let mdist = length(win_px - mouse_px);
     let hover = 0.08 * exp(-(mdist / 190.0) * (mdist / 190.0)) * rune_param(3u);
@@ -168,6 +212,7 @@ static GLASS_SPEC: OnceLock<ShaderSpec> = OnceLock::new();
 static M3_SPEC: OnceLock<ShaderSpec> = OnceLock::new();
 static PTR_MOVE: OnceLock<Live<[f32; 4]>> = OnceLock::new();
 static PTR_CLICK: OnceLock<Live<[f32; 4]>> = OnceLock::new();
+static PTR_WIN: OnceLock<Live<[f32; 4]>> = OnceLock::new();
 static POINTER_CLOCK: OnceLock<Mutex<PointerClock>> = OnceLock::new();
 static POINTER_EPOCH: OnceLock<SystemTime> = OnceLock::new();
 
@@ -194,6 +239,10 @@ fn ptr_click() -> &'static Live<[f32; 4]> {
     PTR_CLICK.get_or_init(|| Live::new([720.0, 420.0, 0.0, 1.5]))
 }
 
+fn ptr_win() -> &'static Live<[f32; 4]> {
+    PTR_WIN.get_or_init(|| Live::new([1440.0, 900.0, 0.0, 0.0]))
+}
+
 fn pointer_clock() -> &'static Mutex<PointerClock> {
     POINTER_CLOCK.get_or_init(|| {
         Mutex::new(PointerClock {
@@ -205,8 +254,15 @@ fn pointer_clock() -> &'static Mutex<PointerClock> {
     })
 }
 
-/// Updates the live per-element pointer position and click pulse (logical window pixels).
-pub fn update_pointer(x: f32, y: f32, click: bool) {
+/// Updates the live per-element pointer position, click pulse and window size (logical pixels).
+pub fn update_pointer(x: f32, y: f32, w: f32, h: f32, click: bool) {
+    let ww = if w.is_finite() { w.max(1.0) } else { 1440.0 };
+    let hh = if h.is_finite() { h.max(1.0) } else { 900.0 };
+    let win = ptr_win();
+    let next_win = [ww, hh, 0.0, 0.0];
+    if win.get() != next_win {
+        win.set(next_win);
+    }
     let start = POINTER_EPOCH.get_or_init(SystemTime::now);
     let now = 1.5 + SystemTime::now().duration_since(*start).map(|d| d.as_secs_f32()).unwrap_or(0.0);
     let mut clock = pointer_clock().lock().unwrap_or_else(|e| e.into_inner());
@@ -271,7 +327,8 @@ pub fn glass_surface(el: El, radius: f32, dark: bool, tinted: bool, accent: Colo
         .live_vec4(ptr_move())
         .live_vec4(ptr_click())
         .vec4([radius, if dark { 1.0 } else { 0.0 }, if tinted { 1.0 } else { 0.0 }, 1.0])
-        .vec4([accent.r, accent.g, accent.b, 1.0]);
+        .vec4([accent.r, accent.g, accent.b, 1.0])
+        .live_vec4(ptr_win());
     let shader = ElementShader::new(glass_spec())
         .clock(true)
         .pending(ShaderPending::Unshaded)

@@ -1,4 +1,4 @@
-// eXCode v0.7.0 — clean settings page and minimal sidebar skin switcher.
+// eXCode v0.8.0 — clean settings page and minimal sidebar skin switcher.
 "use strict";
 const themes = require("./themes.js");
 const m3 = require("./m3.js");
@@ -12,12 +12,12 @@ const SKINS = [
     },
     {
         id: "material-you", radius: 1.5, theme: "excode-material-you", name: "Material You (M3 Expressive)", short: "M3", badge: "M3",
-        descRu: "Тонированные поверхности · 20–22px", descEn: "Tonal surfaces · 20–22px",
-        swatches: ["#303234", "#4d5053", "#b8e6c1"],
+        descRu: "Официальная палитра M3 SchemeTonalSpot · 10 seeds", descEn: "Official M3 SchemeTonalSpot · 10 seeds",
+        swatches: ["#EADDFF", "#6750A4", "#4F378B"],
     },
     {
         id: "liquid-glass", radius: 1.65, theme: "excode-liquid-glass", name: "Apple Liquid Glass", short: "Glass", badge: "Glass",
-        descRu: "3D-шёлк и матовое стекло · Clear / Tinted", descEn: "3D silk ribbons & matte glass · Clear / Tinted",
+        descRu: "Обои Tahoe · преломление и дисперсия · Clear / Tinted", descEn: "Tahoe wallpaper · refraction & dispersion · Clear / Tinted",
         swatches: ["#253775", "#483a8c", "#38f2ff"],
     },
 ];
@@ -203,7 +203,7 @@ function renderSettings(ui, ctx, view, s, deps) {
         const selected = String(s.m3Seed).toUpperCase() === String(preset.seed).toUpperCase();
         return ui.box({
             key: "seed-" + preset.id, w: 24, h: 24, radius: 999, shrink: false, focusable: true, role: "button",
-            fill: safeHex(ui, preset.seed, "#76C893"),
+            fill: safeHex(ui, preset.seed, "#6750A4"),
             border: ui.hex(selected ? tok.text : "#00000000"), borderWidth: selected ? 2 : 0,
             selected: selected, label: preset.name, help: preset.name + " · " + preset.seed, helpSide: "top", cursor: "pointer",
             pressScale: 0.94,
@@ -219,7 +219,7 @@ function renderSettings(ui, ctx, view, s, deps) {
         if (next) update({ m3Seed: next, skin: "material-you", radiusScale: 1.5, activeTheme: "excode-material-you" });
     };
     const seedField = editor ? ui.field({
-        key: "seed-field", editor: editor, placeholder: "#76C893", size: "small", mono: true, w: 128,
+        key: "seed-field", editor: editor, placeholder: "#6750A4", size: "small", mono: true, w: 128,
         onSubmit: () => applySeed(),
     }) : null;
     const filters = groups.map((g) => ui.button({

@@ -64,7 +64,7 @@ pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, 
         .px(if fab { 14.0 } else { 8.0 })
         .gap(8.0)
         .center_y()
-        .radius(if fab { 14.0 } else { opencode_ui::excode_style::control_radius(6.0) })
+        .radius(if fab { 16.0 } else { opencode_ui::excode_style::control_radius(6.0) })
         .focus_inset(p)
         .hover_group_focus()
         .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
@@ -74,14 +74,14 @@ pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, 
         let r = if m3 {
             r.fill(p.bg_accent).elevate(p.raised)
         } else {
-            r.fill(p.frost).border(1.0, p.q.border_strong)
+            r.fill(p.frost)
         };
         let r = if m3 {
-            opencode_ui::excode_fx::m3_surface(r, 14.0, p.accent, p.dark)
+            opencode_ui::excode_fx::m3_surface(r, 16.0, p.accent, p.dark)
         } else {
             opencode_ui::excode_fx::glass_surface(
                 r,
-                14.0,
+                16.0,
                 p.dark,
                 opencode_ui::excode_style::glass_tinted(),
                 p.accent,

@@ -85,7 +85,7 @@ impl Default for ExcodeAppearance {
             brand_name: BRAND_FALLBACK.to_owned(),
             ui_font: None,
             glass_tinted: false,
-            m3_seed: "#76C893".to_owned(),
+            m3_seed: "#6750A4".to_owned(),
         }
     }
 }
@@ -222,7 +222,7 @@ pub fn glass_tinted() -> bool {
 /// Material You seed colour chosen by the plugin.
 pub fn m3_seed() -> String {
     let seed = read().m3_seed.clone();
-    if is_hex_color(&seed) { seed } else { "#76C893".to_owned() }
+    if is_hex_color(&seed) { seed } else { "#6750A4".to_owned() }
 }
 
 fn skin_from_theme(theme_id: &str) -> Option<ExcodeSkin> {

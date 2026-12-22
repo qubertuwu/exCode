@@ -763,11 +763,10 @@ fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'s
         .center_y()
         .h(if m3 && fab { 44.0 } else if glass && fab { 40.0 } else { 28.0 })
         .px(if fab { 14.0 } else { 8.0 })
-        .radius(if fab { 14.0 } else { 6.0 })
+        .radius(if fab { 16.0 } else { 6.0 })
         .focus_inset(p)
         .hover_group_focus()
         .fill(if fab { if m3 { p.bg_accent } else { p.frost } } else if pressed { p.pressed } else { Color::TRANSPARENT })
-        .border(if glass && fab { 1.0 } else { 0.0 }, if glass && fab { p.q.border_strong } else { Color::TRANSPARENT })
         .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
         .press(if fab || pressed { Color::TRANSPARENT } else { p.pressed })
         .child(icon(glyph, 16.0).color(ink).group_color(group_ink))
@@ -777,9 +776,9 @@ fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'s
     }
     let r = if m3 { r.elevate(p.raised) } else { r };
     let r = if m3 {
-        opencode_ui::excode_fx::m3_surface(r, 14.0, p.accent, p.dark)
+        opencode_ui::excode_fx::m3_surface(r, 16.0, p.accent, p.dark)
     } else {
-        opencode_ui::excode_fx::glass_surface(r, 14.0, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+        opencode_ui::excode_fx::glass_surface(r, 16.0, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
     };
     r.press_scale(if m3 { 0.94 } else { 0.95 })
         .motion(if m3 { rune::Spring::new(0.32, 0.65) } else { rune::Spring::new(0.24, 0.78) })

@@ -1,5 +1,5 @@
-// eXCode v0.7.0 — skins (Original / Material You / Apple Liquid Glass),
-// 3D silk ribbon backdrop, interactive Clawd mascot and a quiet skin switcher.
+// eXCode v0.8.0 — skins (Original / Material You / Apple Liquid Glass),
+// Tahoe procedural wallpaper, refraction shader, interactive Clawd mascot and skin switcher.
 "use strict";
 const plugin = require("@opencode/plugin");
 const themes = require("./themes.js");
@@ -8,7 +8,7 @@ const mascot = require("./mascot.js");
 const common = require("./common.js");
 const shadersSrc = require("./shaders_src.js");
 
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const DEFAULT_STATE = {
     enabled: true,
     version: VERSION,
@@ -18,7 +18,7 @@ const DEFAULT_STATE = {
     brandName: "eXCode",
     uiFont: "",
     activeTheme: "excode-antigravity",
-    m3Seed: "#76C893",
+    m3Seed: "#6750A4",
     customColors: { accent: "#4d6bfe", bg: "#13161d", text: "#f4f9ff", border: "#2c3038", mode: "dark" },
     mascotEnabled: true,
     mascotOffset: { x: 0, y: 0 },
@@ -40,7 +40,7 @@ function normalize(raw) {
         brandName: typeof src.brandName === "string" && src.brandName.trim() ? src.brandName.trim().slice(0, 64) : "eXCode",
         uiFont: typeof src.uiFont === "string" ? src.uiFont : "",
         activeTheme: typeof src.activeTheme === "string" && src.activeTheme ? src.activeTheme : "excode-antigravity",
-        m3Seed: isHex(src.m3Seed) ? src.m3Seed : "#76C893",
+        m3Seed: isHex(src.m3Seed) ? src.m3Seed : "#6750A4",
         customColors: {
             accent: isHex(custom.accent) ? custom.accent : "#4d6bfe",
             bg: isHex(custom.bg) ? custom.bg : "#13161d",

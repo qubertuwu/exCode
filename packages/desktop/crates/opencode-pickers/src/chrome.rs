@@ -27,10 +27,7 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
         .center_y()
         .radius(if skinned { 999.0 } else { 6.0 })
         .fill(if m3 { p.layer3 } else if glass { if opencode_ui::excode_style::glass_tinted() { p.frost } else { Color::WHITE.alpha(if p.dark { 0.18 } else { 0.62 }) } } else { Color::TRANSPARENT })
-        .border(
-            if glass { 1.0 } else { 0.0 },
-            if glass { if opencode_ui::excode_style::glass_tinted() { p.border } else { Color::WHITE.alpha(if p.dark { 0.35 } else { 0.72 }) } } else { Color::TRANSPARENT },
-        )
+        .border(0.0, Color::TRANSPARENT)
         .hover(p.hover)
         .press(p.pressed)
         .focus_inset(p)

@@ -19,7 +19,7 @@
 
 const m3 = require("./m3.js");
 
-const DEFAULT_SEED = "#76C893";
+const DEFAULT_SEED = "#6750A4";
 
 const THEME_GROUPS = ["OllieCode", "AI IDEs", "Vibrant", "Skins", "Custom"];
 

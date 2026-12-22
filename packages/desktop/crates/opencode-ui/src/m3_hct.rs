@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use std::f64::consts::PI; pub const DEFAULT_SEED: &str = "#76C893";
+use std::f64::consts::PI; pub const DEFAULT_SEED: &str = "#6750A4";
 pub fn sanitize_degrees(x: f64) -> f64 { let r = x.rem_euclid(360.0); if r == 360.0 { 0.0 } else { r } }
 fn signum(x: f64) -> f64 { if x < 0.0 { -1.0 } else if x == 0.0 { 0.0 } else { 1.0 } }
 pub fn linearized(c: f64) -> f64 { let n = c / 255.0;
@@ -165,62 +165,107 @@ if chroma < 0.0001 || lstar < 0.0001 || lstar > 99.9999 { return argb_from_lstar
 let hue_rad = sanitize_degrees(hue_degrees) / 180.0 * PI; let y = y_from_lstar(lstar); let vc = make_vc();
 let exact = find_result_by_j(hue_rad, chroma, y, &vc); if exact != 0 { return exact; }
 argb_from_linrgb(bisect_to_limit(y, hue_rad)) } #[derive(Clone, Copy, Debug)]
-pub struct Surfaces { pub bg_base: u32, pub bg_deep: u32, pub layer1: u32, pub layer2: u32, pub layer3: u32 }
-#[derive(Clone, Copy, Debug)] pub struct Scheme {
-pub surface: u32, pub surface_dim: u32, pub surface_bright: u32,
-pub surface_container_lowest: u32, pub surface_container_low: u32,
-pub surface_container: u32, pub surface_container_high: u32, pub surface_container_highest: u32,
-pub primary: u32, pub on_primary: u32, pub primary_container: u32, pub on_primary_container: u32,
-pub secondary: u32, pub on_secondary: u32, pub secondary_container: u32, pub on_secondary_container: u32,
-pub tertiary: u32, pub on_tertiary: u32, pub tertiary_container: u32, pub on_tertiary_container: u32,
-pub error: u32, pub on_error: u32, pub error_container: u32, pub on_error_container: u32,
-pub on_surface: u32, pub on_surface_variant: u32, pub outline: u32, pub outline_variant: u32,
-pub inverse_surface: u32, pub inverse_on_surface: u32, pub inverse_primary: u32, }
-fn is_sage_dark(seed_hex: &str, dark: bool) -> bool {
-dark && parse_hex(seed_hex).map(|a| a & 0xFFFFFF == 0x76C893).unwrap_or(false) }
-pub fn surfaces(seed_hex: &str, dark: bool) -> Surfaces { if is_sage_dark(seed_hex, dark) {
-let h = |s: &str| parse_hex(s).unwrap_or(0);
-return Surfaces { bg_base: h("#303234"), bg_deep: h("#3A3D3F"), layer1: h("#3D4043"), layer2: h("#4D5053"), layer3: h("#5E6165") };
-} let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
-let hct = Hct::from_int(seed); let chroma = if dark { 2.2 } else { 4.5 };
-let levels = if dark { [20.5, 25.5, 27.0, 34.0, 41.0] } else { [98.0, 94.5, 92.0, 89.5, 87.0] };
-let pal = TonalPalette::from_hue_and_chroma(hct.hue, chroma); Surfaces {
-bg_base: pal.tone(levels[0]), bg_deep: pal.tone(levels[1]), layer1: pal.tone(levels[2]),
-layer2: pal.tone(levels[3]), layer3: pal.tone(levels[4]), } }
+pub struct Surfaces {
+    pub bg_base: u32,
+    pub bg_deep: u32,
+    pub layer1: u32,
+    pub layer2: u32,
+    pub layer3: u32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Scheme {
+    pub surface: u32,
+    pub surface_dim: u32,
+    pub surface_bright: u32,
+    pub surface_container_lowest: u32,
+    pub surface_container_low: u32,
+    pub surface_container: u32,
+    pub surface_container_high: u32,
+    pub surface_container_highest: u32,
+    pub primary: u32,
+    pub on_primary: u32,
+    pub primary_container: u32,
+    pub on_primary_container: u32,
+    pub secondary: u32,
+    pub on_secondary: u32,
+    pub secondary_container: u32,
+    pub on_secondary_container: u32,
+    pub tertiary: u32,
+    pub on_tertiary: u32,
+    pub tertiary_container: u32,
+    pub on_tertiary_container: u32,
+    pub error: u32,
+    pub on_error: u32,
+    pub error_container: u32,
+    pub on_error_container: u32,
+    pub on_surface: u32,
+    pub on_surface_variant: u32,
+    pub outline: u32,
+    pub outline_variant: u32,
+    pub inverse_surface: u32,
+    pub inverse_on_surface: u32,
+    pub inverse_primary: u32,
+}
+
+/// Official Material 3 SchemeTonalSpot tonal surfaces (neutral palette, chroma 6).
+pub fn surfaces(seed_hex: &str, dark: bool) -> Surfaces {
+    let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
+    let hct = Hct::from_int(seed);
+    let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
+    let levels = if dark { [6.0, 10.0, 12.0, 17.0, 22.0] } else { [98.0, 96.0, 94.0, 92.0, 90.0] };
+    Surfaces {
+        bg_base: neutral.tone(levels[0]),
+        bg_deep: neutral.tone(levels[1]),
+        layer1: neutral.tone(levels[2]),
+        layer2: neutral.tone(levels[3]),
+        layer3: neutral.tone(levels[4]),
+    }
+}
+
+/// Official Material 3 SchemeTonalSpot role map for any HCT seed.
 pub fn scheme(seed_hex: &str, dark: bool) -> Scheme {
-let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
-let hct = Hct::from_int(seed); let primary = TonalPalette::from_hue_and_chroma(hct.hue, 36.0);
-let secondary = TonalPalette::from_hue_and_chroma(hct.hue, 16.0);
-let tertiary = TonalPalette::from_hue_and_chroma(hct.hue + 60.0, 24.0);
-let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
-let nv = TonalPalette::from_hue_and_chroma(hct.hue, 8.0);
-let error = TonalPalette::from_hue_and_chroma(25.0, 84.0);
-let t = |pal: &TonalPalette, l: f64, d: f64| pal.tone(if dark { d } else { l });
-let surf = surfaces(seed_hex, dark); let mut s = Scheme {
-surface: surf.bg_base, surface_dim: t(&neutral, 87.0, 6.0), surface_bright: t(&neutral, 98.0, 24.0),
-surface_container_lowest: surf.bg_base, surface_container_low: surf.bg_deep,
-surface_container: surf.layer1, surface_container_high: surf.layer2, surface_container_highest: surf.layer3,
-primary: t(&primary, 40.0, 82.0), on_primary: t(&primary, 100.0, 20.0),
-primary_container: t(&primary, 90.0, 34.0), on_primary_container: t(&primary, 10.0, 90.0),
-secondary: t(&secondary, 40.0, 80.0), on_secondary: t(&secondary, 100.0, 20.0),
-secondary_container: t(&secondary, 90.0, 32.0), on_secondary_container: t(&secondary, 10.0, 90.0),
-tertiary: t(&tertiary, 40.0, 80.0), on_tertiary: t(&tertiary, 100.0, 20.0),
-tertiary_container: t(&tertiary, 90.0, 30.0), on_tertiary_container: t(&tertiary, 10.0, 90.0),
-error: t(&error, 40.0, 80.0), on_error: t(&error, 100.0, 20.0),
-error_container: t(&error, 90.0, 30.0), on_error_container: t(&error, 10.0, 90.0),
-on_surface: t(&neutral, 10.0, 90.0), on_surface_variant: t(&nv, 30.0, 80.0),
-outline: t(&nv, 50.0, 60.0), outline_variant: t(&nv, 80.0, 30.0),
-inverse_surface: t(&neutral, 20.0, 90.0), inverse_on_surface: t(&neutral, 95.0, 20.0),
-inverse_primary: t(&primary, 80.0, 40.0), }; if is_sage_dark(seed_hex, dark) {
-let h = |x: &str| parse_hex(x).unwrap_or(0); s.primary = h("#B8E6C1"); s.on_primary = h("#15331D");
-s.primary_container = h("#B8E6C1"); s.on_primary_container = h("#15331D");
-s.secondary = h("#B7CCBC"); s.on_secondary = h("#22352A");
-s.secondary_container = h("#5C6D63"); s.on_secondary_container = h("#FFFFFF");
-s.tertiary = h("#9FD0D9"); s.on_tertiary = h("#00363D");
-s.tertiary_container = h("#9FD0D9"); s.on_tertiary_container = h("#00363D");
-s.error = h("#FFB4AB"); s.on_error = h("#690005");
-s.error_container = h("#93000A"); s.on_error_container = h("#FFDAD6");
-s.on_surface = h("#FFFFFF"); s.on_surface_variant = h("#C7C8CA");
-s.outline = h("#909295"); s.outline_variant = h("#44474A");
-s.surface_dim = h("#2A2C2E"); s.surface_bright = h("#434649");
-s.inverse_surface = h("#E4E4E5"); s.inverse_on_surface = h("#303234"); s.inverse_primary = h("#3D6B4C"); } s }
+    let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
+    let hct = Hct::from_int(seed);
+    let primary = TonalPalette::from_hue_and_chroma(hct.hue, 36.0);
+    let secondary = TonalPalette::from_hue_and_chroma(hct.hue, 16.0);
+    let tertiary = TonalPalette::from_hue_and_chroma(hct.hue + 60.0, 24.0);
+    let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
+    let nv = TonalPalette::from_hue_and_chroma(hct.hue, 8.0);
+    let error = TonalPalette::from_hue_and_chroma(25.0, 84.0);
+    let t = |pal: &TonalPalette, l: f64, d: f64| pal.tone(if dark { d } else { l });
+    let surf = surfaces(seed_hex, dark);
+    Scheme {
+        surface: surf.bg_base,
+        surface_dim: t(&neutral, 87.0, 6.0),
+        surface_bright: t(&neutral, 98.0, 24.0),
+        surface_container_lowest: t(&neutral, 100.0, 4.0),
+        surface_container_low: surf.bg_deep,
+        surface_container: surf.layer1,
+        surface_container_high: surf.layer2,
+        surface_container_highest: surf.layer3,
+        primary: t(&primary, 40.0, 80.0),
+        on_primary: t(&primary, 100.0, 20.0),
+        primary_container: t(&primary, 90.0, 30.0),
+        on_primary_container: t(&primary, 10.0, 90.0),
+        secondary: t(&secondary, 40.0, 80.0),
+        on_secondary: t(&secondary, 100.0, 20.0),
+        secondary_container: t(&secondary, 90.0, 30.0),
+        on_secondary_container: t(&secondary, 10.0, 90.0),
+        tertiary: t(&tertiary, 40.0, 80.0),
+        on_tertiary: t(&tertiary, 100.0, 20.0),
+        tertiary_container: t(&tertiary, 90.0, 30.0),
+        on_tertiary_container: t(&tertiary, 10.0, 90.0),
+        error: t(&error, 40.0, 80.0),
+        on_error: t(&error, 100.0, 20.0),
+        error_container: t(&error, 90.0, 30.0),
+        on_error_container: t(&error, 10.0, 90.0),
+        on_surface: t(&neutral, 10.0, 90.0),
+        on_surface_variant: t(&nv, 30.0, 80.0),
+        outline: t(&nv, 50.0, 60.0),
+        outline_variant: t(&nv, 80.0, 30.0),
+        inverse_surface: t(&neutral, 20.0, 90.0),
+        inverse_on_surface: t(&neutral, 95.0, 20.0),
+        inverse_primary: t(&primary, 80.0, 40.0),
+    }
+}
