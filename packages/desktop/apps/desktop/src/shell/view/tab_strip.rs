@@ -472,7 +472,7 @@ fn strip(
             })
             .active(current)
             .viewport_width(viewport)
-            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
+            .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep })
             .close_icon(&ic::XMARK_SMALL)
             // Close tab is a Tab stop after its tab, as Desktop's button is.
             .close_tab_stop(true)

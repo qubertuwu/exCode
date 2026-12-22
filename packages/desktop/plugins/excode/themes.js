@@ -289,18 +289,18 @@ const VIBRANT_PALETTES = {
 
 const LIQUID_GLASS = {
   light: {
-    bg: "#f4f8fd", subtle: "#eaf1fa", l1: "#ffffff", l2: "#eef4fb", l3: "#e6eefa",
-    accent: "#0a84ff", accentFill: "#0062cc", accentText: "#0062cc", accentHover: "#004fa8",
-    onAccent: "#ffffff", text: "#0b1b2b", muted: "#4f6275", faint: "#5f7183",
-    border: "#d3e0f0", borderStrong: "#b6c9de",
-    danger: "#c02643", warn: "#8a6a06", success: "#17743f", info: "#0062cc"
+    bg: "#e8f0fc", subtle: "#dce7f7", l1: "#f4f8ff", l2: "#eaf2fd", l3: "#e0ecfa",
+    accent: "#0ea5e9", accentFill: "#0284c7", accentText: "#0369a1", accentHover: "#0284c7",
+    onAccent: "#ffffff", text: "#0f172a", muted: "#475569", faint: "#64748b",
+    border: "#ffffff", borderStrong: "#cfe0f5",
+    danger: "#c02643", warn: "#8a6a06", success: "#17743f", info: "#0284c7"
   },
   dark: {
-    bg: "#0a1220", subtle: "#070d18", l1: "#101a2b", l2: "#152136", l3: "#1b2941",
-    accent: "#0a84ff", accentFill: "#0a84ff", accentText: "#5ac8fa", accentHover: "#5ac8fa",
-    onAccent: "#04121f", text: "#eef5ff", muted: "#a9bdd6", faint: "#93a9c4",
-    border: "#26364f", borderStrong: "#33486a",
-    danger: "#ff6b81", warn: "#ffd166", success: "#4ade80", info: "#5ac8fa"
+    bg: "#070d1a", subtle: "#0b1528", l1: "#122038", l2: "#162844", l3: "#1b304f",
+    accent: "#38bdf8", accentFill: "#38bdf8", accentText: "#7dd3fc", accentHover: "#7dd3fc",
+    onAccent: "#061322", text: "#f8fafc", muted: "#a9bdd6", faint: "#8fa3bd",
+    border: "#a5d7ff", borderStrong: "#d7eeff",
+    danger: "#ff6b81", warn: "#ffd166", success: "#4ade80", info: "#7dd3fc"
   }
 };
 

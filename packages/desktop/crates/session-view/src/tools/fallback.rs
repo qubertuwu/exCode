@@ -293,7 +293,7 @@ fn status_strip(p: &Pal, key: &'static str, msg: impl Into<String>, action: Opti
         .py(6.0)
         .gap(12.0)
         .center_y()
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { p.code_bg })
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.code_bg })
         .child(text(msg.into()).key("msg").font(UI.lh(19.5)).color(p.muted).shrink().min_w(0.0));
     if let Some(act) = action {
         r = r.child(rune::spacer()).child(act);
@@ -316,7 +316,7 @@ fn bar_strip(
         .py(6.0)
         .gap(12.0)
         .center_y()
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { p.layer1 })
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.layer1 })
         .border_sides(sides, p.border)
         .child(text(msg.into()).key("msg").font(UI.lh(19.5)).color(p.muted).shrink().min_w(0.0));
     if let Some(act) = action {

@@ -191,7 +191,7 @@ fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
         .key(key)
         .role("menu")
         .label(label)
-        .radius(crate::excode_style::panel_radius(look.radius()))
+        .radius(if crate::excode_style::is_liquid_glass() { 22.0 } else { crate::excode_style::panel_radius(look.radius()) })
         .fill(fill)
         .elevate(p.floating)
         .clip_soft(0.0)
@@ -759,7 +759,10 @@ fn composer_popup_inner(
     };
     let frame = match style {
         ComposerPopupStyle::ListSurface => surface_shell(p, LIST, spec.key.to_owned(), spec.label.to_owned()),
-        ComposerPopupStyle::ComposerRaised => col().elevate(p.raised).key(spec.key).radius(crate::excode_style::panel_radius(10.0)).fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer2 } else { crate::style::composer_fill(p) }),
+        ComposerPopupStyle::ComposerRaised => {
+            let frame = col().elevate(p.raised).key(spec.key).radius(if crate::excode_style::is_liquid_glass() { 22.0 } else { crate::excode_style::panel_radius(10.0) }).fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer3 } else { crate::style::composer_fill(p) });
+            if crate::excode_style::is_liquid_glass() { frame.border(1.0, p.border) } else { frame }
+        }
     };
     frame
         .role("listbox").label(spec.label).above("composer", 8.0).w(spec.width).clip_soft(0.0).transition(Transition::none())

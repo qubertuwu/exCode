@@ -59,25 +59,20 @@ fn apply_card_surface_in(
     } else {
         box_el
     };
-    let hex = |h: &str| rune::color::hex(h).unwrap_or(Color::WHITE);
     let styled = if opencode_ui::excode_style::is_material_you() {
+        let border = if focused { 2.0 } else { 0.0 };
         underlay
-            .fill(p.layer3)
-            .border(0.0, Color::TRANSPARENT)
+            .fill(p.layer2)
+            .border(border, if focused { p.accent.alpha(0.65) } else { Color::TRANSPARENT })
             .elevate(p.raised)
             .clip_soft(0.0)
     } else if opencode_ui::excode_style::is_liquid_glass() {
-        let edge = if focused { p.accent } else { p.border };
+        let edge = if focused { p.accent } else { p.q.border_strong };
         underlay.fill(p.frost).border(1.0, edge).elevate(p.raised).clip_soft(0.0)
     } else {
-        let terracotta = hex("#d97757");
-        let edge = terracotta.alpha(if focused { 0.95 } else { 0.72 });
-        let glow = rune::Shadow { blur: 16.0, spread: 0.0, color: terracotta.alpha(0.14), ..rune::Shadow::default() };
         underlay
             .fill(composer_fill(p))
-            .border(1.25, edge)
             .elevate(p.raised)
-            .box_shadow(glow)
             .clip_soft(0.0)
     };
     styled
@@ -267,7 +262,7 @@ fn prompt_pad_frame(
             .max_w(320.0)
             .px(4.0)
             .radius(opencode_ui::excode_style::control_radius(4.0))
-            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { composer_fill(p) }.alpha(0.92))
+            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { composer_fill(p) }.alpha(0.92))
             .child(
                 rune::text(gt)
                     .font(TextStyle::new(12.0, 440.0).lh(18.0))

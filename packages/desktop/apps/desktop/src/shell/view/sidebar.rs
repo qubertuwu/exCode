@@ -153,6 +153,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         (if open { 0.0 } else { 1.0 - FADE_FLOOR }, rune::Anim::new(rune::Curve::tween(0.22, rune::Easing::EASE_OUT)))
     };
     let row_h = chrome().row_h;
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let body = contents_region(s, p, chrome().top() - row_h, peek_shown);
     let dim = el()
         .key("sidebar-dim")
@@ -161,21 +162,27 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .opacity(dim_opacity)
         .opacity_motion(dim_fade)
         .a11y_hidden();
+    let inner_w = if glass { (surface - 20.0).max(80.0) } else { surface };
+    let inner_left = if glass { start.map(|v| v + 10.0).or(Some(10.0)) } else { start };
+    let inner_top = if glass { row_h + 8.0 } else { row_h };
+    let inner_right = if glass { None } else { (!peek_shown).then_some(GAP_ROOM) };
+    let inner_bottom = if glass { 8.0 } else { 0.0 };
     let mut inner = col()
         .key("sidebar-inner")
-        .w(surface)
-        .pin(start, Some(row_h), (!peek_shown).then_some(GAP_ROOM), Some(0.0))
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
+        .w(inner_w)
+        .pin(inner_left, Some(inner_top), inner_right, Some(inner_bottom))
+        .fill(if glass { p.frost } else { p.bg_deep })
         .frame_motion(slide)
         .motion_snaps()
         .opacity(inner_opacity)
         .opacity_motion(inner_fade)
         .child(body)
         .child(dim);
-    if opencode_ui::excode_style::is_liquid_glass() {
+    if glass {
         inner = inner
             .radius(opencode_ui::excode_style::panel_radius(14.0))
-            .border(1.0, p.border);
+            .border(1.0, p.q.border_strong)
+            .elevate(p.floating);
     }
     // Lifted off the panel along its end edge while peeking; omit the shadows while docked
     // (`lift == 0.0`) so `VisualRare::shadows` stays unallocated across docked toggles while
@@ -391,8 +398,10 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
         .grow(1.0)
         .min_h(0.0)
         .pt(top)
-        .pl(INSET_START)
-        .pr(if peek_shown { INSET_END + GAP_ROOM } else { INSET_END })
+        .pl(if opencode_ui::excode_style::is_liquid_glass() { 12.0 } else { INSET_START })
+        .pr(if opencode_ui::excode_style::is_liquid_glass() {
+            if peek_shown { 12.0 + GAP_ROOM } else { 12.0 }
+        } else if peek_shown { INSET_END + GAP_ROOM } else { INSET_END })
         .pb(10.0)
         // Shares the session header's 48px centre line with the traffic lights; drags the window.
         // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).

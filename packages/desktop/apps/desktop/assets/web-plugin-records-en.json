@@ -277,7 +277,7 @@
       "signals": []
     },
     "excode": {
-      "hash": "970d813cdcaa0e16",
+      "hash": "ec6f28812e3bee37",
       "locale": "en",
       "window": {
         "commands": [
@@ -287,7 +287,7 @@
               "id": "open",
               "title": "Open eXCode",
               "description": "Open the eXCode panel",
-              "keywords": "excode hub panel themes skins personalization",
+              "keywords": "excode panel skins palette mascot",
               "group": "View"
             },
             "fns": [
@@ -300,7 +300,7 @@
               "id": "cycle-skin",
               "title": "Cycle eXCode skin",
               "description": "Switch between Original, Material You and Apple Liquid Glass",
-              "keywords": "excode skin original material you liquid glass radius",
+              "keywords": "excode skin original material you liquid glass",
               "group": "View"
             },
             "fns": [
@@ -312,48 +312,9 @@
             "spec": {
               "id": "toggle-mascot",
               "title": "Toggle eXCode mascot",
-              "description": "Show or hide the pixel mascot",
-              "keywords": "excode mascot clawd crab pixel",
+              "description": "Show or hide Clawd",
+              "keywords": "excode mascot clawd pixel",
               "group": "View"
-            },
-            "fns": [
-              "run"
-            ]
-          },
-          {
-            "key": "excode.toggle-ripple",
-            "spec": {
-              "id": "toggle-ripple",
-              "title": "Toggle ASCII backdrop",
-              "description": "Show or hide the interactive ASCII ripple backdrop",
-              "keywords": "excode ripple ascii background shader matrix",
-              "group": "View"
-            },
-            "fns": [
-              "run"
-            ]
-          },
-          {
-            "key": "excode.toggle-heatmap",
-            "spec": {
-              "id": "toggle-heatmap",
-              "title": "Toggle eXCode heatmap",
-              "description": "Show or hide the activity heatmap",
-              "keywords": "excode heatmap activity sessions",
-              "group": "View"
-            },
-            "fns": [
-              "run"
-            ]
-          },
-          {
-            "key": "excode.compact-context",
-            "spec": {
-              "id": "compact-context",
-              "title": "Compact context",
-              "description": "Insert the /compact command into the composer",
-              "keywords": "excode compact context compress",
-              "group": "Session"
             },
             "fns": [
               "run"
@@ -373,72 +334,6 @@
             ]
           },
           {
-            "key": "excode.context-bar",
-            "spec": {
-              "id": "context-bar",
-              "at": "composer.before",
-              "order": 20
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.composer-telemetry",
-            "spec": {
-              "id": "composer-telemetry",
-              "at": "new-session.composer.after",
-              "order": 10
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.composer-telemetry-toolbar",
-            "spec": {
-              "id": "composer-telemetry-toolbar",
-              "at": "composer.toolbar",
-              "order": 55
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.model-slider",
-            "spec": {
-              "id": "model-slider",
-              "at": "composer.toolbar",
-              "order": 60
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.message-footer",
-            "spec": {
-              "id": "message-footer",
-              "at": "session.message.footer",
-              "order": 10
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.home-card",
-            "spec": {
-              "id": "home-card",
-              "at": "home.main",
-              "order": 10
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
             "key": "excode.sidebar-entry",
             "spec": {
               "id": "sidebar-entry",
@@ -450,37 +345,14 @@
             ]
           }
         ],
-        "popovers": [
-          {
-            "key": "excode.effort",
-            "spec": {
-              "id": "effort",
-              "title": "Reasoning depth",
-              "width": 280
-            },
-            "fns": [
-              "render"
-            ]
-          },
-          {
-            "key": "excode.excode-quota",
-            "spec": {
-              "id": "excode-quota",
-              "title": "Context & token HUD",
-              "width": 320
-            },
-            "fns": [
-              "render"
-            ]
-          }
-        ],
+        "popovers": [],
         "panels": [
           {
             "key": "excode.excode-hub",
             "spec": {
               "id": "excode-hub",
-              "title": "Claude Studio",
-              "description": "The isolated eXCode module",
+              "title": "eXCode",
+              "description": "eXCode skins, palette and Clawd mascot",
               "icon": "appearance",
               "order": 45,
               "wide": true,
@@ -502,23 +374,13 @@
             "spec": {
               "id": "excode",
               "title": "eXCode",
-              "description": "The isolated eXCode module",
+              "description": "eXCode skins, palette and Clawd mascot",
               "icon": "appearance",
               "entries": [
                 {
-                  "id": "excode-chat",
-                  "title": "Chat",
-                  "description": "Environment, context and state"
-                },
-                {
-                  "id": "excode-tools",
-                  "title": "Tools",
-                  "description": "Autorotation, autoprompts and hub"
-                },
-                {
                   "id": "excode-settings",
-                  "title": "Settings",
-                  "description": "Themes, skins and visuals"
+                  "title": "Appearance",
+                  "description": "Skins, palette and Clawd"
                 }
               ]
             },
@@ -532,8 +394,6 @@
       "events": [],
       "signals": [
         "Store.state.Changed",
-        "Sessions.RoutedChanged",
-        "Composer.PickerChanged",
         "Theme.Changed"
       ]
     },

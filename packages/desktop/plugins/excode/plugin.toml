@@ -1,11 +1,11 @@
 #:schema ../plugin.schema.json
 id = "excode"
 name = "eXCode"
-version = "0.4.0"
+version = "0.5.0"
 contract = "1.22"
-description = "The isolated eXCode module: Claude Studio, themes, skins, shaders, Clawd mascot, context telemetry, gateway, autoprompts and the hub"
+description = "eXCode skins (Original, Material You M3 Expressive, Apple Liquid Glass Clear/Tinted), clean palette settings and the interactive Clawd mascot"
 entry = "init.js"
-capabilities = ["shaders", "server-write"]
+capabilities = ["shaders"]
 
 [[stores]]
 name = "state"

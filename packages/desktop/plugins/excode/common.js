@@ -156,31 +156,36 @@ function surfaceTokens(snapshot, dark, ctx) {
     if (skin === "material-you") {
         const seed = snapshot && snapshot.m3Seed ? snapshot.m3Seed : "#6750A4";
         let scheme;
+        let surf;
         try { scheme = m3.scheme(seed, dark); } catch (_e) { scheme = null; }
-        const fallback = dark ? {
-            primary: "#CFBCFF", onPrimary: "#381E72", primaryContainer: "#4F378A", onPrimaryContainer: "#E9DDFF",
-            secondaryContainer: "#4A4458", onSecondaryContainer: "#E8DEF8", surface: "#141316",
-            onSurface: "#E6E1E6", onSurfaceVariant: "#CAC4CF", outline: "#948F99",
-            surfaceContainerLowest: "#0F0E11", surfaceContainerLow: "#141316", surfaceContainer: "#1C1B1E",
-            surfaceContainerHigh: "#201F22", surfaceContainerHighest: "#2B292D",
+        try { surf = m3.surfaces(seed, dark); } catch (_e) { surf = null; }
+        const fallbackScheme = dark ? {
+            primary: "#d6c2ff", onPrimary: "#3a1e77", primaryContainer: "#543b94", onPrimaryContainer: "#f0e6ff",
+            secondaryContainer: "#4c4263", onSecondaryContainer: "#ece0ff", onSurface: "#ede7f6",
+            onSurfaceVariant: "#cabfd9", outline: "#958da3",
         } : {
-            primary: "#6750A4", onPrimary: "#FFFFFF", primaryContainer: "#E9DDFF", onPrimaryContainer: "#22005D",
-            secondaryContainer: "#E8DEF8", onSecondaryContainer: "#1D192B", surface: "#FDF8FD",
-            onSurface: "#1C1B1E", onSurfaceVariant: "#49454E", outline: "#7A757F",
-            surfaceContainerLowest: "#FFFFFF", surfaceContainerLow: "#F7F2F7", surfaceContainer: "#F2ECF1",
-            surfaceContainerHigh: "#ECE7EB", surfaceContainerHighest: "#E6E1E6",
+            primary: "#6750a4", onPrimary: "#ffffff", primaryContainer: "#e9ddff", onPrimaryContainer: "#22005d",
+            secondaryContainer: "#e6d8fa", onSecondaryContainer: "#211834", onSurface: "#1d1b20",
+            onSurfaceVariant: "#49454e", outline: "#7a757f",
         };
-        const sc = scheme || fallback;
-        const cardBg = dark ? "#1C1B1E" : "#F7F2F7";
-        const tileBg = dark ? "#2B292D" : "#ECE7EB";
+        const sc = Object.assign({}, fallbackScheme, scheme || {});
+        const st = surf || (dark ? {
+            bgBase: "#18151f", bgDeep: "#211d2b", layer1: "#292435", layer2: "#322c40", layer3: "#3d364d",
+        } : {
+            bgBase: "#fcf8ff", bgDeep: "#f4eef9", layer1: "#ede6f4", layer2: "#e6def0", layer3: "#dfd5eb",
+        });
+        const cardBg = st.layer1;
+        const tileBg = st.layer2;
         return {
+            layer1: st.layer1, layer2: st.layer2, layer3: st.layer3,
+            bgBase: st.bgBase, bgDeep: st.bgDeep,
             cardBg: cardBg, cardBorder: "#00000000", cardBorderWidth: 0,
             tileBg: tileBg, tileBorder: "#00000000",
             headerPill: sc.secondaryContainer, activeText: sc.onSecondaryContainer,
             text: sc.onSurface, muted: sc.onSurfaceVariant, subtle: sc.outline,
-            well: sc.surfaceContainerLowest, divider: sc.surfaceContainerHighest,
-            chipBg: tileBg, chipBorder: "#00000000",
-            popoverBg: dark ? "#201F22" : "#F2ECF1", popoverBorder: "#00000000",
+            well: st.bgBase, canvas: st.bgBase, divider: "#00000000",
+            chipBg: st.layer2, chipBorder: "#00000000",
+            popoverBg: st.layer2, popoverBorder: "#00000000",
             accent: sc.primary, accentContainer: sc.primaryContainer, onAccentContainer: sc.onPrimaryContainer,
             hover: mixHex(cardBg, sc.onSurface, 0.08), pressed: mixHex(cardBg, sc.onSurface, 0.12),
             stateHover: withAlpha(sc.onSurface, 0.08), statePressed: withAlpha(sc.onSurface, 0.12),
@@ -191,35 +196,39 @@ function surfaceTokens(snapshot, dark, ctx) {
         const tinted = glassMode(snapshot, ctx) === "tinted";
         const accent = dark ? "#38bdf8" : "#0ea5e9";
         if (dark) {
-            const cardBg = tinted ? withAlpha(mixHex("#0c1b36", accent, 0.08), 0.80) : withAlpha("#0c1b36", 0.62);
-            const cardBorder = tinted ? withAlpha(accent, 0.34) : withAlpha("#d7eeff", 0.36);
-            const tileBg = tinted ? withAlpha(mixHex("#122846", accent, 0.08), 0.86) : withAlpha("#122846", 0.68);
+            const cardBg = tinted ? withAlpha("#101e34", 0.68) : withAlpha("#ffffff", 0.06);
+            const cardBorder = tinted ? withAlpha("#a5d7ff", 0.28) : withAlpha("#ffffff", 0.20);
+            const tileBg = tinted ? withAlpha("#12223a", 0.72) : withAlpha("#ffffff", 0.08);
+            const layer3 = tinted ? withAlpha("#162944", 0.78) : withAlpha("#ffffff", 0.10);
             return {
                 cardBg: cardBg, cardBorder: cardBorder, cardBorderWidth: 1,
-                tileBg: tileBg, tileBorder: withAlpha("#d7eeff", tinted ? 0.22 : 0.30),
-                headerPill: withAlpha(accent, 0.24), activeText: "#f4f9ff",
-                text: "#f4f9ff", muted: "#a9bdd6", subtle: "#8fa3bd",
-                well: "#060e1f", divider: withAlpha("#d7eeff", 0.14),
-                chipBg: tileBg, chipBorder: withAlpha("#d7eeff", 0.28),
-                popoverBg: cardBg, popoverBorder: cardBorder,
-                accent: accent, accentContainer: withAlpha(accent, 0.22), onAccentContainer: "#f4f9ff",
+                tileBg: tileBg, tileBorder: withAlpha("#ffffff", 0.20),
+                layer3: layer3,
+                headerPill: withAlpha("#ffffff", 0.14), activeText: "#f8fafc",
+                text: "#f8fafc", muted: "#a9bdd6", subtle: "#8fa3bd",
+                well: "#00000000", canvas: "#00000000", divider: withAlpha("#ffffff", 0.12),
+                chipBg: tinted ? withAlpha(accent, 0.20) : withAlpha("#ffffff", 0.10),
+                chipBorder: withAlpha("#ffffff", 0.22),
+                popoverBg: tileBg, popoverBorder: cardBorder,
+                accent: accent, accentContainer: withAlpha(accent, 0.22), onAccentContainer: "#f8fafc",
                 hover: withAlpha("#ffffff", 0.10), pressed: withAlpha("#ffffff", 0.16),
                 stateHover: withAlpha("#ffffff", 0.08), statePressed: withAlpha("#ffffff", 0.12),
                 stateFocus: withAlpha("#ffffff", 0.10), stateDragged: withAlpha("#ffffff", 0.16),
             };
         }
-        const cardBg = tinted ? withAlpha(mixHex("#ffffff", accent, 0.08), 0.80) : withAlpha("#ffffff", 0.62);
-        const cardBorder = tinted ? withAlpha(accent, 0.28) : withAlpha("#d7eeff", 0.72);
+        const cardBg = tinted ? withAlpha("#ebf5ff", 0.78) : withAlpha("#ffffff", 0.55);
+        const cardBorder = tinted ? withAlpha("#a5d7ff", 0.55) : withAlpha("#ffffff", 0.65);
+        const tileBg = tinted ? withAlpha("#ebf5ff", 0.85) : withAlpha("#ffffff", 0.62);
         return {
             cardBg: cardBg, cardBorder: cardBorder, cardBorderWidth: 1,
-            tileBg: tinted ? withAlpha(mixHex("#eaf3ff", accent, 0.06), 0.86) : withAlpha("#eaf3ff", 0.68),
-            tileBorder: withAlpha("#ffffff", 0.7),
-            headerPill: withAlpha(accent, 0.18), activeText: "#061322",
-            text: "#0b1b2b", muted: "#4f6275", subtle: "#5f7183",
-            well: "#eaf2fc", divider: withAlpha("#ffffff", 0.7),
-            chipBg: tinted ? withAlpha(mixHex("#ffffff", accent, 0.07), 0.82) : withAlpha("#ffffff", 0.62),
+            tileBg: tileBg, tileBorder: withAlpha("#ffffff", 0.65),
+            layer3: tinted ? withAlpha("#ebf5ff", 0.90) : withAlpha("#ffffff", 0.68),
+            headerPill: withAlpha("#ffffff", 0.45), activeText: "#0f172a",
+            text: "#0f172a", muted: "#475569", subtle: "#64748b",
+            well: "#00000000", canvas: "#00000000", divider: withAlpha("#ffffff", 0.55),
+            chipBg: tinted ? withAlpha(accent, 0.16) : withAlpha("#ffffff", 0.50),
             chipBorder: cardBorder,
-            popoverBg: cardBg, popoverBorder: cardBorder,
+            popoverBg: tileBg, popoverBorder: cardBorder,
             accent: accent, accentContainer: withAlpha(accent, 0.16), onAccentContainer: "#061322",
             hover: withAlpha(accent, 0.10), pressed: withAlpha(accent, 0.16),
             stateHover: withAlpha(accent, 0.08), statePressed: withAlpha(accent, 0.12),
@@ -248,7 +257,7 @@ function surfaceTokens(snapshot, dark, ctx) {
 }
 function cardRadius(snapshot, ctx) {
     const id = skinId(snapshot, ctx);
-    if (id === "material-you") return 20;
+    if (id === "material-you") return 24;
     if (id === "liquid-glass") return 18;
     return 12;
 }

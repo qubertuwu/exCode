@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHasher;
 
-use rune::{El, TextStyle, Tx, el, icon, row, text};
+use rune::{Color, El, TextStyle, Tx, el, icon, row, text};
 use rune_kit::shell::{TabBreak, TabDensity, TabItem, TabItemStatus};
 
 use super::{DRAFT_PENCIL, StripCtx, TabMeta, active_flight};
@@ -184,7 +184,11 @@ fn attach_tab_label(
                 .pr(4.0)
                 .center_y()
                 .radius(opencode_ui::excode_style::pill_or(6.0))
-                .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
+                .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep })
+                .border(
+                    if opencode_ui::excode_style::is_liquid_glass() && active_pill { 1.0 } else { 0.0 },
+                    if active_pill { p.q.border_strong } else { Color::TRANSPARENT },
+                )
                 .a11y_hidden();
             chip = match overlay {
                 Some(over) => chip.child(
@@ -221,7 +225,7 @@ fn attach_tab_label(
     // Idle unhovered tabs lay out their title all the way to the pill's right padding; mask the
     // empty 20 pt close-button slot at rest so a long title cannot peek past the server label.
     if !active_pill && !has_status && !touch {
-        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep }).a11y_hidden();
+        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep }).a11y_hidden();
         if marked {
             tail = tail.child(
                 el().key("ground")

@@ -264,11 +264,11 @@ pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: E
     let fill = if crate::excode_style::is_liquid_glass() {
         p.frost
     } else if crate::excode_style::is_material_you() {
-        p.layer2
+        p.layer3
     } else {
         p.bg_base
     };
-    let card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(crate::excode_style::panel_radius(12.0))
+    let card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(if crate::excode_style::is_liquid_glass() { 22.0 } else { crate::excode_style::panel_radius(12.0) })
         .fill(fill).elevate(p.overlay).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
         .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))

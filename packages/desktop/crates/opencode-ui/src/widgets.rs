@@ -185,9 +185,16 @@ pub fn sized_modal(key: &str, p: &Pal, size: DialogSize, fit: Fit, win: [f32; 2]
 pub enum DialogKind { Form, List }
 
 pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
-    let fill = match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base };
-    col().role("dialog").radius(12.0).fill(fill).elevate(p.overlay)
-        .motion(rune::Spring::NONE)
+    let fill = if crate::excode_style::is_liquid_glass() {
+        p.frost
+    } else if crate::excode_style::is_material_you() {
+        p.layer3
+    } else {
+        match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base }
+    };
+    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 22.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
+        .motion(rune::Spring::NONE);
+    if crate::excode_style::is_liquid_glass() { card.border(1.0, p.border) } else { card }
 }
 
 /// Keep danger buttons quiet at rest, as in packages/ui/src/actions/button/button.css.
@@ -204,14 +211,30 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
     if crate::excode_style::is_material_you() {
-        let fill = if live { p.q.submit } else { p.q.submit.alpha(p.q.submit.a * 0.4) };
         let b = el()
             .key("submit")
             .role("button")
             .size(28.0, 28.0)
             .radius(crate::excode_style::control_radius(14.0))
             .center()
-            .fill(fill)
+            .fill(p.q.submit)
+            .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
+            .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
+            .motion(Spring::NONE)
+            .motion_intent(MotionIntent::CUT);
+        if !live {
+            return not_allowed(b.disabled(true).focusable(false), true);
+        }
+        return b.focus_default(p);
+    }
+    if crate::excode_style::is_liquid_glass() {
+        let b = el()
+            .key("submit")
+            .role("button")
+            .size(28.0, 28.0)
+            .radius(crate::excode_style::control_radius(14.0))
+            .center()
+            .fill(p.q.submit)
             .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
             .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
             .motion(Spring::NONE)
@@ -227,6 +250,9 @@ pub fn submit_button(p: &Pal, live: bool) -> El {
 /// Foreground ink for [`submit_button`] / [`submit_surface`] against `surface`: blends to 40%
 /// when disabled, matching `.opacity(0.4)` without allocating an isolated GPU layer.
 pub fn submit_ink(p: &Pal, surface: Color, live: bool) -> Color {
+    if crate::excode_style::is_material_you() || crate::excode_style::is_liquid_glass() {
+        return p.q.submit_text;
+    }
     if live { p.q.submit_text } else { crate::palette::over(surface, p.q.submit_text, 0.4) }
 }
 

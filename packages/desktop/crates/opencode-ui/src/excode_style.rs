@@ -35,8 +35,8 @@ impl ExcodeSkin {
     fn preset_composer(self) -> f32 {
         match self {
             Self::Original => 21.0,
-            Self::MaterialYou => 26.0,
-            Self::LiquidGlass => 22.0,
+            Self::MaterialYou => 28.0,
+            Self::LiquidGlass => 24.0,
         }
     }
 
@@ -305,7 +305,7 @@ pub fn card_radius(base: f32) -> f32 {
     let current = read();
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
-        ExcodeSkin::MaterialYou => (base * 1.9).clamp(20.0, 28.0),
+        ExcodeSkin::MaterialYou => (base * 2.0).clamp(24.0, 28.0),
         ExcodeSkin::LiquidGlass => (base * 1.5).clamp(14.0, 18.0),
     }
 }
@@ -318,7 +318,9 @@ pub fn control_radius(base: f32) -> f32 {
         ExcodeSkin::MaterialYou => {
             if base >= 5.0 { 999.0 } else { (base * 1.6).max(12.0) }
         }
-        ExcodeSkin::LiquidGlass => (base * 1.5).clamp(10.0, 999.0),
+        ExcodeSkin::LiquidGlass => {
+            if base >= 5.0 { 999.0 } else { (base * 1.5).clamp(10.0, 999.0) }
+        }
     }
 }
 
@@ -337,7 +339,7 @@ pub fn panel_radius(base: f32) -> f32 {
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
         ExcodeSkin::MaterialYou => (base * 2.0).clamp(24.0, 28.0),
-        ExcodeSkin::LiquidGlass => (base + 2.0).clamp(14.0, 20.0),
+        ExcodeSkin::LiquidGlass => (base + 6.0).clamp(20.0, 22.0),
     }
 }
 
@@ -347,7 +349,7 @@ pub fn row_radius(base: f32) -> f32 {
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
         ExcodeSkin::MaterialYou => (base * 1.6).clamp(12.0, 999.0),
-        ExcodeSkin::LiquidGlass => 10.0,
+        ExcodeSkin::LiquidGlass => 14.0,
     }
 }
 
@@ -357,7 +359,7 @@ pub fn nav_row_radius(base: f32) -> f32 {
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
         ExcodeSkin::MaterialYou => 999.0,
-        ExcodeSkin::LiquidGlass => 10.0,
+        ExcodeSkin::LiquidGlass => 14.0,
     }
 }
 

@@ -157,13 +157,13 @@ function palettes(hex) {
 
 /* [palette, lightTone, darkTone] or [lightTone, darkTone] (primary) */
 const ROLES = {
-  primary: ["primary", 40, 80],
+  primary: ["primary", 40, 82],
   onPrimary: ["primary", 100, 20],
-  primaryContainer: ["primary", 90, 30],
+  primaryContainer: ["primary", 90, 34],
   onPrimaryContainer: ["primary", 10, 90],
   secondary: ["secondary", 40, 80],
   onSecondary: ["secondary", 100, 20],
-  secondaryContainer: ["secondary", 90, 30],
+  secondaryContainer: ["secondary", 90, 32],
   onSecondaryContainer: ["secondary", 10, 90],
   tertiary: ["tertiary", 40, 80],
   onTertiary: ["tertiary", 100, 20],
@@ -212,6 +212,24 @@ function roleColor(pal, spec, dark) {
   return tone(p.h, p.c, spec[dark ? 2 : 1]);
 }
 
+/**
+ * Five-step tonal surface hierarchy (HCT-inspired) seeded by the dynamic seed.
+ * Dark: Tone ~7.5 / 12 / 16 / 20.5 / 25.5 (bg_base, bg_deep, layer1..3).
+ * Light: Tone ~98.5 / 94.5 / 92 / 89.5 / 87.
+ */
+function surfaces(seedHex, isDark) {
+  const s = seedInfo(seedHex);
+  const c = 8.5;
+  const levels = isDark ? [7.5, 12, 16, 20.5, 25.5] : [98.5, 94.5, 92, 89.5, 87];
+  return {
+    bgBase: tone(s.h, c, levels[0]),
+    bgDeep: tone(s.h, c, levels[1]),
+    layer1: tone(s.h, c, levels[2]),
+    layer2: tone(s.h, c, levels[3]),
+    layer3: tone(s.h, c, levels[4])
+  };
+}
+
 /** Full M3 role map for a seed colour. */
 function scheme(seedHex, isDark) {
   const pal = palettes(seedHex);
@@ -222,6 +240,13 @@ function scheme(seedHex, isDark) {
       out[key] = roleColor(pal, ROLES[key], dark);
     }
   }
+  const surf = surfaces(seedHex, dark);
+  out.surface = surf.bgBase;
+  out.surfaceContainerLowest = surf.bgBase;
+  out.surfaceContainerLow = surf.bgDeep;
+  out.surfaceContainer = surf.layer1;
+  out.surfaceContainerHigh = surf.layer2;
+  out.surfaceContainerHighest = surf.layer3;
   return out;
 }
 
@@ -284,7 +309,7 @@ function buildVariant(seedHex, dark, opts) {
   const pC = pal.primary.c;
   const nH = pal.neutral.h;
 
-  const bg = H(hex2rgb(o.bg) ? o.bg : (dark ? "#141316" : "#FDF8FD"));
+  const bg = H(hex2rgb(o.bg) ? o.bg : s.surfaceContainerLowest);
   const text = pick(o.text, bg, MIN_TEXT, s.onSurface);
   const muted = pick(s.onSurfaceVariant, bg, MIN_TEXT, text);
   const faint = pick(tone(nH, 8, dark ? 66 : 44), bg, MIN_TEXT, muted);
@@ -445,19 +470,20 @@ function buildCustomThemeSpec(custom) {
 
 const M3_PRESET_SEEDS = [
   { id: "violet", name: "Violet", seed: "#6750A4" },
-  { id: "indigo", name: "Indigo", seed: "#4F5B92" },
-  { id: "blue", name: "Blue", seed: "#0B57D0" },
   { id: "teal", name: "Teal Expressive", seed: "#006B5A" },
-  { id: "green", name: "Green", seed: "#386A20" },
-  { id: "olive", name: "Olive", seed: "#5C6B21" },
-  { id: "amber", name: "Amber", seed: "#8B5000" },
-  { id: "rose", name: "Rose", seed: "#8E4585" },
-  { id: "crimson", name: "Crimson", seed: "#B3261E" },
-  { id: "slate", name: "Slate", seed: "#5A5D72" }
+  { id: "blue", name: "Google Blue", seed: "#0B57D0" },
+  { id: "rose", name: "Rose", seed: "#B3265A" },
+  { id: "amber", name: "Amber", seed: "#9C5700" },
+  { id: "forest", name: "Forest", seed: "#2E6B3E" },
+  { id: "indigo", name: "Indigo", seed: "#3F51B5" },
+  { id: "crimson", name: "Crimson", seed: "#BA1A1A" },
+  { id: "cyan", name: "Cyan", seed: "#006874" },
+  { id: "plum", name: "Plum", seed: "#7E5260" }
 ];
 
 module.exports = {
   scheme: scheme,
+  surfaces: surfaces,
   contrast: contrast,
   tone: tone,
   hexToOklab: hexToOklab,
