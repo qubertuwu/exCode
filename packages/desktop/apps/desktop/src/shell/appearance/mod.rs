@@ -442,7 +442,8 @@ pub(super) fn apply_appearance_host(host: &mut dyn AppearanceHost) {
     if may_need_custom_themes(&host.settings().theme) {
         custom_themes::ensure_initial_loaded(host);
     }
-    themes::set_active(&host.settings().theme);
+    let theme = opencode_ui::excode_style::resolved_theme(&host.settings().theme);
+    themes::set_active(&theme);
     opencode_ui::keymap::overrides::apply(&host.settings().keybinds);
     apply_reduce_motion_host(host);
     fonts::ensure_for_settings(host.settings(), None);

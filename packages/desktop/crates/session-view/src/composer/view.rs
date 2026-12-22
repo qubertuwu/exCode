@@ -6,7 +6,7 @@ use rune::{Color, El, TextEdit, TextStyle, Transition, col, el, icon, row};
 use rune_theme_opencode::icons as ic;
 
 use super::{
-    COMPOSER_MAX_H, ComposerHost, RADIUS, attachments, composer_fill, field_menu,
+    COMPOSER_MAX_H, ComposerHost, attachments, composer_fill, field_menu,
     ready, record_send_click, stop_from_click, stop_glyph_swap, stopping, submit_button,
     submit_ink,
 };
@@ -128,8 +128,8 @@ fn composer_box_shell(p: &Pal, spec: ComposerBoxSpec<'_>) -> El {
         } else {
             spec.min_editor_h + 44.0
         })
-        // `rounded-xl` (`editor.tsx:254`): the app's `--radius-xl` is 0.625rem (`theme.css:50`).
-        .corners([RADIUS; 4]);
+        // eXCode's composer radius (21 / 24 / 22 pt by skin) overrides the built-in rounded-xl.
+        .corners([opencode_ui::style::composer_radius(); 4]);
     let box_el = apply_card_surface_in(
         p,
         box_el,
@@ -416,7 +416,7 @@ pub fn request_dock<S: ComposerHost>(s: &S, p: &Pal) -> Option<El> {
         .label_static(opencode_i18n::t!("ui.promptInput.label"))
         .w_full()
         .max_w(crate::style::dock_w())
-        .corners([RADIUS; 4]);
+        .corners([opencode_ui::style::composer_radius(); 4]);
     Some(
         apply_card_surface_in(
             p,

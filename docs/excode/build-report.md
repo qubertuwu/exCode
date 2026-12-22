@@ -248,3 +248,20 @@ for GNU/Linux 6.1.0, BuildID[sha1]=4f7a1e6eab44c3b1138f9f37a112b22994bbbcae, not
   запуск бинаря из архива `opencode-rune 0.0.1 (local)` OK.
 - **Публикация**: коммит в `main`, push в `origin/main`, GitHub Release
   `v0.2.0-phase2` в `qubertuwu/exCode` с архивом и `SHA256SUMS.txt`.
+
+## 7. Phase 2 — визуальный редизайн и Visual QA (2026-12-22)
+
+- **Редизайн**: вертикальные карточки скинов с короткими подписями
+  (`Antigravity · 21px`, `M3 tonal · 24px`, `Frosted · 22px`), активная тема
+  eXCode (`active_theme` / `resolved_theme`) больше не перезаписывается
+  `settings.theme` на кадрах окна, радиус композера использует
+  `opencode_ui::style::composer_radius()` (21 / 24 / 22 pt по скинам).
+- **Visual QA (`--snap`)**: проверены и приняты все 5 экранов —
+  Original/Antigravity, Material You, Apple Liquid Glass, eXCode Settings и
+  Draft wordmark.
+- **Guardrails**: `guardrails: ok (14/14 passed)`; prebaked-хеши обновлены
+  (native `6c403f66e1be34a7`, web `51f1b78e2c3d79e8`).
+- **Пересборка и архив**: `release-quick` собран заново; архив
+  `dist-release/excode-desktop-linux-x86_64.tar.zst` обновлён из свежего бинаря
+  (SHA256 `fb49b675823b03a76f8cf484cc2216e9b497b5e93826e89ffa7fd02f70113952`),
+  проверены `zstd -t`, внешние и внутренние `sha256sum -c`.

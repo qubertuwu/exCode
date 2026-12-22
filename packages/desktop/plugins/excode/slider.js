@@ -1,42 +1,20 @@
 // eXCode model variant slider: five reasoning effort steps in Claude Studio's
-// blue ramp (default / low / medium / high / xhigh), wrapped in a compact pill
-// with the current model name. Built on the contract 1.22 `ui.slider`; changes
-// are committed through `Composer.SetVariant` and persisted in plugin state.
+// blue ramp, rendered as a compact composer-toolbar pill.
 "use strict";
 
 const EFFORT_LEVELS = Object.freeze([
-    Object.freeze({ index: 0, value: 0, id: "default", label: "Default", ru: "По умолчанию", color: "#88929f", descRu: "Вариант модели по умолчанию", descEn: "Model default variant" }),
-    Object.freeze({ index: 1, value: 1, id: "low", label: "Low", ru: "Низкий", color: "#4d6bfe", descRu: "Быстро · простые правки", descEn: "Fast · quick edits" }),
-    Object.freeze({ index: 2, value: 2, id: "medium", label: "Medium", ru: "Средний", color: "#6b84ff", descRu: "Баланс скорости и глубины", descEn: "Balanced speed and depth" }),
-    Object.freeze({ index: 3, value: 3, id: "high", label: "High", ru: "Высокий", color: "#8fa4ff", descRu: "Глубокий анализ · сложный код", descEn: "Deep analysis · complex code" }),
-    Object.freeze({ index: 4, value: 4, id: "xhigh", label: "XHigh", ru: "Сверхвысокий", color: "#b0bfff", descRu: "Максимальное рассуждение", descEn: "Maximum reasoning" }),
+    Object.freeze({ index: 0, value: 0, id: "default", label: "Auto", color: "#88929f" }),
+    Object.freeze({ index: 1, value: 1, id: "low", label: "Low", color: "#4d6bfe" }),
+    Object.freeze({ index: 2, value: 2, id: "medium", label: "Med", color: "#6b84ff" }),
+    Object.freeze({ index: 3, value: 3, id: "high", label: "High", color: "#8fa4ff" }),
+    Object.freeze({ index: 4, value: 4, id: "xhigh", label: "Max", color: "#b0bfff" }),
 ]);
 
-const DEFAULT_STATE = { enabled: true, version: "0.1.0", stages: {} };
+const DEFAULT_STATE = { enabled: true, modelVariant: "default" };
 const SIGNALS = typeof WeakMap === "function" ? new WeakMap() : null;
 
 function service(ctx, name) {
     try { return ctx && typeof ctx.GetService === "function" ? ctx.GetService(name) : null; } catch (_e) { return null; }
-}
-
-function isRu(ctx) {
-    const I18n = service(ctx, "I18n");
-    if (!I18n || typeof I18n.Locale !== "function") return true;
-    try {
-        const loc = I18n.Locale();
-        const id = String((loc && (loc.id || loc.locale || loc.code)) || "").toLowerCase();
-        return id.indexOf("ru") === 0;
-    } catch (_e) { return true; }
-}
-
-function t(ctx, key, ru, en) {
-    const I18n = service(ctx, "I18n");
-    if (I18n && typeof I18n.Has === "function" && typeof I18n.T === "function") {
-        try {
-            if (I18n.Has(key)) { const v = I18n.T(key); if (typeof v === "string" && v) return v; }
-        } catch (_e) { /* fall through */ }
-    }
-    return isRu(ctx) ? ru : en;
 }
 
 function isDark(ctx, props) {
@@ -60,7 +38,7 @@ function toIndex(raw) {
         if (s === "minimal" || s === "low" || s === "light") return 1;
         if (s === "medium" || s === "med" || s === "mid") return 2;
         if (s === "high" || s === "on") return 3;
-        if (s === "xhigh" || s === "x-high" || s === "extra" || s === "extra-high" || s === "extra high" || s === "max" || s === "ultra") return 4;
+        if (s === "xhigh" || s === "x-high" || s === "extra" || s === "max" || s === "ultra") return 4;
         return -1;
     }
     const n = Number(raw);
@@ -82,8 +60,7 @@ function persistedIndex(state) {
     const raw = state.modelVariant !== undefined ? state.modelVariant
         : state.effortLevel !== undefined ? state.effortLevel
             : state.effort !== undefined ? state.effort : state.variant;
-    if (raw === undefined || raw === null) return -1;
-    const idx = toIndex(raw);
+    const idx = raw === undefined || raw === null ? -1 : toIndex(raw);
     return idx >= 0 ? idx : -1;
 }
 
@@ -124,7 +101,6 @@ function requestRedraw(ctx, props) {
     }
 }
 
-// Applies the variant on the active composer. Returns { attempted, ok }.
 function applyVariant(Composer, index) {
     if (!Composer || typeof Composer.SetVariant !== "function") return { attempted: false, ok: true };
     const level = EFFORT_LEVELS[index];
@@ -157,12 +133,8 @@ function persistIndex(ctx, stateVal, props, index) {
     const level = EFFORT_LEVELS[index];
     let saved = false;
     if (props && props.stateRef) saved = writeHandle(props.stateRef, level);
-    if (!saved && stateVal && typeof stateVal === "object") {
-        if (typeof stateVal.Set === "function" || typeof stateVal.set === "function") {
-            saved = writeHandle(stateVal, level);
-        } else {
-            try { stateVal.modelVariant = level.id; stateVal.effortLevel = level.value; saved = true; } catch (_e) { saved = false; }
-        }
+    if (!saved && stateVal && typeof stateVal === "object" && (typeof stateVal.Set === "function" || typeof stateVal.set === "function")) {
+        saved = writeHandle(stateVal, level);
     }
     if (!saved) {
         const Store = service(ctx, "Store");
@@ -173,35 +145,21 @@ function persistIndex(ctx, stateVal, props, index) {
     return saved;
 }
 
-function renderTicks(ui, index, dark, compact) {
-    const track = dark ? "#2c3038" : "#e3e6ef", muted = dark ? "#88929f" : "#646871", ticks = [];
-    for (let i = 0; i < EFFORT_LEVELS.length; i++) {
-        const lvl = EFFORT_LEVELS[i];
-        const fill = lvl.value <= index ? (lvl.id === "default" ? muted : lvl.color) : track;
-        ticks.push(ui.box({ key: "tick-" + lvl.id, w: compact ? 14 : 22, h: 3, radius: 2, shrink: false, fill: ui.hex(fill) }));
-    }
-    return ui.row({ key: "ticks", gap: 2, align: "center", shrink: true }, ticks);
-}
-
 function renderModelSlider(ui, ctx, stateVal, props) {
     if (!ui) return null;
     props = props || {};
-    const state = readState(stateVal), Composer = service(ctx, "Composer"), model = getModel(Composer);
+    const state = readState(stateVal);
     if (state && (state.sliderEnabled === false || state.sliderHidden === true)) return null;
-    const index = currentIndex(state, props, model), level = EFFORT_LEVELS[index];
-    const dark = isDark(ctx, props), ru = isRu(ctx), compact = props.compact === true;
-
-    const levelLabel = t(ctx, "excode.effort." + level.id, ru ? level.ru : level.label, ru ? level.ru : level.label);
-    const levelDesc = t(ctx, "excode.effort.desc." + level.id, ru ? level.descRu : level.descEn, ru ? level.descRu : level.descEn);
-    const sliderLabel = t(ctx, "excode.effort.label", "Уровень рассуждений", "Reasoning effort");
-    const modelName = model && (model.name || model.modelId) ? String(model.name || model.modelId) : "";
-    const pillText = modelName ? levelLabel + " · " + modelName : levelLabel;
-    const muted = dark ? "#88929f" : "#646871", accent = level.id === "default" ? muted : level.color;
-    const pillFill = accent + (dark ? "33" : "22"), pillBorder = accent + (dark ? "88" : "55");
+    const Composer = service(ctx, "Composer");
+    const model = getModel(Composer);
+    const index = currentIndex(state, props, model);
+    const level = EFFORT_LEVELS[index];
+    const dark = isDark(ctx, props);
+    const label = level.label;
 
     function handleChange(event) {
-        if (!event || event.committed === false) return;
-        const raw = event.numberValue !== undefined ? event.numberValue : event.value;
+        if (event && event.committed === false) return;
+        const raw = typeof event === "number" ? event : event && (event.numberValue !== undefined ? event.numberValue : event.value);
         const next = toIndex(raw);
         if (next < 0 || next === index) return;
         const res = applyVariant(Composer, next);
@@ -219,36 +177,46 @@ function renderModelSlider(ui, ctx, stateVal, props) {
         requestRedraw(ctx, props);
     }
 
-    const pill = ui.row({
-        key: "pill", align: "center", gap: 5, px: 7, py: 3, radius: 999, shrink: true,
-        maxW: compact ? 150 : 240, fill: ui.hex(pillFill), border: ui.hex(pillBorder), borderWidth: 1,
-        help: levelDesc + (modelName ? " · " + modelName : ""), helpSide: "top",
+    return ui.row({
+        key: "excode.slider.pill",
+        align: "center",
+        gap: 6,
+        px: 8,
+        py: 3,
+        radius: 999,
+        shrink: true,
+        fill: ui.hex(dark ? "#161922" : "#f0f1f4"),
+        border: ui.hex(dark ? "#2c3038" : "#d4d8e3"),
+        borderWidth: 1,
+        role: "group",
+        label: label,
+        help: label,
+        helpSide: "top",
     }, [
-        ui.box({ key: "dot", w: 6, h: 6, radius: 3, shrink: false, fill: ui.hex(accent) }),
-        ui.text(pillText, {
-            key: "txt", size: compact ? 11 : 12, weight: "medium", color: ui.hex(dark ? "#f4f9ff" : "#131416"),
-            noWrap: true, truncate: true, tabular: true, lineHeight: 15,
+        ui.box({ key: "excode.slider.dot", w: 6, h: 6, radius: 999, shrink: false, fill: ui.hex(level.color) }),
+        ui.text(label, {
+            key: "excode.slider.label",
+            size: 11,
+            weight: "medium",
+            color: ui.hex(dark ? "#acb5c0" : "#4a4f5a"),
+            noWrap: true,
+            lineHeight: 15,
+        }),
+        ui.slider({
+            key: "excode.slider.range",
+            w: 68,
+            value: index,
+            min: 0,
+            max: EFFORT_LEVELS.length - 1,
+            step: 1,
+            size: "small",
+            showValue: false,
+            disabled: props.disabled === true,
+            onChange: handleChange,
         }),
     ]);
-
-    const slider = ui.slider({
-        key: "slider", w: compact ? 86 : 132, value: index, min: 0, max: EFFORT_LEVELS.length - 1, step: 1,
-        size: "small", disabled: props.disabled === true, showValue: false,
-        label: compact ? undefined : sliderLabel, help: levelDesc, helpSide: "top", onChange: handleChange,
-    });
-
-    const control = ui.col({ key: "control", gap: 3, shrink: true, align: "stretch" }, [slider, renderTicks(ui, index, dark, compact)]);
-
-    return ui.row({
-        key: props.key || "excode-model-slider", align: "center", gap: compact ? 6 : 8, pad: compact ? 2 : 4,
-        px: compact ? 6 : 8, radius: 10, shrink: true, fill: ui.hex(dark ? "#1b1e26" : "#ffffff"),
-        border: ui.hex(dark ? "#2c3038" : "#e3e6ef"), borderWidth: 1, role: "group",
-        label: sliderLabel + ": " + levelLabel,
-    }, [pill, control]);
 }
 
-// Registers the slider in `composer.toolbar`. `stateRef` may be a StoreValue
-// handle, a `{ get, set }` ref, a getter function, or a plain state snapshot.
 function registerModelSliderSlot(ctx, stateRef) {
     if (!ctx || typeof ctx.AddSlot !== "function") return null;
     let resolvedRef = stateRef;
@@ -264,14 +232,14 @@ function registerModelSliderSlot(ctx, stateRef) {
     };
     try {
         return ctx.AddSlot({
-            id: "excode.model-slider", at: "composer.toolbar", order: 60,
+            id: "model-slider", at: "composer.toolbar", order: 60,
             render: function (view, slotProps) {
                 let uiMod = null;
                 try { uiMod = require("@opencode/ui"); } catch (_e) { return null; }
                 const snapshot = readState(resolvedRef);
                 const props = Object.assign({}, slotProps || {}, {
-                    key: "excode-model-slider", compact: Boolean(slotProps && slotProps.compact),
-                    reducedMotion: Boolean(view && view.reducedMotion), stateRef: resolvedRef, onRedraw: onRedraw,
+                    key: "excode-model-slider", reducedMotion: Boolean(view && view.reducedMotion),
+                    stateRef: resolvedRef, onRedraw: onRedraw,
                 });
                 return renderModelSlider(uiMod, ctx, snapshot, props);
             },

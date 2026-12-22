@@ -1,17 +1,13 @@
-// eXCode (`plugins/excode`) — Phase 2.4: hub panel, settings page, sidebar
-// surface, model slider and palette commands. Every personalization change is
-// written back to the global `state` store, which also drives the Rust
-// appearance hook (`crates/opencode-ui/src/excode_style.rs`).
+// eXCode (`plugins/excode`) — Phase 2: hub panel, settings page, sidebar
+// entry, composer mascot and model slider. Personalization changes are kept
+// in the global `state` store, which also drives the Rust appearance hook.
 "use strict";
-
 const plugin = require("@opencode/plugin");
 const themes = require("./themes.js");
 const panel = require("./panel.js");
+const mascot = require("./mascot.js");
 const slider = require("./slider.js");
-
 const VERSION = "0.2.0";
-const META = { id: "excode", version: VERSION };
-
 const DEFAULT_STATE = {
     enabled: true,
     version: VERSION,
@@ -21,7 +17,7 @@ const DEFAULT_STATE = {
     uiFont: "",
     activeTheme: "excode-antigravity",
     m3Seed: "#6750A4",
-    customColors: { accent: "#6c8eff", bg: "#12141b", text: "#e8ecf5", border: "#2a3040", mode: "dark" },
+    customColors: { accent: "#4d6bfe", bg: "#13161d", text: "#f4f9ff", border: "#2c3038", mode: "dark" },
     mascotEnabled: true,
     heatmapEnabled: true,
     heatmapInSidebar: true,
@@ -31,13 +27,10 @@ const DEFAULT_STATE = {
     heatmapDays: {},
     stages: { themes: true, skins: true, mascot: true, gateway: false, autoprompts: false, hub: false },
 };
-
 const TABS = ["autorotation", "autoprompts", "personalization", "hub"];
-
 function isHex(value) {
     return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 }
-
 function normalize(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const custom = src.customColors && typeof src.customColors === "object" ? src.customColors : {};
@@ -53,10 +46,10 @@ function normalize(raw) {
         activeTheme: typeof src.activeTheme === "string" && src.activeTheme ? src.activeTheme : "excode-antigravity",
         m3Seed: isHex(src.m3Seed) ? src.m3Seed : "#6750A4",
         customColors: {
-            accent: isHex(custom.accent) ? custom.accent : "#6c8eff",
-            bg: isHex(custom.bg) ? custom.bg : "#12141b",
-            text: isHex(custom.text) ? custom.text : "#e8ecf5",
-            border: isHex(custom.border) ? custom.border : "#2a3040",
+            accent: isHex(custom.accent) ? custom.accent : "#4d6bfe",
+            bg: isHex(custom.bg) ? custom.bg : "#13161d",
+            text: isHex(custom.text) ? custom.text : "#f4f9ff",
+            border: isHex(custom.border) ? custom.border : "#2c3038",
             mode: custom.mode === "light" ? "light" : "dark",
         },
         mascotEnabled: src.mascotEnabled !== false,
@@ -76,12 +69,10 @@ function normalize(raw) {
         },
     };
 }
-
 module.exports = plugin.defineWindow((ctx) => {
     function svc(name) {
         try { return ctx.GetService(name); } catch (_e) { return null; }
     }
-
     function isRu() {
         const I18n = svc("I18n");
         if (!I18n || typeof I18n.Locale !== "function") return true;
@@ -91,7 +82,6 @@ module.exports = plugin.defineWindow((ctx) => {
             return id.indexOf("ru") === 0;
         } catch (_e) { return true; }
     }
-
     function copy(key, ru, en) {
         const I18n = svc("I18n");
         if (I18n && typeof I18n.Has === "function" && typeof I18n.T === "function") {
@@ -101,23 +91,19 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         return isRu() ? ru : en;
     }
-
     const Store = svc("Store");
     const Layout = svc("Layout");
     const state = Store.Value("state", DEFAULT_STATE);
     const redraw = ctx && typeof ctx.CreateSignal === "function" ? ctx.CreateSignal() : null;
     let revision = 0;
-
     function touch() {
         revision += 1;
         if (redraw && typeof redraw.Fire === "function") {
             try { redraw.Fire(); } catch (_e) { /* ignore */ }
         }
     }
-
     let themeContribs = [];
     let themeSig = "";
-
     function syncThemes(snapshot) {
         const sig = snapshot.m3Seed + "|" + JSON.stringify(snapshot.customColors || {});
         if (sig === themeSig) return;
@@ -130,15 +116,12 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         themeContribs = themes.registerAllThemes(ctx, snapshot) || [];
     }
-
     const initialRaw = state.Get();
     const initial = normalize(initialRaw);
-    if (!initialRaw || initialRaw.version !== VERSION || initialRaw.skin === undefined ||
-        initialRaw.brandName === undefined || initialRaw.customColors === undefined || initialRaw.stages === undefined) {
-        try { state.Set(initial); } catch (_e) { /* ignore */ }
-    }
     syncThemes(initial);
-
+    // Always write the normalized state after registering themes so the Rust
+    // appearance hook finds `excode:<activeTheme>` and activates it at start.
+    try { state.Set(initial); } catch (_e) { /* ignore */ }
     if (state.Changed && typeof state.Changed.Connect === "function") {
         state.Changed.Connect((value) => {
             const next = normalize(value);
@@ -146,7 +129,6 @@ module.exports = plugin.defineWindow((ctx) => {
             touch();
         });
     }
-
     function update(patch) {
         const before = normalize(state.Get());
         const delta = typeof patch === "function" ? patch(before) : (patch || {});
@@ -158,7 +140,6 @@ module.exports = plugin.defineWindow((ctx) => {
         touch();
         return next;
     }
-
     function versionKey(view) {
         let locale = "";
         const I18n = svc("I18n");
@@ -178,26 +159,56 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         return [VERSION, revision, storeVersion, signalVersion, locale, view && view.dark === false ? "light" : "dark"].join("|");
     }
-
     function renderShared(view, key) {
         const ui = require("@opencode/ui");
         const snapshot = normalize(state.Get());
         return view.Memo(key, versionKey(view), () => panel.renderPanel(ui, ctx, view, snapshot, { update: update, redraw: touch }));
     }
-
-    // Sidebar entry: compact eXCode pill plus optional mascot and heatmap.
+    // Clawd and the status pill perched above the composer.
     ctx.AddSlot({
-        id: "excode.sidebar",
-        at: "sidebar.section",
-        order: 35,
+        id: "composer-mascot",
+        at: "composer.before",
+        order: 10,
         render: (view) => {
             const ui = require("@opencode/ui");
             const snapshot = normalize(state.Get());
-            return view.Memo("excode-sidebar-slot", versionKey(view), () => panel.renderSidebar(ui, ctx, view, snapshot));
+            return mascot.renderMascot(ui, ctx, snapshot, {
+                placement: "composer",
+                view: view,
+                reducedMotion: Boolean(view && view.reducedMotion),
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+                onPoke: touch,
+                onRedraw: touch,
+            });
         },
     });
-
-    // Main panel shared with the settings page.
+    // Model effort slider in the composer toolbar.
+    ctx.AddSlot({
+        id: "model-slider",
+        at: "composer.toolbar",
+        order: 60,
+        render: (view) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return slider.renderModelSlider(ui, ctx, snapshot, {
+                view: view,
+                stateRef: state,
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+                onRedraw: touch,
+            });
+        },
+    });
+    // Compact sidebar card: entry row, skin pills and optional heatmap.
+    ctx.AddSlot({
+        id: "sidebar-entry",
+        at: "sidebar.section",
+        order: 10,
+        render: (view) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return panel.renderSidebar(ui, ctx, view, snapshot, { update: update, redraw: touch });
+        },
+    });
     ctx.AddPanel({
         id: "excode-hub",
         title: copy("title", "eXCode", "eXCode"),
@@ -208,7 +219,6 @@ module.exports = plugin.defineWindow((ctx) => {
         mobile: { title: "eXCode", order: 60, kind: "drawer", icon: "appearance" },
         render: (view) => renderShared(view, "excode-hub-panel"),
     });
-
     ctx.AddSettingsPage({
         id: "excode",
         title: copy("title", "eXCode", "eXCode"),
@@ -222,20 +232,11 @@ module.exports = plugin.defineWindow((ctx) => {
         ],
         render: (view) => renderShared(view, "excode-settings-panel"),
     });
-
-    // Model effort slider in the composer toolbar.
-    slider.registerModelSliderSlot(ctx, state);
-
     function openPanel() {
         if (Layout && typeof Layout.OpenPanel === "function") {
             try { Layout.OpenPanel("excode-hub"); } catch (_e) { /* ignore */ }
         }
     }
-
-    function skinPatch(skin) {
-        return { skin: skin.id, radiusScale: skin.radius, activeTheme: skin.theme };
-    }
-
     ctx.AddCommand({
         id: "open",
         title: copy("command.open", "Открыть eXCode", "Open eXCode"),
@@ -244,7 +245,6 @@ module.exports = plugin.defineWindow((ctx) => {
         keywords: "excode hub panel themes skins personalization",
         run: () => { openPanel(); return null; },
     });
-
     ctx.AddCommand({
         id: "cycle-skin",
         title: copy("command.cycleSkin", "Сменить скин eXCode", "Cycle eXCode skin"),
@@ -255,11 +255,10 @@ module.exports = plugin.defineWindow((ctx) => {
             const current = normalize(state.Get());
             const index = panel.SKINS.findIndex((skin) => skin.id === current.skin);
             const next = panel.SKINS[(index + 1) % panel.SKINS.length];
-            update(skinPatch(next));
+            update({ skin: next.id, radiusScale: next.radius, activeTheme: next.theme });
             return null;
         },
     });
-
     ctx.AddCommand({
         id: "toggle-mascot",
         title: copy("command.toggleMascot", "Переключить маскота eXCode", "Toggle eXCode mascot"),
@@ -272,7 +271,6 @@ module.exports = plugin.defineWindow((ctx) => {
             return null;
         },
     });
-
     ctx.AddCommand({
         id: "toggle-heatmap",
         title: copy("command.toggleHeatmap", "Переключить тепловую карту eXCode", "Toggle eXCode heatmap"),
@@ -285,11 +283,8 @@ module.exports = plugin.defineWindow((ctx) => {
             return null;
         },
     });
-
     ctx.Disposing.Connect(() => {
         for (const c of themeContribs) if (c && typeof c.Withdraw === "function") { try { c.Withdraw(); } catch (_e) { /* ignore */ } }
         themeContribs = [];
     });
-
-    void META;
 });

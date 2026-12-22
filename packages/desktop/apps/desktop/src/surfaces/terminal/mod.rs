@@ -125,7 +125,10 @@ impl TerminalSurfaceHost for App {
         };
         match system_contrast {
             Some(c) => crate::themes::set_active(crate::themes::contrast(&c)),
-            None => crate::themes::set_active(theme_id),
+            None => {
+                let theme = opencode_ui::excode_style::resolved_theme(theme_id);
+                crate::themes::set_active(&theme);
+            }
         }
         crate::themes::set_raised_contrast(increased_contrast);
         let dark = settings.is_dark(system_contrast.map(|c| c.window), system_dark);

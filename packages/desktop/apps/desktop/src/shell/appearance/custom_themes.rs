@@ -508,7 +508,8 @@ mod native {
         if let EffectTarget::Host(host, tx) = target
             && changed
         {
-            opencode_ui::themes::set_active(host.effective_theme_id());
+            let theme = opencode_ui::excode_style::resolved_theme(host.effective_theme_id());
+            opencode_ui::themes::set_active(&theme);
             if let Some(tx) = tx {
                 tx.instant();
             }

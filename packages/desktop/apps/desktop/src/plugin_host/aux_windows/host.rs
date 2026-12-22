@@ -320,7 +320,10 @@ pub(super) fn view(s: &App, cx: &mut Cx<App>) -> El {
     let _system_accent = opencode_ui::enter_system_accent(cx.core.system_accent);
     match cx.system_contrast() {
         Some(c) => crate::themes::set_active(crate::themes::contrast(&c)),
-        None => crate::themes::set_active(&s.settings.theme),
+        None => {
+            let theme = opencode_ui::excode_style::resolved_theme(&s.settings.theme);
+            crate::themes::set_active(&theme);
+        }
     }
     cx.reduced_motion(*s.appearance_state.reduced_motion);
     let dark = s.dark(cx);

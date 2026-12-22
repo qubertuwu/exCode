@@ -18,7 +18,7 @@ use opencode_ui::palette::{Elevate as _, Pal};
 use opencode_ui::style::{UI, UI_MED, dock_w};
 use rune::{El, Tx, col, row, text};
 use serde_json::Value;
-use session_view::composer::{RADIUS, composer_fill, submit_surface};
+use session_view::composer::{composer_fill, submit_surface};
 
 use crate::servers::runtime::same_peer_key;
 use crate::{App, Route};
@@ -156,7 +156,7 @@ pub(crate) fn panel_ready(p: &Pal) -> El {
         .role("status")
         .w_full()
         .max_w(dock_w())
-        .corners([RADIUS; 4])
+        .corners([opencode_ui::style::composer_radius(); 4])
         .box_shadow(Pal::ring_out(p.bg_base))
         .fill(composer_fill(p))
         .elevate(p.raised)

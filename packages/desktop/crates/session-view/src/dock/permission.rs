@@ -359,7 +359,7 @@ fn permission_card_frame(
         .w_full()
         .padding(12.0)
         .gap(10.0)
-        .radius(crate::composer::RADIUS)
+        .radius(opencode_ui::style::composer_radius())
         .fill(crate::composer::composer_fill(p))
         .box_shadow(Pal::ring_out(p.bg_base))
         .elevate(p.raised)

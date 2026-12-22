@@ -277,7 +277,7 @@ pub(super) fn composer_footer_frame(
             .padding(8.0)
             .gap(4.0)
             .items_end()
-            .radius(crate::composer::RADIUS)
+            .radius(opencode_ui::style::composer_radius())
             .fill(if p.dark { p.layer1 } else { p.bg_base })
             .elevate(p.raised)
             .children(custom_mark)

@@ -553,8 +553,9 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
         faint: c(k!("text-text-faint")), accent: c(k!("text-text-accent")),
         icon: c(k!("icon-icon-base")), icon_muted: c(k!("icon-icon-muted")),
         icon_faint: c(k!("icon-icon-faint")), icon_contrast: c(k!("icon-icon-contrast")),
-        border: if glass { c(k!("border-border-base")).mix(Color::WHITE, 0.18) } else { c(k!("border-border-base")) },
-        border_muted: if glass { c(k!("border-border-muted")).mix(Color::WHITE, 0.12) } else { c(k!("border-border-muted")) },
+        // Liquid Glass keeps a light specular edge along card and surface borders.
+        border: if glass { c(k!("border-border-base")).mix(Color::WHITE, 0.22) } else { c(k!("border-border-base")) },
+        border_muted: if glass { c(k!("border-border-muted")).mix(Color::WHITE, 0.14) } else { c(k!("border-border-muted")) },
         hover: c(k!("overlay-simple-overlay-hover")), pressed: c(k!("overlay-simple-overlay-pressed")),
         scrim: c(k!("overlay-simple-overlay-scrim")), row_active: pick(k!("alpha-light-10"), k!("overlay-simple-overlay-hover")),
         info: c(k!("state-fg-info")),
@@ -568,7 +569,7 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
         cancelled: pick(k!("state-fg-warning"), k!("yellow-900")), avatar_fg: c(k!("avatar-fg")),
         avatars: AVATAR_TOKENS.map(|(bg, border)| (c(bg), c(border))),
         q: Question {
-            layer4: c(k!("background-bg-layer-04")), border_strong: c(k!("border-border-strong")),
+            layer4: c(k!("background-bg-layer-04")), border_strong: if glass { c(k!("border-border-strong")).mix(Color::WHITE, 0.2) } else { c(k!("border-border-strong")) },
             selected: if dark { t.alpha(c(k!("blue-500")), 0x26 as f32 / 255.0) } else if themed { t.alpha(c(k!("blue-500")), 0x14 as f32 / 255.0) } else { hex_or("#f5f8ff", Color::WHITE) },
             neutral: c(k!("background-bg-button-neutral")), neutral_ring: pick(k!("alpha-light-20"), k!("alpha-dark-14")),
             neutral_shadow: pick(k!("alpha-dark-40"), k!("alpha-dark-10")), submit: c(k!("background-bg-icon-button-contrast")),

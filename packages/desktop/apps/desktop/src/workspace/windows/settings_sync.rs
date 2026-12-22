@@ -98,7 +98,8 @@ impl App {
             tx.set_color_scheme(self.settings.scheme.color_scheme());
         }
         if prev.theme != self.settings.theme {
-            crate::themes::set_active(&self.settings.theme);
+            let theme = opencode_ui::excode_style::resolved_theme(&self.settings.theme);
+            crate::themes::set_active(&theme);
         }
         crate::appearance::fonts::ensure_for_settings(&self.settings, Some(tx));
         let next_fonts = crate::settings::families(&self.settings);

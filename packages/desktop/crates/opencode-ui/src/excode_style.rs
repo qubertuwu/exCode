@@ -27,8 +27,16 @@ impl ExcodeSkin {
     fn preset_radius(self) -> f32 {
         match self {
             Self::Original => 1.0,
-            Self::MaterialYou => 1.45,
+            Self::MaterialYou => 1.5,
             Self::LiquidGlass => 1.65,
+        }
+    }
+
+    fn preset_composer(self) -> f32 {
+        match self {
+            Self::Original => 21.0,
+            Self::MaterialYou => 24.0,
+            Self::LiquidGlass => 22.0,
         }
     }
 
@@ -36,7 +44,7 @@ impl ExcodeSkin {
         match self {
             Self::Original => 0.92,
             Self::MaterialYou => 0.97,
-            Self::LiquidGlass => 0.74,
+            Self::LiquidGlass => 0.72,
         }
     }
 
@@ -44,7 +52,7 @@ impl ExcodeSkin {
         let key = raw.trim().to_ascii_lowercase().replace('_', "-");
         let key = key.strip_prefix("excode-").unwrap_or(&key);
         match key {
-            "original" => Some(Self::Original),
+            "original" | "antigravity" => Some(Self::Original),
             "material-you" | "materialyou" | "m3" => Some(Self::MaterialYou),
             "liquid-glass" | "liquidglass" | "glass" => Some(Self::LiquidGlass),
             _ => None,
@@ -59,6 +67,7 @@ pub struct ExcodeAppearance {
     pub skin: ExcodeSkin,
     pub radius_scale: f32,
     pub radius_composer: Option<f32>,
+    pub active_theme: Option<String>,
     pub brand_name: String,
     pub ui_font: Option<String>,
 }
@@ -68,7 +77,8 @@ impl Default for ExcodeAppearance {
         Self {
             skin: ExcodeSkin::Original,
             radius_scale: 1.0,
-            radius_composer: None,
+            radius_composer: Some(21.0),
+            active_theme: Some("excode:excode-antigravity".to_owned()),
             brand_name: BRAND_FALLBACK.to_owned(),
             ui_font: None,
         }
@@ -100,6 +110,18 @@ fn parse_radius_scale(value: &Value) -> Option<f32> {
         .map(|v| (v as f32).clamp(RADIUS_MIN, RADIUS_MAX))
 }
 
+fn normalize_active_theme(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || matches!(trimmed, "original" | "oc-2" | "excode:original" | "excode:oc-2") {
+        return None;
+    }
+    if trimmed.contains(':') {
+        Some(trimmed.to_owned())
+    } else {
+        Some(format!("excode:{trimmed}"))
+    }
+}
+
 /// Applies the fields present in plugin `state` JSON; absent or invalid fields are ignored.
 /// Returns whether the stored appearance changed.
 pub fn apply_from_json(value: &Value) -> bool {
@@ -121,14 +143,25 @@ pub fn apply_from_json(value: &Value) -> bool {
     if skin_set && !scale_set {
         next.radius_scale = next.skin.preset_radius();
     }
+    let mut composer_set = false;
     match obj.get("radiusComposer") {
-        Some(Value::Null) => next.radius_composer = None,
+        Some(Value::Null) => {
+            next.radius_composer = None;
+            composer_set = true;
+        }
         Some(v) => {
             if let Some(radius) = v.as_f64().filter(|v| v.is_finite()) {
                 next.radius_composer = Some((radius as f32).clamp(0.0, 96.0));
+                composer_set = true;
             }
         }
         None => {}
+    }
+    if skin_set && !composer_set {
+        next.radius_composer = Some(next.skin.preset_composer());
+    }
+    if let Some(raw) = obj.get("activeTheme").and_then(Value::as_str) {
+        next.active_theme = normalize_active_theme(raw);
     }
     if let Some(name) = obj.get("brandName").and_then(Value::as_str) {
         next.brand_name = name.trim().chars().take(64).collect();
@@ -151,6 +184,18 @@ pub fn apply_from_json(value: &Value) -> bool {
 /// The active skin preset.
 pub fn skin() -> ExcodeSkin {
     read().skin
+}
+
+/// The registered theme id the eXCode plugin wants painted, if any.
+pub fn active_theme() -> Option<String> {
+    read().active_theme.clone()
+}
+
+/// Resolves the theme to paint: the eXCode theme when it is registered, else the host setting.
+pub fn resolved_theme(host_theme: &str) -> String {
+    active_theme()
+        .filter(|id| crate::themes::index(id) != 0)
+        .unwrap_or_else(|| host_theme.to_owned())
 }
 
 /// Corner radius for the composer box (`base` is the built-in 10 pt radius).

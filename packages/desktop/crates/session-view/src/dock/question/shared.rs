@@ -63,7 +63,7 @@ fn wrap_body_card_inner(p: &Pal, fade: Transition, header: El, options: Option<E
     let (pad, gap, max_h) = layout;
     let body = col()
         .key("question").w_full().pt(pad[0]).pr(pad[1]).pb(pad[2]).pl(pad[3]).gap(gap)
-        .radius(crate::composer::RADIUS).fill(p.bg_base).transition(fade)
+        .radius(opencode_ui::style::composer_radius()).fill(p.bg_base).transition(fade)
         .child(header).children(options).children(extra).elevate(p.raised);
     match max_h { Some(m) => body.max_h(m), None => body }
 }
