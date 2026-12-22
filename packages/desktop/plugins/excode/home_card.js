@@ -204,12 +204,45 @@ function tabPill(ui, key, label, active, onPress, tok) {
         key: key,
         role: "button",
         focusable: true,
+        cursor: "pointer",
         px: 10, py: 3,
-        radius: 6,
+        radius: 999,
         fill: ui.hex(active ? tok.headerPill : "#00000000"),
         onPress: onPress,
-        hover: ui.hex(tok.chipBg),
-    }, [ui.text(label, { key: key + ".t", size: 12, weight: active ? "semibold" : "medium", color: ui.hex(active ? (tok.activeText || tok.text) : tok.subtle), noWrap: true })]);
+        hover: ui.hex(active ? tok.headerPill : tok.hover),
+        pressScale: 0.97,
+        hoverTransition: 0.12,
+    }, [ui.text(label, { key: key + ".t", size: 12, weight: active ? "semibold" : "medium", color: ui.hex(active ? (tok.activeText || tok.text) : tok.muted), noWrap: true })]);
+}
+
+function studioPill(ui, ctx, tok, ru) {
+    return ui.box({
+        key: "excode.home.studio",
+        role: "button",
+        label: ru ? "Открыть Claude Studio" : "Open Claude Studio",
+        focusable: true,
+        cursor: "pointer",
+        shrink: true,
+        align: "center",
+        justify: "center",
+        px: 10, py: 4,
+        radius: 999,
+        fill: ui.hex(tok.headerPill),
+        border: ui.hex(tok.chipBorder),
+        borderWidth: tok.cardBorderWidth ? 1 : 0,
+        hover: ui.hex(tok.hover),
+        pressScale: 0.97,
+        hoverTransition: 0.12,
+        onPress: function () {
+            const Layout = common.service(ctx, "Layout");
+            if (Layout && typeof Layout.OpenPanel === "function") {
+                try { Layout.OpenPanel("excode-hub"); } catch (err) {
+                    const Console = common.service(ctx, "Console");
+                    if (Console && typeof Console.Warn === "function") Console.Warn("[excode] open studio failed: " + String((err && err.message) || err));
+                }
+            }
+        },
+    }, [ui.text("✦ Studio", { key: "excode.home.studio.t", size: 12, weight: "semibold", color: ui.hex(tok.activeText || tok.text), noWrap: true })]);
 }
 
 function renderHomeCard(ui, ctx, snapshot, props) {
@@ -266,9 +299,12 @@ function renderHomeCard(ui, ctx, snapshot, props) {
         gap: 12,
     }, [
         ui.col({ key: "excode.home.inner", w: "full", maxW: 500, gap: 12 }, [
-            ui.row({ key: "excode.home.greeting", gap: 10, align: "center", w: "full" }, [
-                ui.box({ key: "excode.home.marker", w: 8, h: 8, radius: 999, fill: ui.hex("#d97757"), shrink: false }),
-                ui.text(greeting, { key: "excode.home.greeting.t", size: 22, weight: "bold", color: ui.hex(tok.text), noWrap: true }),
+            ui.row({ key: "excode.home.greeting", gap: 10, align: "center", justify: "between", w: "full" }, [
+                ui.row({ key: "excode.home.greeting.left", gap: 10, align: "center", shrink: true, minW: 0 }, [
+                    ui.box({ key: "excode.home.marker", w: 8, h: 8, radius: 999, fill: ui.hex(tok.accent), shrink: false }),
+                    ui.text(greeting, { key: "excode.home.greeting.t", size: 22, weight: "bold", color: ui.hex(tok.text), noWrap: true, truncate: true }),
+                ]),
+                studioPill(ui, ctx, tok, ru),
             ]),
             card,
         ]),

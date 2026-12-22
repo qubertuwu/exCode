@@ -29,8 +29,8 @@ use rustc_hash::FxHashMap;
 pub(crate) use self::parse::parse_color_filter;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use self::parse::{
-    ResolvedTexture, TextureSlotRef, parse_pending, parse_texture_refs, parse_uniform_vec,
-    resolve_texture_refs,
+    PointerState, ResolvedTexture, TextureSlotRef, feed_pointer, parse_pending, parse_texture_refs,
+    parse_uniform_vec, resolve_texture_refs,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use self::parse::{normalize_rel_path, valid_entry_point};
@@ -156,6 +156,8 @@ pub(crate) struct ShaderStore {
     next_id: u64,
     version: u64,
     #[cfg(not(target_arch = "wasm32"))]
+    pointer: PointerState,
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) shaders: FxHashMap<String, ShaderEntry>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) uniforms: FxHashMap<String, UniformBlock>,
@@ -223,6 +225,12 @@ fn schedule_slot_touch(app: &App) {
         crate::plugin_host::bump();
     }));
 }
+
+/// Feeds live pointer position and clicks into the reserved shader uniform slots 16..23
+/// of every active window shader, updating the live slots in place without rebuilding UI.
+#[cfg(target_arch = "wasm32")]
+#[inline]
+pub(crate) fn feed_pointer(_app: &App, _x: f32, _y: f32, _w: f32, _h: f32, _click: bool) {}
 
 pub(crate) fn version(app: &App) -> u64 {
     app.kernel

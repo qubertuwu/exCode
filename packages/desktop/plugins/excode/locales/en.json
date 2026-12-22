@@ -108,5 +108,10 @@
   "excode.effort.desc.low": "Fast · quick edits",
   "excode.effort.desc.medium": "Balanced speed and depth",
   "excode.effort.desc.high": "Deep analysis · complex code",
-  "excode.effort.desc.xhigh": "Maximum reasoning"
+  "excode.effort.desc.xhigh": "Maximum reasoning",
+  "excode.quota.title": "Context & token HUD",
+  "personal.glassMode": "Liquid Glass",
+  "personal.glassModeDesc": "Clear — airy glass, Tinted — accent-tinted glass",
+  "glass.clear": "Glass Clear",
+  "glass.tinted": "Glass Tinted"
 }

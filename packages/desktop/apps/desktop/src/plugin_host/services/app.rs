@@ -366,6 +366,10 @@ pub fn build(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: &str, obj: Val) -> JsRe
         let raw = std::env::var("EXCODE_SKIN").ok().filter(|v| !v.trim().is_empty());
         Ok(raw.map_or(Val::NULL, |v| ctx.new_str(v.as_str())))
     });
+    method(ctx, obj, "GlassOverride", |ctx, _args| {
+        let raw = std::env::var("EXCODE_GLASS_MODE").ok().filter(|v| !v.trim().is_empty());
+        Ok(raw.map_or(Val::NULL, |v| ctx.new_str(v.as_str())))
+    });
     Ok(())
 }
 

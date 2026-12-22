@@ -63,14 +63,12 @@ fn apply_card_surface_in(
     let styled = if opencode_ui::excode_style::is_material_you() {
         underlay
             .fill(p.layer3)
-            .border(1.0, if focused { p.accent } else { p.border.alpha(0.35) })
+            .border(0.0, Color::TRANSPARENT)
             .elevate(p.raised)
             .clip_soft(0.0)
     } else if opencode_ui::excode_style::is_liquid_glass() {
-        let fill = if p.dark { hex("#1c2c48").alpha(0.72) } else { Color::WHITE.alpha(0.76) };
-        let rim = hex("#c8e8ff").alpha(if p.dark { 0.55 } else { 0.8 });
-        let edge = if focused { hex("#38bdf8") } else { rim };
-        underlay.fill(fill).border(1.0, edge).elevate(p.raised).clip_soft(0.0)
+        let edge = if focused { p.accent } else { p.border };
+        underlay.fill(p.frost).border(1.0, edge).elevate(p.raised).clip_soft(0.0)
     } else {
         let terracotta = hex("#d97757");
         let edge = terracotta.alpha(if focused { 0.95 } else { 0.72 });

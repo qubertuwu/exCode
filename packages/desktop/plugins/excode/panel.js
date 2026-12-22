@@ -1,4 +1,4 @@
-// eXCode Claude Studio side panel + settings page (v0.3.0).
+// eXCode Claude Studio side panel + settings page (v0.4.0).
 "use strict";
 const themes = require("./themes.js");
 const m3 = require("./m3.js");
@@ -32,24 +32,28 @@ const COLOR_FIELDS = ["accent", "bg", "text", "border"];
 const TABS = ["chat", "tools", "settings"];
 const EDITORS = typeof WeakMap === "function" ? new WeakMap() : null;
 const LOCALS = typeof WeakMap === "function" ? new WeakMap() : null;
+const SNAPSHOTS = typeof WeakMap === "function" ? new WeakMap() : null;
 
 function service(ctx, name) { return common.service(ctx, name); }
 function t(ctx, key, ru, en) { return common.t(ctx, key, ru, en); }
 function isRu(ctx) { return common.isRu(ctx); }
 
-function tokens(dark) {
-    if (dark) {
-        return {
-            canvas: "#13161d", well: "#0e1117", card: "#1b1e26", borderSubtle: "#23262e",
-            border: "#2c3038", accent: "#d97757", accentSoft: "#e89578", text: "#f4f9ff",
-            text2: "#acb5c0", muted: "#88929f", success: "#63c59a",
-        };
-    }
-    return {
-        canvas: "#fbfcff", well: "#f7f9ff", card: "#ffffff", borderSubtle: "#e3e6ef",
-        border: "#d4d8e3", accent: "#c85e3c", accentSoft: "#b86c52", text: "#131416",
-        text2: "#4a4f5a", muted: "#646871", success: "#1f8b4c",
-    };
+function tokens(dark, ctx, snapshot) {
+    const s = snapshot || (ctx && SNAPSHOTS ? SNAPSHOTS.get(ctx) : null) || null;
+    const st = common.surfaceTokens(s, dark, ctx);
+    return Object.assign({}, st, {
+        canvas: st.well,
+        well: st.tileBg || st.well,
+        card: st.cardBg,
+        borderSubtle: st.divider,
+        border: st.cardBorder,
+        accent: st.accent,
+        accentSoft: st.accent,
+        text: st.text,
+        text2: st.muted,
+        muted: st.subtle || st.muted,
+        success: dark ? "#63c59a" : "#1f8b4c",
+    });
 }
 
 function hexValue(v) {
@@ -126,10 +130,12 @@ function activeSkinFor(s, ctx) {
 }
 
 function section(ui, ctx, opts) {
-    const tok = tokens(opts.dark);
+    const tok = tokens(opts.dark, ctx);
+    const snap = SNAPSHOTS ? SNAPSHOTS.get(ctx) : null;
+    const radius = Math.min(24, common.cardRadius(snap, ctx));
     return ui.col({
-        key: opts.key, w: "full", gap: 10, pad: 12, radius: 14, shrink: true,
-        fill: ui.hex(tok.card), border: ui.hex(tok.border), borderWidth: 1,
+        key: opts.key, w: "full", gap: 10, pad: 12, radius: radius, shrink: true,
+        fill: ui.hex(tok.card), border: ui.hex(tok.border), borderWidth: tok.cardBorderWidth,
     }, [
         ui.row({ key: opts.key + "-head", w: "full", align: "center", justify: "between", gap: 8 }, [
             ui.text(opts.title, { key: "title", size: 13, weight: "semibold", color: ui.hex(tok.text), noWrap: true }),
@@ -150,16 +156,17 @@ function settingsToggle(ui, ctx, opts) {
 }
 
 function skinCard(ui, ctx, opts) {
-    const skin = opts.skin, dark = opts.dark, tok = tokens(dark), active = opts.active;
+    const skin = opts.skin, dark = opts.dark, tok = tokens(dark, ctx), active = opts.active;
     const strip = ui.row({ key: "strip", w: "full", gap: 4, align: "center" }, skin.swatches.map((color, i) =>
         ui.box({ key: "sw" + i, h: 6, grow: 1, minW: 8, radius: 999, fill: safeHex(ui, color, "#d97757") }),
     ));
     return ui.col({
-        key: "skin-" + skin.id, w: "31%", minW: 160, grow: 1, shrink: true, pad: 10, gap: 6, radius: 12,
+        key: "skin-" + skin.id, w: "31%", minW: 160, grow: 1, shrink: true, pad: 10, gap: 6, radius: 16,
         align: "start", selected: active, focusable: true, cursor: "pointer", hoverTransition: 0.12,
         onPress: () => opts.onPress(skin),
-        fill: ui.hex(active ? tok.card : tok.well),
-        border: ui.hex(active ? tok.accent : tok.border), borderWidth: active ? 2 : 1,
+        fill: ui.hex(active ? tok.cardBg : tok.tileBg),
+        border: ui.hex(active ? tok.accent : tok.border), borderWidth: active ? 2 : (tok.cardBorderWidth ? 1 : 0),
+        hover: ui.hex(tok.hover), pressScale: 0.98,
     }, [
         strip,
         ui.text(skin.name, { key: "name", w: "full", size: 12, weight: "semibold", color: ui.hex(tok.text), wrap: true, lineHeight: 16 }),
@@ -168,7 +175,7 @@ function skinCard(ui, ctx, opts) {
 }
 
 function renderAutorotation(ui, ctx, dark) {
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx);
     const card = (key, title, desc) => ui.row({
         key: key, w: "full", gap: 8, align: "start", pad: 9, px: 10, radius: 10,
         fill: ui.hex(tok.well), border: ui.hex(tok.border), borderWidth: 1,
@@ -203,7 +210,7 @@ function renderAutorotation(ui, ctx, dark) {
 }
 
 function renderAutoprompts(ui, ctx, dark) {
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx);
     const rows = [
         ["preset-base", t(ctx, "autoprompts.preset.base", "Базовый", "Baseline")],
         ["preset-strict", t(ctx, "autoprompts.preset.strict", "Строгий", "Strict")],
@@ -226,7 +233,7 @@ function renderAutoprompts(ui, ctx, dark) {
 }
 
 function renderHub(ui, ctx, dark) {
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx);
     const item = (key, value, label) => ui.col({
         key: "stat-" + key, grow: 1, minW: 120, gap: 2, pad: 12, radius: 12, align: "center",
         fill: ui.hex(tok.well), border: ui.hex(tok.border), borderWidth: 1,
@@ -252,7 +259,7 @@ function renderHub(ui, ctx, dark) {
 
 function renderChat(ui, ctx, view, s) {
     const dark = !view || view.dark !== false;
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx);
     const ru = isRu(ctx);
     const data = common.contextForSlot(ctx, {});
     const session = data.session || null;
@@ -336,10 +343,10 @@ function renderChat(ui, ctx, view, s) {
         ]),
         ui.row({ key: "chat-state-actions", w: "full", gap: 8, align: "center" }, [
             ui.box({
-                key: "chat-compact", role: "button", label: "/compact", focusable: true, shrink: false,
-                px: 10, py: 5, radius: 8,
-                fill: ui.hex(tok.well), border: ui.hex(tok.border), borderWidth: 1, hover: ui.hex(dark ? "#1d212b" : "#e6e9f0"),
-                hoverTransition: 0.12,
+                key: "chat-compact", role: "button", label: "/compact", focusable: true, cursor: "pointer", shrink: false,
+                px: 10, py: 5, radius: 999,
+                fill: ui.hex(tok.well), border: ui.hex(tok.border), borderWidth: tok.cardBorderWidth, hover: ui.hex(tok.hover),
+                hoverTransition: 0.12, pressScale: 0.97,
                 onPress: function () { common.compactComposer(ctx); },
             }, [ui.text("/compact", { key: "t", size: 11, weight: "medium", color: ui.hex(tok.text), noWrap: true })]),
         ]),
@@ -355,7 +362,7 @@ function renderChat(ui, ctx, view, s) {
 
 function renderSettings(ui, ctx, view, s, deps) {
     const dark = !view || view.dark !== false;
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx);
     const ed = editorsFor(ctx, s);
     const local = localFor(ctx);
     const update = deps.update;
@@ -365,9 +372,30 @@ function renderSettings(ui, ctx, view, s, deps) {
 
     children.push(section(ui, ctx, {
         key: "skins-section", dark: dark, title: t(ctx, "personal.skins", "Скины интерфейса", "Interface skins"),
-        children: [ui.row({ key: "skins-row", w: "full", wrap: true, gap: 8, align: "stretch" }, SKINS.map((skin) =>
-            skinCard(ui, ctx, { skin: skin, state: s, dark: dark, active: activeSkin.id === skin.id, onPress: applySkin }),
-        ))],
+        children: [
+            ui.row({ key: "skins-row", w: "full", wrap: true, gap: 8, align: "stretch" }, SKINS.map((skin) =>
+                skinCard(ui, ctx, { skin: skin, state: s, dark: dark, active: activeSkin.id === skin.id, onPress: applySkin }),
+            )),
+            ui.row({ key: "glass-mode-row", w: "full", align: "center", justify: "between", gap: 8, wrap: true }, [
+                ui.col({ key: "glass-mode-label", gap: 1, grow: 1, minW: 140 }, [
+                    ui.text(t(ctx, "personal.glassMode", "Liquid Glass", "Liquid Glass"), { key: "t", size: 12, weight: "medium", color: ui.hex(tok.text), noWrap: true }),
+                    ui.text(t(ctx, "personal.glassModeDesc", "Clear — прозрачное стекло, Tinted — тонированное", "Clear — airy glass, Tinted — accent-tinted glass"), { key: "d", size: 11, color: ui.hex(tok.muted), wrap: true }),
+                ]),
+                ui.segmented({
+                    key: "excode-glass-mode", shrink: true, showLabels: true,
+                    value: s.glassMode === "tinted" ? "tinted" : "clear",
+                    items: [
+                        { id: "clear", label: t(ctx, "glass.clear", "Glass Clear", "Glass Clear") },
+                        { id: "tinted", label: t(ctx, "glass.tinted", "Glass Tinted", "Glass Tinted") },
+                    ],
+                    onChange: (ev) => {
+                        if (!ev || !ev.value) return;
+                        update({ glassMode: ev.value === "tinted" ? "tinted" : "clear", skin: "liquid-glass", radiusScale: 1.65, activeTheme: "excode-liquid-glass" });
+                        if (deps.redraw) deps.redraw();
+                    },
+                }),
+            ]),
+        ],
     }));
 
     children.push(section(ui, ctx, {
@@ -406,9 +434,10 @@ function renderSettings(ui, ctx, view, s, deps) {
         const pc = previewColors(th.spec, dark);
         const active = s.activeTheme === th.id;
         return ui.box({
-            key: "theme-" + th.id, w: "31%", minW: 150, grow: 1, pad: 8, gap: 6, radius: 10,
+            key: "theme-" + th.id, w: "31%", minW: 150, grow: 1, pad: 8, gap: 6, radius: 14,
             align: "start", selected: active, focusable: true, cursor: "pointer", hoverTransition: 0.12,
-            fill: ui.hex(tok.well), border: ui.hex(active ? tok.accent : tok.border), borderWidth: active ? 2 : 1,
+            fill: ui.hex(tok.tileBg), border: ui.hex(active ? tok.accent : tok.border), borderWidth: active ? 2 : (tok.cardBorderWidth ? 1 : 0),
+            hover: ui.hex(tok.hover), pressScale: 0.98,
             onPress: () => update({ activeTheme: th.id }),
         }, [
             ui.row({ key: "sw", gap: 4, align: "center", shrink: false }, [
@@ -595,20 +624,21 @@ function normalizeTab(raw) {
 
 function renderPanel(ui, ctx, view, s, deps) {
     if (!ui) return null;
+    if (SNAPSHOTS) SNAPSHOTS.set(ctx, s);
     const dark = !view || view.dark !== false;
-    const tok = tokens(dark);
+    const tok = tokens(dark, ctx, s);
     const ru = isRu(ctx);
     const tab = normalizeTab(s.activeTab);
     const activeSkin = activeSkinFor(s, ctx);
     const header = ui.row({
         key: "excode-hero", w: "full", align: "center", justify: "between", gap: 10, wrap: true, shrink: true,
-        pad: 12, radius: 14, fill: ui.hex(tok.card), border: ui.hex(tok.border), borderWidth: 1,
+        pad: 12, radius: Math.min(24, common.cardRadius(s, ctx)), fill: ui.hex(tok.card), border: ui.hex(tok.border), borderWidth: tok.cardBorderWidth,
     }, [
         ui.row({ key: "hero-left", align: "center", gap: 10, grow: 1, minW: 180, shrink: true }, [
-            ui.box({ key: "hero-icon", w: 30, h: 30, radius: 9, shrink: false, fill: ui.hex("#d9775726"), border: ui.hex("#d9775766"), borderWidth: 1, align: "center", justify: "center" },
-                [ui.text("✦", { key: "glyph", size: 14, color: ui.hex("#d97757") })]),
+            ui.box({ key: "hero-icon", w: 30, h: 30, radius: 10, shrink: false, fill: ui.hex(tok.accentContainer || tok.headerPill), border: ui.hex(tok.chipBorder), borderWidth: tok.cardBorderWidth, align: "center", justify: "center" },
+                [ui.text("✦", { key: "glyph", size: 14, color: ui.hex(tok.accent) })]),
             ui.col({ key: "hero-title", gap: 1, grow: 1, minW: 0, shrink: true }, [
-                ui.text("Claude Studio · eXCode v0.3.0", { key: "title", size: 15, weight: "bold", color: ui.hex(tok.text), noWrap: true, truncate: true }),
+                ui.text("Claude Studio · eXCode v0.4.0", { key: "title", size: 15, weight: "bold", color: ui.hex(tok.text), noWrap: true, truncate: true }),
                 ui.text((ru ? "Активный скин: " : "Active skin: ") + activeSkin.name, { key: "meta", size: 11, color: ui.hex(tok.text2), noWrap: true, truncate: true }),
             ]),
         ]),
@@ -647,6 +677,7 @@ function renderPanel(ui, ctx, view, s, deps) {
 function renderSidebar(ui, ctx, view, s, deps) {
     if (!ui) return null;
     deps = deps || {};
+    if (SNAPSHOTS) SNAPSHOTS.set(ctx, s);
     const dark = !view || view.dark !== false;
     const tok = common.surfaceTokens(s, dark, ctx);
     const Layout = service(ctx, "Layout");
@@ -659,14 +690,14 @@ function renderSidebar(ui, ctx, view, s, deps) {
             cursor: "pointer", label: "eXCode", help: t(ctx, "panel.openHint", "Открыть панель eXCode", "Open the eXCode panel"),
             helpSide: "top", onPress: open,
         }, [
-            ui.box({ key: "dot", w: 8, h: 8, radius: 999, shrink: false, fill: ui.hex("#d97757") }),
+            ui.box({ key: "dot", w: 8, h: 8, radius: 999, shrink: false, fill: ui.hex(tok.accent) }),
             ui.text("eXCode", { key: "name", size: 13, weight: "bold", color: ui.hex(tok.text), noWrap: true, grow: 1 }),
             ui.badge({ key: "skin-badge", text: activeSkin.short, variant: "subtle" }),
         ]),
         ui.row({ key: "excode-sidebar-skins", w: "full", gap: 6, align: "center" }, SKINS.map((skin) => {
             const active = activeSkin.id === skin.id;
             const brand = activeSkin.id === "original";
-            const activeFill = brand ? "#d97757" : tok.headerPill;
+            const activeFill = brand ? tok.accent : tok.headerPill;
             const activeText = brand ? "#ffffff" : (tok.activeText || tok.text);
             return ui.box({
                 key: "sidebar-skin-" + skin.id, grow: 1, align: "center", justify: "center", px: 8, py: 4, radius: 999,

@@ -203,6 +203,24 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 /// lay `--submit-hover` and `overlay-contrast-pressed` over it. Without anything to send it
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
+    if crate::excode_style::is_material_you() {
+        let fill = if live { p.q.submit } else { p.q.submit.alpha(p.q.submit.a * 0.4) };
+        let b = el()
+            .key("submit")
+            .role("button")
+            .size(28.0, 28.0)
+            .radius(crate::excode_style::control_radius(14.0))
+            .center()
+            .fill(fill)
+            .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
+            .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
+            .motion(Spring::NONE)
+            .motion_intent(MotionIntent::CUT);
+        if !live {
+            return not_allowed(b.disabled(true).focusable(false), true);
+        }
+        return b.focus_default(p);
+    }
     submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(6.0).center(), p, live)
 }
 

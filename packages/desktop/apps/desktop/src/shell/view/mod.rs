@@ -280,7 +280,12 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
             if !changed { tx.live_only(); }
             false
         })
+        .on_pointer_move_local(|s: &mut App, ev: rune::PointerEvent, tx| {
+            tx.live_only();
+            crate::plugin_host::services::shaders::feed_pointer(s, ev.window_x, ev.window_y, ev.w, ev.h, false);
+        })
         .on_any_press(|s: &mut App, _, at, tx| {
+            crate::plugin_host::services::shaders::feed_pointer(s, at.window_x, at.window_y, at.w, at.h, true);
             crate::tabs::navigation::cancel(s);
             let changed = crate::panels::on_window_press(s, [at.window_x, at.window_y])
                 | crate::key_sequence::disarm_leader(s, tx);

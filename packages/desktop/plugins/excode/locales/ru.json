@@ -108,5 +108,10 @@
   "excode.effort.desc.low": "Быстро · простые правки",
   "excode.effort.desc.medium": "Баланс скорости и глубины",
   "excode.effort.desc.high": "Глубокий анализ · сложный код",
-  "excode.effort.desc.xhigh": "Максимальное рассуждение"
+  "excode.effort.desc.xhigh": "Максимальное рассуждение",
+  "excode.quota.title": "HUD контекста и токенов",
+  "personal.glassMode": "Liquid Glass",
+  "personal.glassModeDesc": "Clear — прозрачное стекло, Tinted — тонированное",
+  "glass.clear": "Glass Clear",
+  "glass.tinted": "Glass Tinted"
 }

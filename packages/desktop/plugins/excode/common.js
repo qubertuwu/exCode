@@ -1,8 +1,15 @@
-// Shared helpers for the eXCode v0.3.0 plugin modules.
+// Shared helpers for the eXCode v0.4.0 plugin modules.
 "use strict";
+const m3 = require("./m3.js");
 
 function service(ctx, name) {
-    try { return ctx && typeof ctx.GetService === "function" ? ctx.GetService(name) : null; } catch (_e) { return null; }
+    try { return ctx && typeof ctx.GetService === "function" ? ctx.GetService(name) : null; } catch (err) {
+        try {
+            const Console = ctx && typeof ctx.GetService === "function" ? ctx.GetService("Console") : null;
+            if (Console && typeof Console.Warn === "function") Console.Warn("[excode] service " + name + " failed: " + String((err && err.message) || err));
+        } catch (_e2) { /* ignore */ }
+        return null;
+    }
 }
 
 function isRu(ctx) {
@@ -89,10 +96,28 @@ function skinId(snapshot, ctx) {
     return parseSkin(snapshot && snapshot.skin) || "original";
 }
 
+function envGlassOverride(ctx) {
+    const System = service(ctx, "System");
+    if (System && typeof System.GlassOverride === "function") {
+        try {
+            const raw = String(System.GlassOverride() || "").trim().toLowerCase();
+            if (raw === "tinted" || raw === "tint" || raw === "3") return "tinted";
+            if (raw === "clear" || raw === "2") return "clear";
+        } catch (_e) { /* ignore */ }
+    }
+    return null;
+}
+
+function glassMode(snapshot, ctx) {
+    const env = envGlassOverride(ctx);
+    if (env) return env;
+    return snapshot && snapshot.glassMode === "tinted" ? "tinted" : "clear";
+}
+
 function skinMode(snapshot, ctx) {
     const id = skinId(snapshot, ctx);
     if (id === "material-you") return 1;
-    if (id === "liquid-glass") return 2;
+    if (id === "liquid-glass") return glassMode(snapshot, ctx) === "tinted" ? 3 : 2;
     return 0;
 }
 
@@ -110,53 +135,117 @@ function skinMeta(snapshot, ctx) {
     };
 }
 
+function rgbOf(hex) {
+    const h = String(hex || "").replace("#", "");
+    if (h.length < 6) return [0, 0, 0];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function mixHex(a, b, t) {
+    const ca = rgbOf(a), cb = rgbOf(b);
+    const ch = function (i) { return Math.round(ca[i] + (cb[i] - ca[i]) * t); };
+    return "#" + [ch(0), ch(1), ch(2)].map(function (v) { return Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"); }).join("");
+}
+function withAlpha(hex, a) {
+    const c = rgbOf(hex);
+    return "#" + c.map(function (v) { return v.toString(16).padStart(2, "0"); }).join("") + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
+}
+function mixHexA(a, b, t) { return mixHex(rgbOf(a).length ? a : "#6750A4", b, t); }
+
 function surfaceTokens(snapshot, dark, ctx) {
     const skin = skinId(snapshot, ctx);
     if (skin === "material-you") {
-        return dark ? {
-            cardBg: "#211f26", cardBorder: "#00000000", cardBorderWidth: 0,
-            tileBg: "#2b2930", tileBorder: "#3a3740", headerPill: "#4a4458", activeText: "#e8def8",
-            text: "#e6e0e9", muted: "#cac4d0", subtle: "#938f99",
-            well: "#141218", divider: "#332f38", chipBg: "#2b2930", chipBorder: "#3c3844",
-            popoverBg: "#211f26", popoverBorder: "#3c3844",
+        const seed = snapshot && snapshot.m3Seed ? snapshot.m3Seed : "#6750A4";
+        let scheme;
+        try { scheme = m3.scheme(seed, dark); } catch (_e) { scheme = null; }
+        const fallback = dark ? {
+            primary: "#CFBCFF", onPrimary: "#381E72", primaryContainer: "#4F378A", onPrimaryContainer: "#E9DDFF",
+            secondaryContainer: "#4A4458", onSecondaryContainer: "#E8DEF8", surface: "#141316",
+            onSurface: "#E6E1E6", onSurfaceVariant: "#CAC4CF", outline: "#948F99",
+            surfaceContainerLowest: "#0F0E11", surfaceContainerLow: "#141316", surfaceContainer: "#1C1B1E",
+            surfaceContainerHigh: "#201F22", surfaceContainerHighest: "#2B292D",
         } : {
-            cardBg: "#f7f2fa", cardBorder: "#00000000", cardBorderWidth: 0,
-            tileBg: "#ece6f0", tileBorder: "#ddd6e2", headerPill: "#e8def8", activeText: "#1d192b",
-            text: "#1d1b20", muted: "#49454f", subtle: "#625b71",
-            well: "#fef7ff", divider: "#e7e0ec", chipBg: "#ece6f0", chipBorder: "#d8d0dc",
-            popoverBg: "#f7f2fa", popoverBorder: "#d8d0dc",
+            primary: "#6750A4", onPrimary: "#FFFFFF", primaryContainer: "#E9DDFF", onPrimaryContainer: "#22005D",
+            secondaryContainer: "#E8DEF8", onSecondaryContainer: "#1D192B", surface: "#FDF8FD",
+            onSurface: "#1C1B1E", onSurfaceVariant: "#49454E", outline: "#7A757F",
+            surfaceContainerLowest: "#FFFFFF", surfaceContainerLow: "#F7F2F7", surfaceContainer: "#F2ECF1",
+            surfaceContainerHigh: "#ECE7EB", surfaceContainerHighest: "#E6E1E6",
+        };
+        const sc = scheme || fallback;
+        const cardBg = dark ? "#1C1B1E" : "#F7F2F7";
+        const tileBg = dark ? "#2B292D" : "#ECE7EB";
+        return {
+            cardBg: cardBg, cardBorder: "#00000000", cardBorderWidth: 0,
+            tileBg: tileBg, tileBorder: "#00000000",
+            headerPill: sc.secondaryContainer, activeText: sc.onSecondaryContainer,
+            text: sc.onSurface, muted: sc.onSurfaceVariant, subtle: sc.outline,
+            well: sc.surfaceContainerLowest, divider: sc.surfaceContainerHighest,
+            chipBg: tileBg, chipBorder: "#00000000",
+            popoverBg: dark ? "#201F22" : "#F2ECF1", popoverBorder: "#00000000",
+            accent: sc.primary, accentContainer: sc.primaryContainer, onAccentContainer: sc.onPrimaryContainer,
+            hover: mixHex(cardBg, sc.onSurface, 0.08), pressed: mixHex(cardBg, sc.onSurface, 0.12),
+            stateHover: withAlpha(sc.onSurface, 0.08), statePressed: withAlpha(sc.onSurface, 0.12),
+            stateFocus: withAlpha(sc.onSurface, 0.10), stateDragged: withAlpha(sc.onSurface, 0.16),
         };
     }
     if (skin === "liquid-glass") {
-        return dark ? {
-            cardBg: "#12233dd9", cardBorder: "#c8e8ff4d", cardBorderWidth: 1,
-            tileBg: "#1b2c48cc", tileBorder: "#c8e8ff2e", headerPill: "#38bdf838", activeText: "#f4f9ff",
-            text: "#f4f9ff", muted: "#a9bdd6", subtle: "#8fa3bd",
-            well: "#081224", divider: "#c8e8ff1f", chipBg: "#1b2c48cc", chipBorder: "#c8e8ff33",
-            popoverBg: "#12233dd9", popoverBorder: "#c8e8ff4d",
-        } : {
-            cardBg: "#ffffffcc", cardBorder: "#ffffffff", cardBorderWidth: 1,
-            tileBg: "#eaf3ffcc", tileBorder: "#ffffff", headerPill: "#38bdf829", activeText: "#061322",
+        const tinted = glassMode(snapshot, ctx) === "tinted";
+        const accent = dark ? "#38bdf8" : "#0ea5e9";
+        if (dark) {
+            const cardBg = tinted ? withAlpha(mixHex("#0c1b36", accent, 0.08), 0.80) : withAlpha("#0c1b36", 0.62);
+            const cardBorder = tinted ? withAlpha(accent, 0.34) : withAlpha("#d7eeff", 0.36);
+            const tileBg = tinted ? withAlpha(mixHex("#122846", accent, 0.08), 0.86) : withAlpha("#122846", 0.68);
+            return {
+                cardBg: cardBg, cardBorder: cardBorder, cardBorderWidth: 1,
+                tileBg: tileBg, tileBorder: withAlpha("#d7eeff", tinted ? 0.22 : 0.30),
+                headerPill: withAlpha(accent, 0.24), activeText: "#f4f9ff",
+                text: "#f4f9ff", muted: "#a9bdd6", subtle: "#8fa3bd",
+                well: "#060e1f", divider: withAlpha("#d7eeff", 0.14),
+                chipBg: tileBg, chipBorder: withAlpha("#d7eeff", 0.28),
+                popoverBg: cardBg, popoverBorder: cardBorder,
+                accent: accent, accentContainer: withAlpha(accent, 0.22), onAccentContainer: "#f4f9ff",
+                hover: withAlpha("#ffffff", 0.10), pressed: withAlpha("#ffffff", 0.16),
+                stateHover: withAlpha("#ffffff", 0.08), statePressed: withAlpha("#ffffff", 0.12),
+                stateFocus: withAlpha("#ffffff", 0.10), stateDragged: withAlpha("#ffffff", 0.16),
+            };
+        }
+        const cardBg = tinted ? withAlpha(mixHex("#ffffff", accent, 0.08), 0.80) : withAlpha("#ffffff", 0.62);
+        const cardBorder = tinted ? withAlpha(accent, 0.28) : withAlpha("#d7eeff", 0.72);
+        return {
+            cardBg: cardBg, cardBorder: cardBorder, cardBorderWidth: 1,
+            tileBg: tinted ? withAlpha(mixHex("#eaf3ff", accent, 0.06), 0.86) : withAlpha("#eaf3ff", 0.68),
+            tileBorder: withAlpha("#ffffff", 0.7),
+            headerPill: withAlpha(accent, 0.18), activeText: "#061322",
             text: "#0b1b2b", muted: "#4f6275", subtle: "#5f7183",
-            well: "#f8fbff", divider: "#ffffffb3", chipBg: "#ffffffcc", chipBorder: "#ffffff",
-            popoverBg: "#ffffffcc", popoverBorder: "#ffffffff",
+            well: "#eaf2fc", divider: withAlpha("#ffffff", 0.7),
+            chipBg: tinted ? withAlpha(mixHex("#ffffff", accent, 0.07), 0.82) : withAlpha("#ffffff", 0.62),
+            chipBorder: cardBorder,
+            popoverBg: cardBg, popoverBorder: cardBorder,
+            accent: accent, accentContainer: withAlpha(accent, 0.16), onAccentContainer: "#061322",
+            hover: withAlpha(accent, 0.10), pressed: withAlpha(accent, 0.16),
+            stateHover: withAlpha(accent, 0.08), statePressed: withAlpha(accent, 0.12),
+            stateFocus: withAlpha(accent, 0.10), stateDragged: withAlpha(accent, 0.16),
         };
     }
     return dark ? {
         cardBg: "#1f2128", cardBorder: "#30343e", cardBorderWidth: 1,
         tileBg: "#2a2d36", tileBorder: "#383c48", headerPill: "#353842",
-        text: "#f4f9ff", muted: "#949aa6", subtle: "#88929f",
+        text: "#f4f9ff", muted: "#949aa6", subtle: "#88929f", activeText: "#f4f9ff",
         well: "#181a20", divider: "#252832", chipBg: "#242731", chipBorder: "#3a3f4d",
         popoverBg: "#1b1b24", popoverBorder: "#3a384c",
+        accent: "#d97757", accentContainer: "#d9775726", onAccentContainer: "#f4f9ff",
+        hover: "#2a2e38", pressed: "#333846",
+        stateHover: "#ffffff14", statePressed: "#ffffff1f", stateFocus: "#ffffff1a", stateDragged: "#ffffff29",
     } : {
         cardBg: "#ffffff", cardBorder: "#d4d8e3", cardBorderWidth: 1,
         tileBg: "#f3f5fa", tileBorder: "#dfe3ec", headerPill: "#e7ebf3",
-        text: "#131416", muted: "#646871", subtle: "#6c727c",
+        text: "#131416", muted: "#646871", subtle: "#6c727c", activeText: "#131416",
         well: "#f7f9ff", divider: "#e3e6ef", chipBg: "#ffffff", chipBorder: "#d4d8e3",
         popoverBg: "#ffffff", popoverBorder: "#d4d8e3",
+        accent: "#c85e3c", accentContainer: "#d9775720", onAccentContainer: "#1f130e",
+        hover: "#eef1f7", pressed: "#e4e8f1",
+        stateHover: "#0000000a", statePressed: "#00000012", stateFocus: "#00000010", stateDragged: "#0000001c",
     };
 }
-
 function cardRadius(snapshot, ctx) {
     const id = skinId(snapshot, ctx);
     if (id === "material-you") return 20;
@@ -392,21 +481,42 @@ function contextForSlot(ctx, props) {
 }
 
 function compactComposer(ctx) {
-    const Commands = service(ctx, "Commands");
-    if (Commands && typeof Commands.Run === "function") {
-        try {
-            if (Commands.Run("session.compact") === true) return;
-        } catch (_e) { /* fall through */ }
+    const running = service(ctx, "Commands");
+    let ran = false;
+    if (running && typeof running.Run === "function") {
+        try { ran = running.Run("session.compact") === true; } catch (err) {
+            const Console = service(ctx, "Console");
+            if (Console && typeof Console.Warn === "function") Console.Warn("[excode] session.compact failed: " + String((err && err.message) || err));
+        }
+    }
+    const toast = service(ctx, "Toast");
+    if (ran) {
+        if (toast && typeof toast.Success === "function") {
+            try { toast.Success(isRu(ctx) ? "Контекст сжимается" : "Compacting context", "/compact"); } catch (_e) { /* ignore */ }
+        }
+        return true;
     }
     const Composer = service(ctx, "Composer");
+    let inserted = false;
     if (Composer) {
         try {
-            if (typeof Composer.SetText === "function") Composer.SetText("/compact");
-            else if (typeof Composer.InsertText === "function") Composer.InsertText("/compact");
-            if (typeof Composer.Focus === "function") Composer.Focus();
-            if (typeof Composer.Submit === "function") Composer.Submit();
+            if (typeof Composer.SetText === "function") { Composer.SetText("/compact"); inserted = true; }
+            else if (typeof Composer.InsertText === "function") { Composer.InsertText("/compact"); inserted = true; }
+            if (inserted && typeof Composer.Focus === "function") Composer.Focus();
+        } catch (err) {
+            const Console = service(ctx, "Console");
+            if (Console && typeof Console.Warn === "function") Console.Warn("[excode] composer fallback failed: " + String((err && err.message) || err));
+        }
+    }
+    if (toast && typeof toast.Info === "function") {
+        try {
+            toast.Info(
+                isRu(ctx) ? "Введите /compact" : "Run /compact",
+                inserted ? (isRu(ctx) ? "Команда вставлена в поле ввода" : "Command inserted into the composer") : (isRu(ctx) ? "Сжать контекст сеанса" : "Compact the session context")
+            );
         } catch (_e) { /* ignore */ }
     }
+    return inserted;
 }
 
 module.exports = {
@@ -419,6 +529,10 @@ module.exports = {
     parseSkin: parseSkin,
     skinId: skinId,
     skinMode: skinMode,
+    glassMode: glassMode,
+    envGlassOverride: envGlassOverride,
+    mixHex: mixHex,
+    withAlpha: withAlpha,
     skinMeta: skinMeta,
     surfaceTokens: surfaceTokens,
     cardRadius: cardRadius,

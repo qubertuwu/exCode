@@ -284,11 +284,11 @@ function buildVariant(seedHex, dark, opts) {
   const pC = pal.primary.c;
   const nH = pal.neutral.h;
 
-  const bg = H(hex2rgb(o.bg) ? o.bg : s.surface);
+  const bg = H(hex2rgb(o.bg) ? o.bg : (dark ? "#141316" : "#FDF8FD"));
   const text = pick(o.text, bg, MIN_TEXT, s.onSurface);
   const muted = pick(s.onSurfaceVariant, bg, MIN_TEXT, text);
   const faint = pick(tone(nH, 8, dark ? 66 : 44), bg, MIN_TEXT, muted);
-  const border = H(hex2rgb(o.border) ? o.border : s.outlineVariant);
+  const border = hex2rgb(o.border) ? H(o.border) : "#00000000";
 
   const accent = s.primary;
   const accentHover = tone(pH, pC, dark ? 90 : 30);
@@ -300,8 +300,8 @@ function buildVariant(seedHex, dark, opts) {
   const warning = tone(hW, 60, dark ? 82 : 36);
   const info = tone(hI, 44, dark ? 80 : 40);
 
-  const layer0 = dark ? s.surfaceContainerLowest : s.surface;
-  const layer1 = dark ? s.surfaceContainerLow : s.surfaceContainerLow;
+  const layer0 = s.surfaceContainerLowest;
+  const layer1 = s.surfaceContainerLow;
   const layer2 = s.surfaceContainer;
   const layer3 = s.surfaceContainerHigh;
   const layer4 = s.surfaceContainerHighest;
@@ -447,7 +447,7 @@ const M3_PRESET_SEEDS = [
   { id: "violet", name: "Violet", seed: "#6750A4" },
   { id: "indigo", name: "Indigo", seed: "#4F5B92" },
   { id: "blue", name: "Blue", seed: "#0B57D0" },
-  { id: "teal", name: "Teal", seed: "#00696E" },
+  { id: "teal", name: "Teal Expressive", seed: "#006B5A" },
   { id: "green", name: "Green", seed: "#386A20" },
   { id: "olive", name: "Olive", seed: "#5C6B21" },
   { id: "amber", name: "Amber", seed: "#8B5000" },

@@ -71,6 +71,8 @@ pub struct ExcodeAppearance {
     pub active_theme: Option<String>,
     pub brand_name: String,
     pub ui_font: Option<String>,
+    pub glass_tinted: bool,
+    pub m3_seed: String,
 }
 
 impl Default for ExcodeAppearance {
@@ -82,6 +84,8 @@ impl Default for ExcodeAppearance {
             active_theme: Some("excode:excode-antigravity".to_owned()),
             brand_name: BRAND_FALLBACK.to_owned(),
             ui_font: None,
+            glass_tinted: false,
+            m3_seed: "#6750A4".to_owned(),
         }
     }
 }
@@ -167,6 +171,12 @@ pub fn apply_from_json(value: &Value) -> bool {
     if let Some(name) = obj.get("brandName").and_then(Value::as_str) {
         next.brand_name = name.trim().chars().take(64).collect();
     }
+    if let Some(mode) = obj.get("glassMode").and_then(Value::as_str) {
+        next.glass_tinted = parse_glass_mode(mode).unwrap_or(false);
+    }
+    if let Some(seed) = obj.get("m3Seed").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
+        next.m3_seed = seed.to_ascii_uppercase();
+    }
     match obj.get("uiFont") {
         Some(Value::Null) => next.ui_font = None,
         Some(Value::String(font)) => {
@@ -184,6 +194,35 @@ pub fn apply_from_json(value: &Value) -> bool {
 
 fn env_skin() -> Option<ExcodeSkin> {
     std::env::var("EXCODE_SKIN").ok().and_then(|raw| ExcodeSkin::parse(&raw))
+}
+
+fn parse_glass_mode(raw: &str) -> Option<bool> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "tinted" | "tint" | "3" => Some(true),
+        "clear" | "2" => Some(false),
+        _ => None,
+    }
+}
+
+fn is_hex_color(raw: &str) -> bool {
+    let s = raw.trim();
+    s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Whether the Liquid Glass variant is Tinted (true) or Clear (false).
+pub fn glass_tinted() -> bool {
+    if let Ok(raw) = std::env::var("EXCODE_GLASS_MODE")
+        && let Some(v) = parse_glass_mode(&raw)
+    {
+        return v;
+    }
+    read().glass_tinted
+}
+
+/// Material You seed colour chosen by the plugin.
+pub fn m3_seed() -> String {
+    let seed = read().m3_seed.clone();
+    if is_hex_color(&seed) { seed } else { "#6750A4".to_owned() }
 }
 
 fn skin_from_theme(theme_id: &str) -> Option<ExcodeSkin> {
@@ -266,7 +305,7 @@ pub fn card_radius(base: f32) -> f32 {
     let current = read();
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
-        ExcodeSkin::MaterialYou => (base * 1.67).clamp(16.0, 20.0),
+        ExcodeSkin::MaterialYou => (base * 1.9).clamp(20.0, 28.0),
         ExcodeSkin::LiquidGlass => (base * 1.5).clamp(14.0, 18.0),
     }
 }
@@ -277,7 +316,7 @@ pub fn control_radius(base: f32) -> f32 {
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
         ExcodeSkin::MaterialYou => {
-            if base >= 5.0 { 999.0 } else { (base * 1.6).max(8.0) }
+            if base >= 5.0 { 999.0 } else { (base * 1.6).max(12.0) }
         }
         ExcodeSkin::LiquidGlass => (base * 1.5).clamp(10.0, 999.0),
     }
@@ -297,7 +336,7 @@ pub fn panel_radius(base: f32) -> f32 {
     let current = read();
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
-        ExcodeSkin::MaterialYou => (base * 1.5).clamp(14.0, 24.0),
+        ExcodeSkin::MaterialYou => (base * 2.0).clamp(24.0, 28.0),
         ExcodeSkin::LiquidGlass => (base + 2.0).clamp(14.0, 20.0),
     }
 }
@@ -307,7 +346,7 @@ pub fn row_radius(base: f32) -> f32 {
     let current = read();
     match skin() {
         ExcodeSkin::Original => base * current.radius_scale,
-        ExcodeSkin::MaterialYou => (base * 1.6).clamp(8.0, 999.0),
+        ExcodeSkin::MaterialYou => (base * 1.6).clamp(12.0, 999.0),
         ExcodeSkin::LiquidGlass => 10.0,
     }
 }
@@ -324,7 +363,10 @@ pub fn nav_row_radius(base: f32) -> f32 {
 
 /// Background tint opacity over frosted surfaces.
 pub fn frost_alpha() -> f32 {
-    skin().frost()
+    match skin() {
+        ExcodeSkin::LiquidGlass => if glass_tinted() { 0.80 } else { 0.62 },
+        other => other.frost(),
+    }
 }
 
 /// Brand wordmark text; empty names fall back to `eXCode`.

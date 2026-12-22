@@ -236,6 +236,69 @@ pub(crate) fn resolve_texture_refs(
         .collect()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+pub(crate) struct PointerState {
+    last_mouse: (f32, f32),
+    last_move_ms: f32,
+    mouse_speed: f32,
+    click_pos: (f32, f32),
+    click_time: f32,
+    hover_time: f32,
+    epoch: Option<std::time::Instant>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn feed_pointer(app: &App, x: f32, y: f32, w: f32, h: f32, click: bool) {
+    let Some(cell) = app.kernel.slots.try_untracked(&super::PLUGIN_SHADERS) else { return };
+    let mut store = cell.borrow_mut();
+    let now = store
+        .pointer
+        .epoch
+        .get_or_insert_with(std::time::Instant::now)
+        .elapsed()
+        .as_secs_f32();
+    let nx = (x / w.max(1.0)).clamp(0.0, 1.0);
+    let ny = (y / h.max(1.0)).clamp(0.0, 1.0);
+    let dt = (now - store.pointer.last_move_ms).max(0.0001_f32);
+    if store.pointer.last_move_ms > 0.0 {
+        let dx = nx - store.pointer.last_mouse.0;
+        let dy = ny - store.pointer.last_mouse.1;
+        let raw = ((dx * dx + dy * dy).sqrt() / dt).clamp(0.0, 1.5);
+        store.pointer.mouse_speed = store.pointer.mouse_speed * 0.7 + raw * 0.3;
+    } else {
+        store.pointer.mouse_speed = 0.0;
+    }
+    store.pointer.last_mouse = (nx, ny);
+    store.pointer.last_move_ms = now;
+    store.pointer.hover_time = now;
+    if click {
+        store.pointer.click_pos = (nx, ny);
+        store.pointer.click_time = now;
+    }
+    let values = [
+        nx,
+        ny,
+        store.pointer.mouse_speed.clamp(0.0, 1.5),
+        1.0,
+        store.pointer.click_pos.0,
+        store.pointer.click_pos.1,
+        store.pointer.click_time,
+        now,
+    ];
+    let ids: Vec<String> = store
+        .window_shaders
+        .iter()
+        .filter_map(|entry| entry.uniform_id.clone())
+        .collect();
+    for id in ids {
+        if let Some(block) = store.uniforms.get_mut(&id) {
+            block.update(&values, 16);
+        }
+    }
+}
+
+
 pub(crate) fn parse_target(raw: &str) -> JsResult<spec::ShaderTarget> {
     match raw {
         "window" => Ok(spec::ShaderTarget::Window),

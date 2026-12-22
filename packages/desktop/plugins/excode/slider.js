@@ -1,4 +1,4 @@
-// eXCode reasoning depth: compact toolbar trigger + starfield cosmic popover.
+// eXCode reasoning depth: compact toolbar trigger + starfield cosmic popover (v0.4.0).
 "use strict";
 const common = require("./common.js");
 
@@ -75,12 +75,23 @@ function togglePopover(ctx) {
     }
 }
 
+function dragNorm(ev) {
+    if (!ev || ev.cancelled) return null;
+    if (typeof ev.fx === "number" && isFinite(ev.fx)) return Math.max(0, Math.min(1, ev.fx));
+    if (typeof ev.nx === "number" && isFinite(ev.nx)) return Math.max(0, Math.min(1, ev.nx));
+    if (typeof ev.x === "number" && typeof ev.width === "number" && ev.width > 0) {
+        return Math.max(0, Math.min(1, ev.x / ev.width));
+    }
+    return null;
+}
+
 function renderModelSlider(ui, ctx, snapshot, props) {
     if (!ui) return null;
     props = props || {};
     if (props.enabled === false) return null;
     if (snapshot && (snapshot.sliderEnabled === false || snapshot.starSliderEnabled === false || snapshot.sliderHidden === true)) return null;
     const dark = typeof props.dark === "boolean" ? props.dark : common.isDarkState(ctx, props.view);
+    const tok = common.surfaceTokens(snapshot, dark, ctx);
     const idx = currentIndex(ctx, snapshot, props);
     const level = EFFORT_LEVELS[idx];
     const ru = common.isRu(ctx);
@@ -91,21 +102,22 @@ function renderModelSlider(ui, ctx, snapshot, props) {
         help: ru ? "Глубина рассуждений" : "Reasoning depth",
         helpSide: "top",
         focusable: true,
+        cursor: "pointer",
         shrink: true,
         align: "center",
         gap: 6,
         px: 8, py: 3,
         radius: 999,
-        fill: ui.hex(dark ? "#161922" : "#f0f1f4"),
-        border: ui.hex(dark ? "#2c3038" : "#d4d8e3"),
-        borderWidth: 1,
-        hover: ui.hex(dark ? "#1d212b" : "#e6e9f0"),
+        fill: ui.hex(tok.chipBg),
+        border: ui.hex(tok.chipBorder),
+        borderWidth: tok.cardBorderWidth ? 1 : 0,
+        hover: ui.hex(tok.hover),
         pressScale: 0.97,
         hoverTransition: 0.12,
         onPress: function () { togglePopover(ctx); },
     }, [
         ui.box({ key: "excode.slider.dot", w: 6, h: 6, radius: 999, fill: ui.hex(level.color), shrink: false }),
-        ui.text(level.label, { key: "excode.slider.label", size: 11, weight: "medium", color: ui.hex(dark ? "#acb5c0" : "#4a4f5a"), noWrap: true }),
+        ui.text(level.label, { key: "excode.slider.label", size: 11, weight: "medium", color: ui.hex(tok.text), noWrap: true }),
     ]);
 }
 
@@ -113,38 +125,55 @@ function renderEffortPopover(ui, ctx, snapshot, opts) {
     if (!ui) return null;
     opts = opts || {};
     const dark = typeof opts.dark === "boolean" ? opts.dark : common.isDarkState(ctx, opts.view);
+    const tok = common.surfaceTokens(snapshot, dark, ctx);
     const idx = currentIndex(ctx, snapshot, opts);
     const level = EFFORT_LEVELS[idx];
     const ru = common.isRu(ctx);
     const progress = idx / 4;
     const shaderId = opts.shaderId || null;
     const uniforms = [progress, idx, dark ? 1 : 0, 0];
+    let lastDragIndex = idx;
+    const onTrackDrag = function (ev) {
+        const norm = dragNorm(ev);
+        if (norm == null) return;
+        const next = Math.round(norm * (EFFORT_LEVELS.length - 1));
+        if (next === lastDragIndex) return;
+        lastDragIndex = next;
+        selectIndex(ctx, opts, next);
+    };
 
-    const trackChild = ui.box({ key: "excode.effort.track.bg", w: "full", h: 32, radius: 999, fill: ui.hex("#1b1b24"), shrink: false });
+    const trackChild = ui.box({
+        key: "excode.effort.track.bg", w: "full", h: 32, radius: 999,
+        fill: ui.hex(tok.well), shrink: false,
+    });
     let track;
     if (shaderId) {
         track = ui.shader({
             key: "excode.effort.track",
-            w: "full",
-            h: 32,
-            radius: 999,
+            w: "full", h: 32, radius: 999,
             shader: shaderId,
             uniforms: uniforms,
             clock: true,
             pending: "unshaded",
             shrink: false,
             clip: true,
+            dragAxis: "x",
+            cursor: "pointer",
+            onDrag: onTrackDrag,
         }, [trackChild]);
     } else {
         track = ui.row({
             key: "excode.effort.track",
             w: "full", h: 32, radius: 999,
-            fill: ui.hex("#1b1b24"),
-            border: ui.hex("#3a384c"), borderWidth: 1,
+            fill: ui.hex(tok.well),
+            border: ui.hex(tok.chipBorder), borderWidth: tok.cardBorderWidth ? 1 : 0,
             px: 4, align: "center",
             clip: true,
+            dragAxis: "x",
+            cursor: "pointer",
+            onDrag: onTrackDrag,
         }, [
-            ui.box({ key: "excode.effort.fill", h: 24, grow: Math.max(0.02, progress), radius: 999, fill: ui.hex("#7c3aed") }),
+            ui.box({ key: "excode.effort.fill", h: 24, grow: Math.max(0.02, progress), radius: 999, fill: ui.hex(tok.accent) }),
             ui.box({ key: "excode.effort.rest", h: 24, grow: Math.max(0.02, 1 - progress), fill: ui.hex("#00000000") }),
         ]);
     }
@@ -158,16 +187,19 @@ function renderEffortPopover(ui, ctx, snapshot, opts) {
             role: "button",
             label: lv.label,
             focusable: true,
+            cursor: "pointer",
             grow: 1,
             minW: 0,
             align: "center",
             gap: 4,
             py: 4,
             px: 2,
-            radius: 8,
-            fill: ui.hex(active ? "#2a2438" : "#00000000"),
-            onPress: function () { selectIndex(ctx, opts, i); },
+            radius: 12,
+            fill: ui.hex(active ? tok.headerPill : "#00000000"),
+            hover: ui.hex(tok.hover),
+            onPress: function () { lastDragIndex = i; selectIndex(ctx, opts, i); },
             hoverTransition: 0.12,
+            pressScale: 0.97,
         }, [
             ui.box({
                 key: "excode.effort.optdot." + i,
@@ -179,7 +211,7 @@ function renderEffortPopover(ui, ctx, snapshot, opts) {
             ui.text(lv.label === "Extra High" ? (ru ? "Макс." : "Extra") : (ru ? lv.ru : lv.label), {
                 key: "excode.effort.optlabel." + i,
                 size: 10, weight: active ? "semibold" : "normal",
-                color: ui.hex(active ? "#f4f9ff" : "#88929f"),
+                color: ui.hex(active ? (tok.activeText || tok.text) : tok.muted),
                 noWrap: true,
             }),
         ]));
@@ -189,19 +221,19 @@ function renderEffortPopover(ui, ctx, snapshot, opts) {
         key: "excode.effort.popover",
         w: "full",
         maxW: 280,
-        radius: 16,
+        radius: 24,
         pad: 14,
         gap: 12,
-        fill: ui.hex("#1b1b24"),
-        border: ui.hex("#3a384c"),
-        borderWidth: 1,
+        fill: ui.hex(tok.popoverBg),
+        border: ui.hex(tok.popoverBorder),
+        borderWidth: tok.cardBorderWidth,
     }, [
         ui.row({ key: "excode.effort.header", w: "full", justify: "between", align: "center", gap: 8 }, [
             ui.text(ru ? "Глубина рассуждений" : "Reasoning depth", {
-                key: "excode.effort.title", size: 13, weight: "semibold", color: ui.hex("#f4f9ff"), noWrap: true,
+                key: "excode.effort.title", size: 13, weight: "semibold", color: ui.hex(tok.text), noWrap: true,
             }),
             ui.text(level.label, {
-                key: "excode.effort.active", size: 13, weight: "bold", color: ui.hex(idx >= 3 ? "#c084fc" : "#a855f7"), noWrap: true,
+                key: "excode.effort.active", size: 13, weight: "bold", color: ui.hex(tok.accent), noWrap: true,
             }),
         ]),
         track,

@@ -973,7 +973,7 @@
       "signals": []
     },
     "excode": {
-      "hash": "0797713ba43e54f0",
+      "hash": "b0185554f99a7380",
       "locale": "en",
       "window": {
         "commands": [
@@ -1153,6 +1153,17 @@
               "id": "effort",
               "title": "Reasoning depth",
               "width": 280
+            },
+            "fns": [
+              "render"
+            ]
+          },
+          {
+            "key": "excode.excode-quota",
+            "spec": {
+              "id": "excode-quota",
+              "title": "Context & token HUD",
+              "width": 320
             },
             "fns": [
               "render"

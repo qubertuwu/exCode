@@ -1,11 +1,11 @@
 //! Skin-specific palette pass for eXCode: Liquid Glass frost/specular rims and the
-//! borderless Material You tonal hierarchy. Runs once after `palette::build`.
+//! tonal Material You hierarchy. Runs once after `palette::build`.
 
 #![forbid(unsafe_code)]
 
 use rune::Color;
 
-use crate::excode_style::{ExcodeSkin, skin};
+use crate::excode_style::{ExcodeSkin, glass_tinted, m3_seed, skin};
 use crate::palette::Pal;
 
 fn hex(h: &str) -> Color {
@@ -24,14 +24,19 @@ pub fn apply(pal: &mut Pal) {
 fn liquid_glass(pal: &mut Pal) {
     let white = Color::WHITE;
     let dark = pal.dark;
+    let tinted = glass_tinted();
+    let ice = hex("#d7eeff");
+    let accent = hex("#38bdf8");
+    let frost_a = if tinted { 0.80 } else { 0.62 };
     if dark {
-        let ice = hex("#c8e8ff");
-        let accent = hex("#38bdf8");
-        pal.bg_base = hex("#081224");
-        pal.bg_deep = hex("#0e1e3a");
-        pal.layer1 = hex("#12233d").alpha(0.72);
-        pal.layer2 = hex("#16233a").alpha(0.78);
-        pal.layer3 = hex("#1b2c48").alpha(0.86);
+        let base = hex("#060e1f");
+        let deep = hex("#0c1b36");
+        let surface = deep.mix(accent, if tinted { 0.08 } else { 0.0 });
+        pal.bg_base = base;
+        pal.bg_deep = deep;
+        pal.layer1 = surface.alpha(frost_a);
+        pal.layer2 = hex("#0e203d").mix(accent, if tinted { 0.08 } else { 0.0 }).alpha(if tinted { 0.85 } else { 0.68 });
+        pal.layer3 = hex("#122846").mix(accent, if tinted { 0.07 } else { 0.0 }).alpha(if tinted { 0.90 } else { 0.76 });
         pal.text = hex("#f4f9ff");
         pal.muted = hex("#a9bdd6");
         pal.faint = hex("#8fa3bd");
@@ -40,16 +45,16 @@ fn liquid_glass(pal: &mut Pal) {
         pal.icon = accent;
         pal.icon_muted = hex("#a9bdd6");
         pal.icon_faint = hex("#8fa3bd");
-        pal.border = ice.alpha(0.30);
-        pal.border_muted = ice.alpha(0.16);
-        pal.q.border_strong = ice.alpha(0.45);
+        pal.border = if tinted { accent.alpha(0.32) } else { ice.alpha(0.36) };
+        pal.border_muted = ice.alpha(if tinted { 0.20 } else { 0.22 });
+        pal.q.border_strong = ice.alpha(if tinted { 0.40 } else { 0.50 });
         pal.hover = white.alpha(0.10);
         pal.pressed = white.alpha(0.16);
-        pal.row_active = accent.alpha(0.22);
-        pal.frost = hex("#12233d").alpha(0.72);
-        pal.search_bg = hex("#16233a").alpha(0.78);
-        pal.inline_code_bg = hex("#1b2c48").alpha(0.86);
-        pal.code_bg = hex("#1b2c48");
+        pal.row_active = accent.alpha(if tinted { 0.24 } else { 0.20 });
+        pal.frost = surface.alpha(frost_a);
+        pal.search_bg = pal.layer2;
+        pal.inline_code_bg = pal.layer3;
+        pal.code_bg = hex("#122846");
         pal.bg_accent = accent;
         pal.interactive = accent;
         pal.selection = accent.alpha(0.35);
@@ -60,31 +65,38 @@ fn liquid_glass(pal: &mut Pal) {
         pal.q.selected = accent.alpha(0.22);
         pal.q.submit = accent;
         pal.q.submit_text = hex("#061322");
-        pal.ring = ice.alpha(0.30);
+        pal.ring = ice.alpha(0.36);
+        pal.standard.surface = pal.layer2;
+        pal.standard.text = pal.text;
+        pal.standard.weak = pal.muted;
+        pal.standard.hover = white.alpha(0.08);
+        pal.standard.icon = pal.icon_muted;
     } else {
-        let accent = hex("#0ea5e9");
-        pal.bg_base = hex("#f8fbff");
-        pal.bg_deep = hex("#e8f1fc");
-        pal.layer1 = white.alpha(0.72);
-        pal.layer2 = white.alpha(0.78);
-        pal.layer3 = hex("#eaf3ff").alpha(0.86);
+        let base = hex("#eaf2fc");
+        let deep = hex("#d5e5f8");
+        let surface = white.mix(accent, if tinted { 0.08 } else { 0.0 });
+        pal.bg_base = base;
+        pal.bg_deep = deep;
+        pal.layer1 = surface.alpha(frost_a);
+        pal.layer2 = white.mix(accent, if tinted { 0.07 } else { 0.0 }).alpha(if tinted { 0.85 } else { 0.68 });
+        pal.layer3 = hex("#eaf3ff").alpha(if tinted { 0.90 } else { 0.76 });
         pal.text = hex("#0b1b2b");
         pal.muted = hex("#4f6275");
         pal.faint = hex("#6b7f95");
-        pal.accent = accent;
+        pal.accent = hex("#0ea5e9");
         pal.accent_hover = hex("#0284c7");
-        pal.icon = accent;
+        pal.icon = pal.accent;
         pal.icon_muted = hex("#4f6275");
         pal.icon_faint = hex("#6b7f95");
-        pal.border = white.alpha(0.80);
-        pal.border_muted = white.alpha(0.50);
-        pal.q.border_strong = accent.alpha(0.45);
+        pal.border = if tinted { accent.alpha(0.28) } else { ice.alpha(0.72) };
+        pal.border_muted = ice.alpha(if tinted { 0.40 } else { 0.55 });
+        pal.q.border_strong = pal.accent.alpha(0.45);
         pal.hover = accent.alpha(0.10);
         pal.pressed = accent.alpha(0.16);
-        pal.row_active = accent.alpha(0.22);
-        pal.frost = white.alpha(0.70);
-        pal.search_bg = white.alpha(0.78);
-        pal.inline_code_bg = hex("#eaf3ff").alpha(0.86);
+        pal.row_active = accent.alpha(if tinted { 0.22 } else { 0.18 });
+        pal.frost = surface.alpha(frost_a);
+        pal.search_bg = pal.layer2;
+        pal.inline_code_bg = pal.layer3;
         pal.code_bg = hex("#eaf3ff");
         pal.bg_accent = accent;
         pal.interactive = accent;
@@ -97,83 +109,210 @@ fn liquid_glass(pal: &mut Pal) {
         pal.q.submit = accent;
         pal.q.submit_text = white;
         pal.ring = accent.alpha(0.35);
+        pal.standard.surface = pal.layer2;
+        pal.standard.text = pal.text;
+        pal.standard.weak = pal.muted;
+        pal.standard.hover = accent.alpha(0.08);
+        pal.standard.icon = pal.icon_muted;
+    }
+}
+
+/* ---------------- Material You: OKLab TonalSpot ---------------- */
+
+const DEFAULT_SEED: &str = "#6750A4";
+const HCT2OKLCH: f32 = 1.0 / 380.0;
+
+fn clamp(v: f32, lo: f32, hi: f32) -> f32 {
+    v.max(lo).min(hi)
+}
+
+fn to_lin(c: f32) -> f32 {
+    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+}
+
+fn to_srgb(l: f32) -> f32 {
+    if l <= 0.0031308 { 12.92 * l } else { 1.055 * l.powf(1.0 / 2.4) - 0.055 }
+}
+
+fn parse_hex(raw: &str) -> Option<[u8; 3]> {
+    let s = raw.trim().trim_start_matches('#');
+    if s.len() != 6 || !s.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
+    Some([
+        u8::from_str_radix(&s[0..2], 16).ok()?,
+        u8::from_str_radix(&s[2..4], 16).ok()?,
+        u8::from_str_radix(&s[4..6], 16).ok()?,
+    ])
+}
+
+fn hex_str(r: f32, g: f32, b: f32) -> String {
+    let p = |v: f32| format!("{:02X}", clamp(v, 0.0, 255.0).round() as u8);
+    format!("#{}{}{}", p(r), p(g), p(b))
+}
+
+fn rgb_to_oklab(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
+    let (r, g, b) = (to_lin(r as f32 / 255.0), to_lin(g as f32 / 255.0), to_lin(b as f32 / 255.0));
+    let l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b).cbrt();
+    let m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b).cbrt();
+    let s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).cbrt();
+    (
+        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    )
+}
+
+fn oklab_to_lin(l: f32, a: f32, b: f32) -> [f32; 3] {
+    let l_ = (l + 0.3963377774 * a + 0.2158037573 * b).powi(3);
+    let m_ = (l - 0.1055613458 * a - 0.0638541728 * b).powi(3);
+    let s_ = (l - 0.0894841775 * a - 1.291485548 * b).powi(3);
+    [
+        4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+        -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+        -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+    ]
+}
+
+fn in_gamut(rgb: [f32; 3]) -> bool {
+    rgb.iter().all(|&v| (-0.0006..=1.0006).contains(&v))
+}
+
+fn tone(hue: f32, chroma_hct: f32, tone_level: f32) -> String {
+    let t = clamp(tone_level, 0.0, 100.0);
+    let l = if t <= 8.0 { (t / 903.2963).cbrt() } else { (t + 16.0) / 116.0 };
+    let c = chroma_hct.max(0.0) * HCT2OKLCH;
+    let rad = hue.to_radians();
+    let (ca, sa) = (rad.cos(), rad.sin());
+    let mut c_use = c;
+    if c > 0.0 && !in_gamut(oklab_to_lin(l, ca * c, sa * c)) {
+        let (mut lo, mut hi) = (0.0_f32, c);
+        for _ in 0..18 {
+            let mid = (lo + hi) * 0.5;
+            if in_gamut(oklab_to_lin(l, ca * mid, sa * mid)) { lo = mid; } else { hi = mid; }
+        }
+        c_use = lo;
+    }
+    let rgb = oklab_to_lin(l, ca * c_use, sa * c_use);
+    hex_str(
+        to_srgb(clamp(rgb[0], 0.0, 1.0)) * 255.0,
+        to_srgb(clamp(rgb[1], 0.0, 1.0)) * 255.0,
+        to_srgb(clamp(rgb[2], 0.0, 1.0)) * 255.0,
+    )
+}
+
+fn seed_hue_chroma(seed: &str) -> (f32, f32) {
+    let Some(rgb) = parse_hex(seed) else { return (293.7, 36.0) };
+    let (_, a, b) = rgb_to_oklab(rgb[0], rgb[1], rgb[2]);
+    let chroma = a.hypot(b);
+    let mut hue = b.atan2(a).to_degrees();
+    if hue < 0.0 { hue += 360.0; }
+    if chroma < 0.008 { hue = 293.7; }
+    (hue, chroma * 380.0)
+}
+
+struct Scheme {
+    primary: String, on_primary: String, primary_container: String, on_primary_container: String,
+    secondary: String, secondary_container: String,
+    tertiary: String, tertiary_container: String,
+    error: String, on_surface: String, on_surface_variant: String, outline: String, outline_variant: String,
+}
+
+fn scheme(seed: &str, dark: bool) -> Scheme {
+    let (h, c) = seed_hue_chroma(if parse_hex(seed).is_some() { seed } else { DEFAULT_SEED });
+    let (ph, pc) = (h, c.max(36.0));
+    let (sh, sc) = (h, 16.0);
+    let (th, tc) = ((h + 60.0) % 360.0, 24.0);
+    let (eh, ec) = (27.0, 84.0);
+    let (nh, nc) = (h, 6.0);
+    let (nvh, nvc) = (h, 8.0);
+    let (p, op, pcl, opcl) = if dark { (80.0, 20.0, 30.0, 90.0) } else { (40.0, 100.0, 90.0, 10.0) };
+    Scheme {
+        primary: tone(ph, pc, p),
+        on_primary: tone(ph, pc, op),
+        primary_container: tone(ph, pc, pcl),
+        on_primary_container: tone(ph, pc, opcl),
+        secondary: tone(sh, sc, p),
+        secondary_container: tone(sh, sc, pcl),
+        tertiary: tone(th, tc, p),
+        tertiary_container: tone(th, tc, pcl),
+        error: tone(eh, ec, p),
+        on_surface: tone(nh, nc, if dark { 90.0 } else { 10.0 }),
+        on_surface_variant: tone(nvh, nvc, if dark { 80.0 } else { 30.0 }),
+        outline: tone(nvh, nvc, if dark { 60.0 } else { 50.0 }),
+        outline_variant: tone(nvh, nvc, if dark { 30.0 } else { 80.0 }),
     }
 }
 
 fn material_you(pal: &mut Pal) {
+    let s = scheme(&m3_seed(), pal.dark);
     let transparent = Color::TRANSPARENT;
-    if pal.dark {
-        let accent = hex("#d0bcff");
-        let on = hex("#e8def8");
-        pal.bg_base = hex("#141218");
-        pal.bg_deep = hex("#1d1b20");
-        pal.layer1 = hex("#211f26");
-        pal.layer2 = hex("#211f26");
-        pal.layer3 = hex("#2b2930");
-        pal.text = on;
-        pal.muted = hex("#cac4d0");
-        pal.faint = hex("#938f99");
-        pal.accent = accent;
-        pal.accent_hover = hex("#eaddff");
-        pal.icon = accent;
-        pal.icon_muted = hex("#cac4d0");
-        pal.icon_faint = hex("#938f99");
-        pal.border = transparent;
-        pal.border_muted = hex("#49454f").alpha(0.35);
-        pal.q.border_strong = hex("#49454f");
-        pal.hover = accent.alpha(0.12);
-        pal.pressed = accent.alpha(0.20);
-        pal.row_active = hex("#4a4458");
-        pal.frost = hex("#1d1b20");
-        pal.search_bg = hex("#211f26");
-        pal.inline_code_bg = hex("#2b2930");
-        pal.code_bg = hex("#2b2930");
-        pal.bg_accent = hex("#4a4458");
-        pal.interactive = accent;
-        pal.on_fill = hex("#1d1b20");
-        pal.switch_thumb = accent;
-        pal.selection = accent.alpha(0.35);
-        pal.timeline_selection = accent.alpha(0.25);
-        pal.q.focus = accent;
-        pal.q.selected = hex("#4a4458");
-        pal.q.submit = accent;
-        pal.q.submit_text = hex("#1d1b20");
-        pal.ring = hex("#49454f");
+    let primary = hex(&s.primary);
+    let on_primary = hex(&s.on_primary);
+    let p_container = hex(&s.primary_container);
+    let on_p_container = hex(&s.on_primary_container);
+    let secondary = hex(&s.secondary);
+    let s_container = hex(&s.secondary_container);
+    let on_surface = hex(&s.on_surface);
+    let on_surface_variant = hex(&s.on_surface_variant);
+    let outline = hex(&s.outline);
+    let outline_variant = hex(&s.outline_variant);
+    let (lowest, low, container, high, highest, max) = if pal.dark {
+        (hex("#0f0e11"), hex("#141316"), hex("#1c1b1e"), hex("#201f22"), hex("#2b292d"), hex("#363438"))
     } else {
-        let accent = hex("#6750a4");
-        pal.bg_base = hex("#fef7ff");
-        pal.bg_deep = hex("#f3edf7");
-        pal.layer1 = hex("#f7f2fa");
-        pal.layer2 = hex("#f7f2fa");
-        pal.layer3 = hex("#ece6f0");
-        pal.text = hex("#1d1b20");
-        pal.muted = hex("#49454f");
-        pal.faint = hex("#625b71");
-        pal.accent = accent;
-        pal.accent_hover = hex("#4f378b");
-        pal.icon = accent;
-        pal.icon_muted = hex("#49454f");
-        pal.icon_faint = hex("#625b71");
-        pal.border = transparent;
-        pal.border_muted = hex("#79747e").alpha(0.35);
-        pal.q.border_strong = hex("#79747e");
-        pal.hover = accent.alpha(0.10);
-        pal.pressed = accent.alpha(0.16);
-        pal.row_active = hex("#e8def8");
-        pal.frost = hex("#f3edf7");
-        pal.search_bg = hex("#f7f2fa");
-        pal.inline_code_bg = hex("#ece6f0");
-        pal.code_bg = hex("#ece6f0");
-        pal.bg_accent = hex("#e8def8");
-        pal.interactive = accent;
-        pal.on_fill = Color::WHITE;
-        pal.switch_thumb = accent;
-        pal.selection = accent.alpha(0.25);
-        pal.timeline_selection = accent.alpha(0.18);
-        pal.q.focus = accent;
-        pal.q.selected = hex("#e8def8");
-        pal.q.submit = accent;
-        pal.q.submit_text = Color::WHITE;
-        pal.ring = hex("#79747e");
-    }
+        (hex("#ffffff"), hex("#fdf8fd"), hex("#f7f2f7"), hex("#f2ecf1"), hex("#ece7eb"), hex("#e6e1e6"))
+    };
+    let accent_hover = hex(&tone(seed_hue_chroma(&m3_seed()).0, seed_hue_chroma(&m3_seed()).1.max(36.0), if pal.dark { 90.0 } else { 30.0 }));
+    let success = hex(&tone((seed_hue_chroma(&m3_seed()).0 + 210.0) % 360.0, 46.0, if pal.dark { 80.0 } else { 38.0 }));
+    pal.bg_base = lowest;
+    pal.bg_deep = low;
+    pal.layer1 = container;
+    pal.layer2 = high;
+    pal.layer3 = highest;
+    pal.contrast = max;
+    pal.text = on_surface;
+    pal.muted = on_surface_variant;
+    pal.faint = outline;
+    pal.accent = primary;
+    pal.accent_hover = accent_hover;
+    pal.icon = primary;
+    pal.icon_muted = on_surface_variant;
+    pal.icon_faint = outline;
+    pal.icon_contrast = on_p_container;
+    pal.border = transparent;
+    pal.border_muted = transparent;
+    pal.q.border_strong = outline_variant;
+    pal.hover = on_surface.alpha(0.08);
+    pal.pressed = on_surface.alpha(0.12);
+    pal.row_active = s_container;
+    pal.frost = container.alpha(0.97);
+    pal.search_bg = high;
+    pal.inline_code_bg = highest;
+    pal.code_bg = highest;
+    pal.bg_accent = p_container;
+    pal.interactive = primary;
+    pal.on_fill = on_primary;
+    pal.switch_thumb = primary;
+    pal.selection = primary.alpha(0.28);
+    pal.timeline_selection = primary.alpha(0.20);
+    pal.q.focus = primary;
+    pal.q.selected = s_container;
+    pal.q.neutral = high;
+    pal.q.neutral_ring = outline_variant;
+    pal.q.layer4 = max;
+    pal.q.submit = p_container;
+    pal.q.submit_text = on_p_container;
+    pal.q.contrast_text = on_p_container;
+    pal.q.dot = primary;
+    pal.ring = outline_variant;
+    pal.success = success;
+    pal.standard.surface = high;
+    pal.standard.text = on_surface;
+    pal.standard.weak = on_surface_variant;
+    pal.standard.hover = on_surface.alpha(0.08);
+    pal.standard.icon = on_surface_variant;
+    pal.v2.border_focus = primary;
+    pal.v2.icon_accent = primary;
+    pal.v2.icon_accent_hover = accent_hover;
+    pal.v2.text_code_accent = primary;
+    pal.v2.text_code_path = primary;
+    let _ = secondary;
 }

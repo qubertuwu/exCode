@@ -1,4 +1,4 @@
-// eXCode (`plugins/excode`) v0.3.0 — Claude Studio hub, Liquid Glass / M3 skins,
+// eXCode (`plugins/excode`) v0.4.0 — Claude Studio hub, Liquid Glass / M3 skins,
 // ASCII ripple backdrop, Clawd mascot, context bar, telemetry, home overview card
 // and the star reasoning-depth popover.
 "use strict";
@@ -15,12 +15,13 @@ const telemetry = require("./telemetry.js");
 const common = require("./common.js");
 const shadersSrc = require("./shaders_src.js");
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const TABS = ["chat", "tools", "settings"];
 const DEFAULT_STATE = {
     enabled: true,
     version: VERSION,
     skin: "original",
+    glassMode: "clear",
     radiusScale: 1.0,
     brandName: "eXCode",
     uiFont: "",
@@ -37,6 +38,7 @@ const DEFAULT_STATE = {
     heatmapInSidebar: true,
     sliderEnabled: true,
     modelVariant: "default",
+    mascotOffset: { x: 0, y: 0 },
     activeTab: "settings",
     heatmapDays: {},
     stages: { themes: true, skins: true, mascot: true, gateway: false, autoprompts: false, hub: false },
@@ -60,6 +62,7 @@ function normalize(raw) {
         enabled: src.enabled !== false,
         version: VERSION,
         skin: typeof src.skin === "string" && src.skin ? src.skin : "original",
+        glassMode: src.glassMode === "tinted" ? "tinted" : "clear",
         radiusScale: Number.isFinite(scale) ? Math.min(2.2, Math.max(0.5, scale)) : 1.0,
         brandName: typeof src.brandName === "string" && src.brandName.trim() ? src.brandName.trim().slice(0, 64) : "eXCode",
         uiFont: typeof src.uiFont === "string" ? src.uiFont : "",
@@ -82,6 +85,10 @@ function normalize(raw) {
         heatmapInSidebar: src.heatmapInSidebar !== false,
         sliderEnabled: src.sliderEnabled !== false,
         modelVariant: typeof src.modelVariant === "string" && src.modelVariant ? src.modelVariant : "default",
+        mascotOffset: {
+            x: Math.max(-320, Math.min(40, Number(src.mascotOffset && src.mascotOffset.x) || 0)),
+            y: Math.max(-90, Math.min(20, Number(src.mascotOffset && src.mascotOffset.y) || 0)),
+        },
         activeTab: normalizeTab(src.activeTab),
         heatmapDays: src.heatmapDays && typeof src.heatmapDays === "object" && !Array.isArray(src.heatmapDays) ? src.heatmapDays : {},
         stages: {
@@ -170,14 +177,14 @@ module.exports = plugin.defineWindow((ctx) => {
         const mode = common.skinMode(snapshot, ctx);
         const enabled = snapshot.rippleEnabled !== false && snapshot.asciiBackground !== false;
         const bgHex = mode === 1
-            ? (dark ? "#141218" : "#fef7ff")
-            : (mode === 2 ? (dark ? "#081224" : "#f8fbff") : (dark ? "#13161d" : "#fbfcff"));
+            ? (dark ? "#141316" : "#fdf8fd")
+            : (mode >= 2 ? (dark ? "#060e1f" : "#eaf2fc") : (dark ? "#13161d" : "#fbfcff"));
         const bg = hexRgb(bgHex);
         const ink = dark ? [0.533, 0.573, 0.624] : [0.518, 0.533, 0.573];
         let waveHex = "#7fa6ff";
         const activeTheme = String(snapshot.activeTheme || "").toLowerCase();
         if (mode === 1) waveHex = m3Primary(snapshot.m3Seed, dark);
-        else if (mode === 2) waveHex = "#38bdf8";
+        else if (mode >= 2) waveHex = "#38bdf8";
         else if (activeTheme.indexOf("claude") >= 0) waveHex = "#d97757";
         const wave = hexRgb(waveHex);
         const idle = enabled ? (dark ? 0.24 : 0.22) : 0.0;
@@ -187,6 +194,8 @@ module.exports = plugin.defineWindow((ctx) => {
             ink[0], ink[1], ink[2],
             wave[0], wave[1], wave[2],
             mode, idle, dark ? 1 : 0, enabled ? 1 : 0,
+            0.52, 0.56, 0.45, 1.0,
+            0.52, 0.56, 0.0, 1.5,
         ];
     }
     function pushRipple(snapshot, dark) {
@@ -325,6 +334,7 @@ module.exports = plugin.defineWindow((ctx) => {
                     touch();
                 },
                 onRedraw: touch,
+                update: update,
             }));
         },
     });
@@ -432,6 +442,21 @@ module.exports = plugin.defineWindow((ctx) => {
                 update: update,
                 onRedraw: touch,
                 stateRef: state,
+            })));
+        },
+    });
+    ctx.AddPopover({
+        id: "excode-quota",
+        title: copy("excode.quota.title", "HUD контекста и токенов", "Context & token HUD"),
+        width: 320,
+        render: (view, popProps) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-quota-popover", "", () => contextBar.renderQuotaPopover(ui, ctx, snapshot, Object.assign({}, popProps || {}, {
+                view: view,
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+                update: update,
+                onRedraw: touch,
             })));
         },
     });
