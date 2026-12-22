@@ -516,7 +516,7 @@ fn build_pill(
                 .focusable(true)
                 .size(SLOT, SLOT)
                 .center()
-                .radius(4.0)
+                .radius(opencode_ui::excode_style::control_radius(4.0))
                 .focus_inset(p)
                 .hover(p.hover)
                 .press(p.pressed)
@@ -548,7 +548,7 @@ fn build_pill(
         }
     }).flatten();
     let fill = if m.active || lifted {
-        p.pressed
+        p.row_active
     } else if m.marked {
         p.hover
     } else if m.picked {
@@ -575,8 +575,8 @@ fn build_pill(
     // one-line row's does (14 pt down), so the slot and actions keep their place.
     let pill = if two { pill.items_start().pt(6.0) } else { pill.center_y() };
     let pill = pill
-        .radius(6.0)
-        .fill(p.bg_deep)
+        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
         .child(super::look::wash(fill))
         // The project's avatar leads only while its name isn't shown, as Recent's tile does.
         .children(has_avatar.then(|| el().size(16.0, 16.0).center().a11y_hidden().child(avatar)));
@@ -635,8 +635,8 @@ pub(super) fn preview_tab(
         el().key("stack")
             .pin(Some(3.0), Some(3.0), Some(3.0), None)
             .h(row_h)
-            .radius(6.0)
-            .fill(p.bg_deep)
+            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
             .box_shadow(Pal::ring_in(built.selection_ring))
             .a11y_hidden()
     });

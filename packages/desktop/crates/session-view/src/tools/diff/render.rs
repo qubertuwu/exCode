@@ -86,7 +86,7 @@ fn view_inner_impl(
     let items: &[Item] = expanded.as_deref().unwrap_or_else(|| prepared.items());
     let card_key = StackRowKey::card_root(scope);
     let max_cols = max_unwrapped_cols(s.media_store_id(), scope, card_key.as_str(), &look);
-    let mut out = col().key(card_key.as_str()).dir(rune::Direction::Ltr).w_full().fill(p.code_bg);
+    let mut out = col().key(card_key.as_str()).dir(rune::Direction::Ltr).w_full().fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { p.code_bg });
     if bottom_r > 0.0 { out = out.corners([0.0, 0.0, bottom_r, bottom_r]); }
     if items.len() > VIRTUAL {
         let (entries, gap_prefix) = if prepared.was_cached() {
@@ -430,7 +430,7 @@ mod split_bridge {
         let mut card_buf = [0u8; 32];
         let card_key = format_hex_key(b"diff-", scope, &mut card_buf);
         if fd.hunks.is_empty() {
-            let mut out = col().key(card_key).dir(rune::Direction::Ltr).w_full().fill(p.code_bg);
+            let mut out = col().key(card_key).dir(rune::Direction::Ltr).w_full().fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { p.code_bg });
             if bottom_r > 0.0 {
                 out = out.corners([0.0, 0.0, bottom_r, bottom_r]);
             }
@@ -503,7 +503,7 @@ mod split_bridge {
                 .child(text(opencode_i18n::t!("common.loading")).key("status").font(UI).color(p.faint)),
         };
         let min_h = if failed { ROW } else { (est_rows as f32) * ROW };
-        let mut out = col().w_full().min_h(min_h).fill(p.code_bg).child(header);
+        let mut out = col().w_full().min_h(min_h).fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer2 } else { p.code_bg }).child(header);
         if !failed {
             const BARS: [(&str, f32); 5] = [
                 ("sk-0", 220.0),
@@ -521,7 +521,7 @@ mod split_bridge {
                         .h(ROW)
                         .px(12.0)
                         .center_y()
-                        .child(el().w(w).shrink().min_w(0.0).h(10.0).radius(4.0).fill(bar_color)),
+                        .child(el().w(w).shrink().min_w(0.0).h(10.0).radius(opencode_ui::excode_style::row_radius(4.0)).fill(bar_color)),
                 );
             }
         }

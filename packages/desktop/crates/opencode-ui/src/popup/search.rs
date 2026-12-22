@@ -67,7 +67,7 @@ fn search_clear_button(p: &Pal) -> El {
         .role("button")
         .label_static(opencode_i18n::t!("common.clear"))
         .size(16.0, 16.0)
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .center()
         .focus_inset(p)
         .hover_group()
@@ -94,7 +94,7 @@ fn search_field_frame(
         .pr(8.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(crate::excode_style::control_radius(6.0))
         .hover(if typed || focused { rune::Color::TRANSPARENT } else { p.hover })
         .child(rune::icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
         .child(input);
@@ -157,7 +157,7 @@ fn edit_field_frame(lead: El, input: El) -> El {
         .pr(6.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(crate::excode_style::control_radius(6.0))
         .child(lead)
         .child(input);
     row().key("popup-search-wrap").w_full().padding(4.0).child(line)

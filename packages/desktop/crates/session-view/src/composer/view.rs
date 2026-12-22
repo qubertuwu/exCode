@@ -49,6 +49,7 @@ fn apply_card_surface_in(
     has_face: bool,
     face_bare: bool,
     border_underlay: bool,
+    focused: bool,
 ) -> El {
     if has_face && face_bare {
         return box_el;
@@ -58,10 +59,30 @@ fn apply_card_surface_in(
     } else {
         box_el
     };
-    underlay
-        .fill(composer_fill(p))
-        .elevate(p.raised)
-        .clip_soft(0.0)
+    let hex = |h: &str| rune::color::hex(h).unwrap_or(Color::WHITE);
+    let styled = if opencode_ui::excode_style::is_material_you() {
+        underlay
+            .fill(p.layer3)
+            .border(1.0, if focused { p.accent } else { p.border.alpha(0.35) })
+            .elevate(p.raised)
+            .clip_soft(0.0)
+    } else if opencode_ui::excode_style::is_liquid_glass() {
+        let fill = if p.dark { hex("#1c2c48").alpha(0.72) } else { Color::WHITE.alpha(0.76) };
+        let rim = hex("#c8e8ff").alpha(if p.dark { 0.55 } else { 0.8 });
+        let edge = if focused { hex("#38bdf8") } else { rim };
+        underlay.fill(fill).border(1.0, edge).elevate(p.raised).clip_soft(0.0)
+    } else {
+        let terracotta = hex("#d97757");
+        let edge = terracotta.alpha(if focused { 0.95 } else { 0.72 });
+        let glow = rune::Shadow { blur: 16.0, spread: 0.0, color: terracotta.alpha(0.14), ..rune::Shadow::default() };
+        underlay
+            .fill(composer_fill(p))
+            .border(1.25, edge)
+            .elevate(p.raised)
+            .box_shadow(glow)
+            .clip_soft(0.0)
+    };
+    styled
 }
 
 #[inline(never)]
@@ -105,6 +126,7 @@ struct ComposerBoxSpec<'a> {
     has_face: bool,
     face_bare: bool,
     border_underlay: bool,
+    focused: bool,
     flight: Option<&'a str>,
     held: Option<f32>,
 }
@@ -136,6 +158,7 @@ fn composer_box_shell(p: &Pal, spec: ComposerBoxSpec<'_>) -> El {
         spec.has_face,
         spec.face_bare,
         spec.border_underlay,
+        spec.focused,
     );
     let box_el = match spec.flight {
         Some(f) => box_el
@@ -245,8 +268,8 @@ fn prompt_pad_frame(
             .pin(None, None, Some(12.0), Some(4.0))
             .max_w(320.0)
             .px(4.0)
-            .radius(4.0)
-            .fill(composer_fill(p).alpha(0.92))
+            .radius(opencode_ui::excode_style::control_radius(4.0))
+            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { composer_fill(p) }.alpha(0.92))
             .child(
                 rune::text(gt)
                     .font(TextStyle::new(12.0, 440.0).lh(18.0))
@@ -424,6 +447,7 @@ pub fn request_dock<S: ComposerHost>(s: &S, p: &Pal) -> Option<El> {
             true,
             s.composer_face_bare(),
             s.composer_border_underlay(),
+            false,
         )
         .children(face),
     )

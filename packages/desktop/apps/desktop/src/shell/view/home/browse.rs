@@ -483,11 +483,11 @@ fn option(p: &Pal, key: &str, label: &str, active: bool) -> El {
         .h(ROW_H)
         .px(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
         .hover(if active { rune::Color::TRANSPARENT } else { p.hover })
         .child(text(label).font(UI).color(p.text).truncate());
     if active {
-        r = r.fill(p.hover);
+        r = r.fill(p.row_active);
     }
     r
 }

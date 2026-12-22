@@ -263,7 +263,7 @@ pub(super) fn list_row(
             .pr(12.0)
             .gap(ROW_GAP)
             .center_y()
-            .radius(6.0)
+            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
             .focus_inset(p)
             .hover_group()
             .hover(p.hover)
@@ -283,7 +283,7 @@ pub(super) fn list_row(
         if marked {
             // Keep the single hover wash while the drawn menu covers its trigger. The pointer
             // can still be over the row; do not composite the translucent ink a second time.
-            r = r.fill(p.hover).hover(rune::Color::TRANSPARENT);
+            r = r.fill(p.row_active).hover(rune::Color::TRANSPARENT);
         }
         let labels = match field {
             Some(field) => row().key("labels").grow(1.0).shrink().min_w(0.0).gap(ROW_GAP).center_y().child(field).children(parts.project),

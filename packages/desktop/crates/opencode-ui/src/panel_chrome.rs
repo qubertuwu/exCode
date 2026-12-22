@@ -48,7 +48,13 @@ fn sidebar_toggle_shell(p: &Pal, key: &'static str, open: bool, disabled: bool, 
     // toggles allocate an isolated GPU `Disposition::Render` layer: transparent fills scale ink
     // alpha directly, and filled toggles dim the fill and pre-blend `flat(icon, flat(fill, bg))`
     // over `p.bg_base` at 50% (matching container `.opacity(0.5)`, including translucent theme fills).
-    let base_fill = if open { p.layer2 } else { Color::TRANSPARENT };
+    let base_fill = if !open {
+        Color::TRANSPARENT
+    } else if crate::excode_style::is_liquid_glass() {
+        p.frost
+    } else {
+        p.layer2
+    };
     let (fill, ink) = if !disabled {
         (base_fill, p.icon)
     } else if base_fill.a == 0.0 {
@@ -63,7 +69,7 @@ fn sidebar_toggle_shell(p: &Pal, key: &'static str, open: bool, disabled: bool, 
     let b = b
         .key(key)
         .size(36.0, 28.0)
-        .radius(6.0)
+        .radius(crate::excode_style::control_radius(6.0))
         .center()
         .fill(fill)
         .role("button")
@@ -129,7 +135,7 @@ fn filter_field_input(p: &Pal, key: &str, edit: &TextEdit, placeholder: &str, sp
 fn filter_clear_shell(p: &Pal) -> El {
     el().key("filter-clear")
         .size(20.0, 20.0)
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .center()
         .hover(p.hover)
         .role("button")
@@ -147,8 +153,10 @@ fn filter_field_frame(p: &Pal, hovered_key: &str, focused: bool, input: El, clea
         .pr(4.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
-        .fill(if focused { p.hover } else { Color::TRANSPARENT })
+        .radius(crate::excode_style::control_radius(6.0))
+        .fill(if focused {
+            if crate::excode_style::is_liquid_glass() { p.frost } else { p.hover }
+        } else { Color::TRANSPARENT })
         .hover(p.hover)
         .border(1.0, if focused { kit(p).c.border_focus } else { Color::TRANSPARENT })
         .motion(rune::Spring::NONE)
@@ -208,8 +216,8 @@ pub fn tree_row_in(p: &Pal, name: &str, depth: u32, expanded: Option<bool>, file
         .pl(8.0 + depth as f32 * INDENT)
         .pr(8.0)
         .center_y()
-        .radius(6.0)
-        .fill(if selected { p.pressed } else { Color::TRANSPARENT })
+        .radius(crate::excode_style::row_radius(6.0))
+        .fill(if selected { p.row_active } else { Color::TRANSPARENT })
         .hover(if selected { p.pressed } else { p.hover })
         .role("treeitem")
         .label(name.to_owned())

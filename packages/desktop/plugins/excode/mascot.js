@@ -1,315 +1,350 @@
-// eXCode mascot: Clawd — a compact pixel crab that perches over the composer.
-// Four states (idle / thinking / coding / done) follow the routed session;
-// clicking the crab jumps it 3px and shows a short quip.
+// eXCode Clawd pixel mascot — 12x8 cells, 3px each, interactive states.
 "use strict";
+const common = require("./common.js");
 
+const CELL = 3;
 const POKE_MS = 720;
+const TICKLE_MS = 950;
+const TICKLE_WINDOW_MS = 450;
 const DONE_WINDOW_MS = 12000;
-const DEFAULT_CELL = 4;
 
-const STATE_FALLBACK = {
-    idle: { ru: "Idle", en: "Idle" },
-    thinking: { ru: "Думает…", en: "Thinking…" },
-    coding: { ru: "Кодит…", en: "Coding…" },
-    done: { ru: "Готово", en: "Done" },
+const IDLE = [
+    "..SSSSSSSS..",
+    "..SLLLLLLS..",
+    "SSSEESSSEESS",
+    "SSSEESSSEESS",
+    "..SSSSSSSS..",
+    "..SSSSSSSS..",
+    "..S.S..S.S..",
+    "..S.S..S.S..",
+];
+
+const SPRITES = {
+    idle: IDLE,
+    "idle-blink": [
+        "..SSSSSSSS..",
+        "..SLLLLLLS..",
+        "SSSSSSSSSSSS",
+        "SSSSSSSSSSSS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    thinking: [
+        "...A........",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    coding: [
+        "..SSSSSSSS..",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "A.SSSSSSSS.A",
+        "..SSSSSSSS..",
+        ".SS.S..S.SS.",
+        "..S.S..S.S..",
+    ],
+    "coding-b": [
+        "..SSSSSSSS..",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "A.SSSSSSSS.A",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        ".SS.S..S.SS.",
+    ],
+    done: [
+        "...A....A...",
+        "S.SSSSSSSS.S",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    error: [
+        "A..SSSSSSSS.A",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    sleeping: [
+        "...AAA......",
+        "....A.......",
+        "...AAA......",
+        "..SSSSSSSS..",
+        ".SSSSSSSSSS.",
+        ".SSSSSSSSSS.",
+        ".S.SSSSSS.S.",
+        "..S.S..S.S..",
+    ],
+    "poke-left": [
+        "...A........",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    "poke-right": [
+        "........A...",
+        "..SLLLLLLS..",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "..SSSSSSSS..",
+        "..SSSSSSSS..",
+        "..S.S..S.S..",
+        "..S.S..S.S..",
+    ],
+    tickle: [
+        "A..A....A..A",
+        "S.SSSSSSSS.S",
+        "SSSEESSSEESS",
+        "SSSEESSSEESS",
+        "A.SSSSSSSS.A",
+        "..SSSSSSSS..",
+        ".SS.S..S.SS.",
+        ".SS.S..S.SS.",
+    ],
 };
 
 const STATE_ACCENT = {
     idle: "#88929f",
+    "idle-blink": "#88929f",
     thinking: "#8fa4ff",
-    coding: "#4d6bfe",
-    done: "#63c59a",
+    coding: "#63c59a",
+    "coding-b": "#63c59a",
+    done: "#e2a45f",
+    error: "#dc3c3d",
+    sleeping: "#7fa6ff",
+    "poke-left": "#88929f",
+    "poke-right": "#88929f",
+    tickle: "#e2a45f",
 };
 
-const SPRITES = {
-    idle: [
-        "..S.....S..",
-        ".SSL...LSS.",
-        "SSSSSSSSSSS",
-        ".SEESSSEES.",
-        "..SSSSSSS..",
-        "S..SSSSS..S",
-        "SS..EEE..SS",
-    ],
-    thinking: [
-        "..A.....A..",
-        ".SSA...ASS.",
-        "SSSSSSSSSSS",
-        ".SEESSSEES.",
-        "..SSSSSSS..",
-        "S..SSSSS..S",
-        "SS..EEE..SS",
-    ],
-    coding: [
-        "..S.....S..",
-        ".SSS...SSS.",
-        "SSSSSSSSSSS",
-        ".SEESSSEES.",
-        "..SSSSSSS..",
-        "S..SSSSS..S",
-        "SS.AAAAA.SS",
-    ],
-    done: [
-        "A.S.....S.A",
-        ".SSS...SSS.",
-        "SSSSSSSSSSS",
-        ".SLLSSSLLS.",
-        "..SSSSSSS..",
-        "S..SSSSS..S",
-        "SS..EEE..SS",
-    ],
+const QUIPS_RU = ["Привет!", "Почесали!", "Я тут!", "Хороший клик!", "Продолжаем?", "Хи-хи!", "Clawd на месте!"];
+const QUIPS_EN = ["Hi there!", "Nice poke!", "I'm here!", "Good click!", "Let's go?", "Ticklish!", "Clawd on duty!"];
+
+const STATE_LABELS_RU = {
+    idle: "Clawd", thinking: "Думает…", coding: "Пишет…", "coding-b": "Пишет…", done: "Готово",
+    error: "Ошибка", sleeping: "Спит", "poke-left": "Привет!", "poke-right": "Привет!", tickle: "Хи-хи!",
+};
+const STATE_LABELS_EN = {
+    idle: "Clawd", thinking: "Thinking…", coding: "Coding…", "coding-b": "Coding…", done: "Done",
+    error: "Error", sleeping: "Sleeping", "poke-left": "Hi!", "poke-right": "Hi!", tickle: "Hehe!",
 };
 
-const QUIPS_RU = ["Привет!", "Кусь!", "eXCode!", "Пиксель!", "Щёлк!"];
-const QUIPS_EN = ["Hi!", "Clack!", "eXCode!", "Pixel!", "Snap!"];
 const LOOPS = {
-    idle: { 3: "blink:2.8:0.22" },
-    thinking: { 0: "slide:1.6:1:0", 3: "blink:1.8:0.3" },
-    coding: { 0: "slide:0.45:1:0", 3: "blink:0.9:0.2", 6: "slide:0.6:1:0" },
-    done: { 0: "slide:2.2:1:0", 3: "blink:3:0.18" },
+    thinking: { 0: "slide:1.4:1:0" },
+    coding: { 4: "slide:0.5:1:0", 6: "slide:0.4:2:0", 7: "slide:0.4:-2:0" },
+    "coding-b": { 4: "slide:0.5:-1:0", 6: "slide:0.4:-2:0", 7: "slide:0.4:2:0" },
+    done: { 0: "slide:2.0:1:0", 1: "slide:2.0:-1:0" },
+    error: { 0: "slide:0.14:2:0", 1: "slide:0.14:-2:0", 2: "slide:0.14:2:0", 3: "slide:0.14:-2:0" },
+    sleeping: { 0: "slide:3.0:0:-1", 1: "slide:3.0:0:-1", 2: "slide:3.0:0:-1" },
+    tickle: { 0: "slide:0.18:2:0", 1: "slide:0.18:-2:0", 2: "slide:0.18:2:0", 3: "slide:0.18:-2:0", 6: "slide:0.18:2:0", 7: "slide:0.18:-2:0" },
 };
 
-const runtime = { pokeCount: 0, pokedAt: 0, quip: "", timer: null, redraw: null };
-const SIGNALS = typeof WeakMap === "function" ? new WeakMap() : null;
+const RUNTIMES = new WeakMap();
 
-function service(ctx, name) {
-    try { return ctx && typeof ctx.GetService === "function" ? ctx.GetService(name) : null; } catch (_e) { return null; }
-}
-
-function isRu(ctx) {
-    const I18n = service(ctx, "I18n");
-    if (!I18n || typeof I18n.Locale !== "function") return true;
-    try {
-        const loc = I18n.Locale();
-        const id = String((loc && (loc.id || loc.locale || loc.code)) || "").toLowerCase();
-        return id.indexOf("ru") === 0;
-    } catch (_e) { return true; }
-}
-
-function t(ctx, key, ru, en) {
-    const I18n = service(ctx, "I18n");
-    if (I18n && typeof I18n.Has === "function" && typeof I18n.T === "function") {
-        try {
-            if (I18n.Has(key)) {
-                const val = I18n.T(key);
-                if (typeof val === "string" && val) return val;
-            }
-        } catch (_e) { /* fall through */ }
+function runtimeFor(ctx) {
+    let rt = RUNTIMES.get(ctx);
+    if (!rt) {
+        const signal = ctx && typeof ctx.CreateSignal === "function" ? ctx.CreateSignal() : null;
+        rt = { pokeDir: 0, pokeCount: 0, pokedAt: 0, pokeState: "", quip: "", clicks: [], timer: null, signal: signal };
+        RUNTIMES.set(ctx, rt);
     }
-    return isRu(ctx) ? ru : en;
+    return rt;
 }
 
-function isDark(ctx) {
-    const Theme = service(ctx, "Theme");
-    if (Theme && typeof Theme.IsDark === "function") {
-        try { return Boolean(Theme.IsDark()); } catch (_e) { /* default */ }
-    }
-    return true;
+function fireRuntime(rt, opts) {
+    if (opts && typeof opts.onRedraw === "function") { try { opts.onRedraw(); } catch (_e) { /* ignore */ } }
+    if (rt.signal && typeof rt.signal.Fire === "function") { try { rt.signal.Fire(); } catch (_e) { /* ignore */ } }
 }
 
-function normalizeState(value) {
-    const s = String(value || "").toLowerCase();
-    return SPRITES[s] ? s : "idle";
-}
+function nowMs() { return Date.now(); }
 
-function nowMs(ctx, opts) {
-    if (opts && Number.isFinite(opts.now)) return opts.now;
-    const System = service(ctx, "System");
-    if (System && typeof System.Now === "function") {
-        try { const n = Number(System.Now()); if (Number.isFinite(n)) return n; } catch (_e) { /* fall through */ }
-    }
-    return Date.now();
-}
-
-function signalFor(ctx) {
-    if (!SIGNALS || !ctx || (typeof ctx !== "object" && typeof ctx !== "function")) return null;
-    try {
-        if (SIGNALS.has(ctx)) return SIGNALS.get(ctx);
-        if (typeof ctx.CreateSignal !== "function") return null;
-        const sig = ctx.CreateSignal();
-        if (sig) SIGNALS.set(ctx, sig);
-        return sig;
-    } catch (_e) { return null; }
-}
-
-function fire(ctx) {
-    const sig = signalFor(ctx);
-    if (sig && typeof sig.Fire === "function") {
-        try { sig.Fire(); } catch (_e) { /* ignore */ }
-    }
-}
-
-// Maps the routed session onto the four mascot states.
 function detectMascotState(ctx) {
-    try {
-        const Sessions = service(ctx, "Sessions");
-        if (!Sessions) return "idle";
-        const s = typeof Sessions.Routed === "function" ? Sessions.Routed() : null;
-        if (!s) return "idle";
-        const now = Date.now();
-        const busy = s.busy === true || s.status === "busy";
-        if (busy) {
-            const Timeline = service(ctx, "Timeline");
-            if (Timeline && typeof Timeline.Turns === "function" && s.id) {
-                let turns = [];
-                try { turns = Timeline.Turns(s.id) || []; } catch (_e) { turns = []; }
-                const last = turns.length ? turns[turns.length - 1] : null;
-                if (last) {
-                    const hasWork = (Number(last.steps) || 0) > 0 || String(last.text || "").trim().length > 0;
-                    if (last.role === "assistant") return hasWork ? "coding" : "thinking";
-                    if (last.role === "user") return "thinking";
-                }
+    const sessions = common.service(ctx, "Sessions");
+    const timeline = common.service(ctx, "Timeline");
+    let session = null;
+    try { session = sessions && typeof sessions.Routed === "function" ? sessions.Routed() : null; } catch (_e) { /* ignore */ }
+    if (!session) return "idle";
+    const status = String(session.status || "");
+    if (status === "error") return "error";
+    if (status === "waiting-permission" || status === "waiting-question") return "thinking";
+    if (status === "busy" || session.busy) {
+        let hasTools = false;
+        try {
+            const turns = timeline && typeof timeline.Turns === "function" ? timeline.Turns(session.id) : null;
+            if (turns && turns.length) {
+                const last = turns[turns.length - 1];
+                hasTools = Boolean(last && last.role === "assistant" && (common.num(last.steps) > 0 || String(last.text || "").length > 0));
             }
-            const updated = Number(s.updated || s.usageCreated || 0);
-            if (updated && now - updated < 2500 && Number(s.messages || 0) > 0) return "coding";
-            return Number(s.messages || 0) > 0 ? "coding" : "thinking";
-        }
-        if (s.status === "waiting-permission" || s.status === "waiting-question") return "thinking";
-        if (s.status === "error" || s.lastErrorStatus) return "idle";
-        const doneAt = Number(s.updated || s.usageCreated || 0);
-        if (doneAt && now - doneAt >= 0 && now - doneAt <= DONE_WINDOW_MS && Number(s.messages || 0) > 0) return "done";
-        return "idle";
-    } catch (_e) { return "idle"; }
+        } catch (_e) { /* ignore */ }
+        return hasTools ? "coding" : "thinking";
+    }
+    const updated = common.sessionMs(session);
+    if (updated > 0 && nowMs() - updated <= DONE_WINDOW_MS && common.num(session.messages) > 0) return "done";
+    if (updated > 0 && nowMs() - updated > 180000) return "sleeping";
+    return "idle";
 }
 
-function onPoke(ctx, stateVal, opts, state, ru) {
-    runtime.pokeCount += 1;
-    runtime.pokedAt = Date.now();
-    runtime.redraw = opts && typeof opts.onRedraw === "function" ? opts.onRedraw : null;
-    const base = Number(stateVal && stateVal.mascotPokes) || 0;
-    const quips = ru ? QUIPS_RU : QUIPS_EN;
-    runtime.quip = quips[(base + runtime.pokeCount) % quips.length];
-    fire(ctx);
-    if (opts && typeof opts.onPoke === "function") {
-        try { opts.onPoke(state, runtime.pokeCount); } catch (_e) { /* ignore */ }
-    }
-    if (typeof setTimeout === "function") {
-        if (runtime.timer && typeof clearTimeout === "function") {
-            try { clearTimeout(runtime.timer); } catch (_e) { /* ignore */ }
-        }
-        const timer = setTimeout(function () {
-            runtime.timer = null;
-            runtime.pokedAt = 0;
-            fire(ctx);
-            if (runtime.redraw) { try { runtime.redraw(); } catch (_e) { /* ignore */ } }
-        }, POKE_MS);
-        if (timer && typeof timer.unref === "function") timer.unref();
-        runtime.timer = timer;
-    }
+function paletteFor(snapshot, dark, state) {
+    let S = dark ? "#d97757" : "#c85e3c";
+    let L = "#e89578";
+    let E = "#141413";
+    let A = STATE_ACCENT[state] || "#88929f";
+    if (state === "coding" || state === "coding-b") A = dark ? "#63c59a" : "#4d6bfe";
+    if (state === "tickle") A = "#e2a45f";
+    return { S: S, L: L, E: E, A: A };
 }
 
-function buildRows(ui, sprite, pal, cell, animate, loops, rowKey) {
-    const out = [];
-    for (let r = 0; r < sprite.length; r++) {
-        const line = sprite[r];
-        const cells = [];
+function buildRows(ui, rows, pal, state, reducedMotion) {
+    const lines = [];
+    const loops = reducedMotion ? null : (LOOPS[state] || null);
+    for (let r = 0; r < rows.length; r++) {
+        const line = rows[r] || "";
+        const parts = [];
         let c = 0;
         while (c < line.length) {
-            const ch = line.charAt(c);
-            let end = c + 1;
-            if (ch === "." || ch === " ") {
-                while (end < line.length && (line.charAt(end) === "." || line.charAt(end) === " ")) end++;
-            } else {
-                while (end < line.length && line.charAt(end) === ch) end++;
+            const ch = line[c];
+            if (ch === ".") {
+                parts.push(ui.box({ key: "m.g." + r + "." + c, w: CELL, h: CELL, shrink: false, fill: ui.hex("#00000000") }));
+                c += 1;
+                continue;
             }
-            const w = (end - c) * cell;
-            if (ch === "." || ch === " ") {
-                cells.push(ui.box({ key: "g" + r + "_" + c, w: w, h: cell, shrink: false }));
-            } else {
-                cells.push(ui.box({
-                    key: "p" + r + "_" + c, w: w, h: cell, radius: 0, shrink: false,
-                    fill: ui.hex(pal[ch] || pal.S),
-                }));
+            if (ch === "E") {
+                parts.push(ui.box({
+                    key: "m.e." + r + "." + c,
+                    w: CELL, h: CELL, shrink: false, fill: ui.hex(pal.S), radius: 0,
+                }, [ui.box({
+                    key: "m.ei." + r + "." + c,
+                    w: CELL, h: CELL, shrink: false, fill: ui.hex(pal.E), radius: 0,
+                    loop: reducedMotion ? undefined : "blink:3.2:0.02",
+                })]));
+                c += 1;
+                continue;
             }
-            c = end;
+            let run = 1;
+            while (c + run < line.length && line[c + run] === ch) run += 1;
+            parts.push(ui.box({
+                key: "m.r." + r + "." + c,
+                w: run * CELL, h: CELL, shrink: false, radius: 0,
+                fill: ui.hex(ch === "A" ? pal.A : (ch === "L" ? pal.L : (ch === "E" ? pal.E : pal.S))),
+            }));
+            c += run;
         }
-        const rowProps = { key: rowKey + "-r" + r, h: cell, gap: 0, align: "center", shrink: false };
-        if (animate && loops && loops[r]) rowProps.loop = loops[r];
-        out.push(ui.row(rowProps, cells));
+        const rowProps = {
+            key: "m.row." + r,
+            h: CELL, gap: 0, align: "center", shrink: false,
+        };
+        if (loops && loops[r]) rowProps.loop = loops[r];
+        lines.push(ui.row(rowProps, parts));
     }
-    return out;
+    return lines;
 }
 
-function renderMascot(ui, ctx, stateVal, opts) {
+function onPress(ctx, runtime, opts) {
+    const now = nowMs();
+    runtime.clicks = runtime.clicks.filter(function (t) { return now - t <= TICKLE_WINDOW_MS; });
+    runtime.clicks.push(now);
+    runtime.pokeDir = (runtime.pokeDir + 1) % 2;
+    runtime.pokeCount += 1;
+    const tickle = runtime.clicks.length >= 4;
+    runtime.pokeState = tickle ? "tickle" : (runtime.pokeDir === 0 ? "poke-left" : "poke-right");
+    runtime.pokedAt = now;
+    const quips = common.isRu(ctx) ? QUIPS_RU : QUIPS_EN;
+    runtime.quip = quips[(runtime.pokeCount - 1) % quips.length];
+    if (runtime.timer) { try { clearTimeout(runtime.timer); } catch (_e) { /* ignore */ } }
+    runtime.timer = setTimeout(function () {
+        runtime.pokedAt = 0;
+        runtime.quip = "";
+        runtime.pokeState = "";
+        runtime.clicks = [];
+        runtime.timer = null;
+        fireRuntime(runtime, opts);
+    }, tickle ? TICKLE_MS : POKE_MS);
+    if (opts && typeof opts.onPoke === "function") {
+        try { opts.onPoke({ tickle: tickle, count: runtime.pokeCount, state: runtime.pokeState }); } catch (_e) { /* ignore */ }
+    }
+    fireRuntime(runtime, opts);
+}
+
+function renderMascot(ui, ctx, snapshot, opts) {
     if (!ui) return null;
     opts = opts || {};
     if (opts.enabled === false) return null;
-    if (stateVal && (stateVal.mascotEnabled === false || stateVal.mascot === false || stateVal.mascotHidden === true)) return null;
+    if (snapshot && (snapshot.mascotEnabled === false || snapshot.mascot === false || snapshot.mascotHidden === true)) return null;
+    const view = opts.view || null;
+    const dark = typeof opts.dark === "boolean" ? opts.dark : common.isDarkState(ctx, view);
+    const reducedMotion = Boolean(opts.reducedMotion || (view && view.reducedMotion));
+    const rt = runtimeFor(ctx);
+    const now = nowMs();
+    const active = rt.pokedAt > 0 && now - rt.pokedAt < ((rt.pokeState === "tickle") ? TICKLE_MS : POKE_MS);
+    const detected = opts.state || detectMascotState(ctx);
+    let state = active ? rt.pokeState : detected;
+    if (!active && state === "coding" && opts.frame === 1) state = "coding-b";
+    const rows = SPRITES[state] || IDLE;
+    const pal = paletteFor(snapshot, dark, state);
+    const shift = active && state === "poke-left" ? -1 : (active && state === "poke-right" ? 1 : 0);
 
-    const placement = opts.placement || "composer";
-    const state = normalizeState(opts.state || opts.forceState || detectMascotState(ctx));
-    const def = STATE_FALLBACK[state];
-    const now = nowMs(ctx, opts);
-    const poked = runtime.pokedAt > 0 && now - runtime.pokedAt < POKE_MS;
-    const reduced = opts.reducedMotion === true || (opts.view && opts.view.reducedMotion === true);
-    const animate = !reduced;
-    const dark = opts.dark === false ? false : (opts.dark === true ? true : isDark(ctx));
-    const ru = isRu(ctx);
-    const cell = Number.isFinite(opts.pixel) ? Math.max(2, Math.min(6, Math.round(opts.pixel))) : DEFAULT_CELL;
-    const accent = STATE_ACCENT[state] || STATE_ACCENT.idle;
-    const caption = t(ctx, "excode.mascot." + state, def.ru, def.en);
-    const quip = runtime.quip || (ru ? QUIPS_RU[0] : QUIPS_EN[0]);
-    const label = poked ? quip : caption;
-    const pal = {
-        S: dark ? "#d97757" : "#c85e3c",
-        L: "#f09a7e",
-        E: "#13161d",
-        A: accent,
-    };
-    const tooltip = t(ctx, "excode.mascot.help", caption + " · нажми на краба", caption + " · press the crab");
-    const rows = buildRows(ui, SPRITES[state], pal, cell, animate, animate ? LOOPS[state] : null, "sprite");
-
-    const crabProps = {
-        key: opts.key || "excode.mascot.crab",
+    const crab = ui.col({
+        key: opts.key || "excode.mascot.clawd",
         role: "button",
-        label: caption + (poked ? ": " + quip : ""),
-        help: tooltip,
+        label: "Clawd",
+        help: common.isRu(ctx) ? "Погладить Clawd" : "Poke Clawd",
         helpSide: "top",
         focusable: true,
         shrink: true,
+        gap: 0,
+        offset: shift ? { x: shift, y: 0 } : undefined,
         pressScale: 0.94,
         hoverTransition: 0.12,
-        onPress: function () { onPoke(ctx, stateVal, opts, state, ru); },
-    };
-    if (animate && poked) crabProps.offset = { x: 0, y: -3 };
-    const crab = ui.box(crabProps, [
-        ui.col({ key: "excode.mascot.pixels", gap: 0, shrink: false }, rows),
-    ]);
+        onPress: function () { onPress(ctx, rt, opts); },
+    }, buildRows(ui, rows, pal, state, reducedMotion));
 
-    if (placement === "inline") return crab;
-
-    const statusPill = ui.row({
-        key: "excode.mascot.status",
-        radius: 999,
-        px: 8,
-        py: 3,
-        gap: 6,
-        align: "center",
-        shrink: true,
+    const label = (common.isRu(ctx) ? STATE_LABELS_RU : STATE_LABELS_EN)[state] || "Clawd";
+    const accent = pal.A;
+    const pillText = active && rt.quip ? rt.quip : label;
+    const pill = ui.row({
+        key: "excode.mascot.pill",
+        align: "center", gap: 6, px: 8, py: 3, radius: 999,
         fill: ui.hex(dark ? "#1b1e26" : "#ffffff"),
         border: ui.hex(dark ? "#2c3038" : "#d4d8e3"),
-        borderWidth: 1,
+        borderWidth: 1, shrink: true,
     }, [
-        ui.box({ key: "excode.mascot.dot", w: 6, h: 6, radius: 999, shrink: false, fill: ui.hex(accent) }),
-        ui.text(label, {
-            key: "excode.mascot.label",
-            size: 11,
-            weight: "medium",
-            color: ui.hex(dark ? "#acb5c0" : "#4a4f5a"),
-            noWrap: true,
-            lineHeight: 15,
-        }),
+        ui.box({ key: "excode.mascot.dot", w: 6, h: 6, radius: 999, fill: ui.hex(accent), shrink: false }),
+        ui.text(pillText, { key: "excode.mascot.label", size: 11, weight: "medium", color: ui.hex(dark ? "#acb5c0" : "#4a4f5a"), noWrap: true }),
     ]);
 
+    if (opts.placement === "inline") {
+        return ui.row({ key: (opts.key || "excode.mascot") + ".inline", align: "center", justify: "center", gap: 6 }, [pill, crab]);
+    }
     return ui.row({
-        key: opts.key || "excode.mascot.perch",
+        key: opts.rowKey || "excode.mascot.row",
         w: "full",
         justify: "end",
         align: "end",
-        pr: 14,
-        pb: 2,
-        gap: 8,
-    }, [statusPill, crab]);
+        pr: 8,
+        pb: 0,
+        gap: 6,
+        shrink: true,
+    }, [pill, crab]);
 }
 
 module.exports = { renderMascot: renderMascot, detectMascotState: detectMascotState };

@@ -387,10 +387,10 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
             .pl(8.0)
             .pr(4.0)
             .gap(8.0)
-            .radius(6.0)
+            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
             .focus_inset(p)
             .hover_group_focus()
-            .fill(if highlighted { p.pressed } else if marked { p.hover } else { Color::TRANSPARENT })
+            .fill(if highlighted { p.row_active } else if marked { p.hover } else { Color::TRANSPARENT })
             .hover(if highlighted || marked { Color::TRANSPARENT } else { p.hover })
             .on_press(move |s: &mut App, tx: &mut Tx| {
                 if not_editing && pin_drag::dropped(s) && pin_drag::take_press(s, &pin_click.uid()) {
@@ -500,9 +500,9 @@ fn horizontal_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], show_hin
         })
         .size(28.0, 28.0)
         .center()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .focus_inset(p)
-        .fill(if d.active { p.pressed } else if marked { p.hover } else { Color::TRANSPARENT })
+        .fill(if d.active { p.row_active } else if marked { p.hover } else { Color::TRANSPARENT })
         .hover(if d.active || marked { Color::TRANSPARENT } else { p.hover })
         .on_press(move |s: &mut App, tx: &mut Tx| pins::open_pin(s, &pin_click, tx))
         // A middle click unpins it and closes its tab (`onMiddleClick`, opencode#66265).
@@ -580,7 +580,7 @@ fn vertical_group(s: &App, p: &Pal, g: &PinGroup, nav_order: &[&str], ctx: Verti
                 .pr(32.0)
                 .gap(8.0)
                 .center_y()
-                .radius(6.0)
+                .radius(opencode_ui::excode_style::nav_row_radius(6.0))
                 .focus_inset(p)
                 // Commit without `tx.instant()` so the chevron rotates smoothly over 150 ms (`CHEVRON`,
                 // `packages/app/src/shell/titlebar/pinned-area.tsx:376`, `opencode#66265`).
@@ -594,7 +594,7 @@ fn vertical_group(s: &App, p: &Pal, g: &PinGroup, nav_order: &[&str], ctx: Verti
                 // The toggle's fill follows the ROW's hover, the pointer over the row's menu button
                 // too (`pinned-area.tsx:350`: `group-hover/row:bg-v2-overlay-simple-overlay-hover`), and
                 // not the keyboard's focus, which draws the ring alone.
-                .child(el().key("hover").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).radius(6.0).fill(p.hover).group_opacity(0.0, 1.0).a11y_hidden())
+                .child(el().key("hover").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).radius(opencode_ui::excode_style::nav_row_radius(6.0)).fill(p.hover).group_opacity(0.0, 1.0).a11y_hidden())
                 .child(marker)
                 .child(label_el)
                 .child(with_prefixed_key("pin-group-trigger-", &g.id, |k| group_chevron(p, open, k)));
@@ -636,7 +636,7 @@ fn horizontal_group(s: &App, p: &Pal, g: &PinGroup, nav_order: &[&str], show_hin
         .expanded(open)
         .size(28.0, 28.0)
         .center()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .focus_inset(p)
         .hover(if menu_open { Color::TRANSPARENT } else { p.hover })
         // Commit without `tx.instant()` so the chevron rotates smoothly over 150 ms (`CHEVRON`,
@@ -648,14 +648,14 @@ fn horizontal_group(s: &App, p: &Pal, g: &PinGroup, nav_order: &[&str], show_hin
         .on_secondary_press(move |s: &mut App, _: rune::PointerPress, tx: &mut Tx| open_group_menu(s, &ctx_id, ctx_key.clone().into(), rune::Align::Start, tx))
         .child(marker);
     let trigger = if menu_open {
-        trigger.fill(p.pressed)
+        trigger.fill(p.row_active)
     } else {
         trigger.help(g.name.clone())
     };
     // No gap between the group's square and its sessions (`pinned-area.tsx:390`, opencode#66343).
     let mut r = with_prefixed_key("pin-group-h-", &g.id, |k| row().key(k))
         .center_y()
-        .radius(8.0)
+        .radius(opencode_ui::excode_style::control_radius(8.0))
         .box_shadow(Pal::ring_in(outline))
         .child(trigger);
     for ses in pins::visible_in_group(s, g) {

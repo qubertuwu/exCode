@@ -12,6 +12,7 @@ pub mod compact_comment;
 pub mod dialog;
 pub mod drum;
 pub mod excode_style;
+pub mod excode_palette;
 
 mod field_selection;
 pub use field_selection::{SystemAccentGuard, enter_system_accent};

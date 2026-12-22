@@ -43,7 +43,7 @@ pub fn sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f32, win_h: 
 }
 
 pub fn handle(p: &Pal) -> El {
-    el().key("handle").w_full().h(HANDLE_H).min_h(HANDLE_H).center().child(el().size(32.0, 4.0).radius(2.0).fill(p.q.border_strong))
+    el().key("handle").w_full().h(HANDLE_H).min_h(HANDLE_H).center().child(el().size(32.0, 4.0).radius(crate::excode_style::pill_or(2.0)).fill(p.q.border_strong))
 }
 
 /// A hand moving the handle owns the offset until release; the opening/closing transaction
@@ -71,8 +71,8 @@ pub fn draggable_sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f3
         .pl(PAD + left)
         .pr(PAD + right)
         .pb(PAD + bleed_bottom)
-        .corners([16.0, 16.0, 0.0, 0.0])
-        .fill(p.bg_deep)
+        .corners([crate::excode_style::panel_radius(16.0), crate::excode_style::panel_radius(16.0), 0.0, 0.0])
+        .fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer2 } else { p.bg_deep })
         .elevate(p.overlay)
         .no_window_drag()
         .offset(0.0, if leaving { travel } else { drag.unwrap_or(0.0) })

@@ -170,7 +170,7 @@ fn attach_tab_label(
     let wrap = with_stack_key_parts(&["tab-lbl-", strip_key, "-", id], |wrap_key| {
         rune::memo(wrap_key, wrap_ver, || {
             let overlay = if active_pill {
-                Some(p.pressed)
+                Some(p.row_active)
             } else if marked {
                 Some(p.hover)
             } else {
@@ -183,7 +183,8 @@ fn attach_tab_label(
                 .pl(6.0)
                 .pr(4.0)
                 .center_y()
-                .fill(p.bg_deep)
+                .radius(opencode_ui::excode_style::pill_or(6.0))
+                .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
                 .a11y_hidden();
             chip = match overlay {
                 Some(over) => chip.child(
@@ -202,7 +203,7 @@ fn attach_tab_label(
                 text(label)
                     .key("tab-label-text")
                     .font(TAB_LABEL_FONT)
-                    .color(p.faint)
+                    .color(if active_pill { p.text } else { p.faint })
                     .shrink()
                     .min_w(0.0)
                     .truncate()
@@ -220,7 +221,7 @@ fn attach_tab_label(
     // Idle unhovered tabs lay out their title all the way to the pill's right padding; mask the
     // empty 20 pt close-button slot at rest so a long title cannot peek past the server label.
     if !active_pill && !has_status && !touch {
-        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(p.bg_deep).a11y_hidden();
+        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep }).a11y_hidden();
         if marked {
             tail = tail.child(
                 el().key("ground")

@@ -169,7 +169,7 @@ pub(crate) fn toggle_button(s: &App, p: &Pal, open: bool, handoff: bool) -> El {
         .help(t!("command.sidebar.toggle"))
         .help_keys(crate::keymap::Bind::Sidebar.keycaps())
         .size(28.0, 28.0)
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .focus_inset(p)
         .center()
         .hover(p.hover)

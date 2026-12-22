@@ -33,7 +33,7 @@ pub(super) fn column(s: &App, p: &Pal, selected: Option<&model::Project>, wide: 
     // folder-add button (disabled while it's down).
     let mut header = row().key("home-projects-header").w_full().h(28.0).pl(6.0).pr(12.0).center_y().child(text(t!("home.projects")).font(HOME_MED).color(p.muted)).child(spacer());
     if s.kernel.slots.get(&crate::projects::HOME_STATE).servers.len() <= 1 {
-        let add = el().key("home-add-project").role("button").label_static(t!("home.project.add")).help(t!("home.project.add")).size(28.0, 28.0).radius(6.0).focus_inset(p).center();
+        let add = el().key("home-add-project").role("button").label_static(t!("home.project.add")).help(t!("home.project.add")).size(28.0, 28.0).radius(opencode_ui::excode_style::control_radius(6.0)).focus_inset(p).center();
         let add = if failed { add.opacity(0.5).disabled(true).hit().cursor(rune::Cursor::NotAllowed) } else { add.hover(p.hover).press(p.pressed).on_press(|s: &mut App, tx: &mut Tx| add_project(s, tx)) };
         header = header.child(add.child(icon(&ic::FOLDER_ADD_LEFT, 16.0).color(p.icon_muted)));
     }
@@ -109,7 +109,7 @@ fn nav_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str) -> El {
         .px(6.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
         .focus_inset(p)
         .hover_group()
         .hover(p.layer1)
@@ -206,7 +206,7 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
                 .px(6.0)
                 .gap(8.0)
                 .center_y()
-                .radius(6.0)
+                .radius(opencode_ui::excode_style::nav_row_radius(6.0))
                 .focus_inset(p)
                 .hover_group()
                 .child(crate::icons::badge(s, p, Some(proj), &proj.name))
@@ -226,7 +226,7 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
                 .w(width)
                 .h(28.0)
                 .center_y()
-                .radius(6.0)
+                .radius(opencode_ui::excode_style::nav_row_radius(6.0))
                 .hover_group()
                 .hover(surface)
                 .on_secondary_press(move |s: &mut App, _: rune::PointerPress, tx: &mut Tx| open_menu(s, &ctx_server, &ctx_id, &ctx_dir, tx))
@@ -249,7 +249,7 @@ pub(crate) fn icon_button(p: &Pal, key: &str, label: &str, glyph: &'static Icon,
         .label(label)
         .expanded(expanded)
         .size(20.0, 20.0)
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::control_radius(4.0))
         .center()
         .child(icon(glyph, 16.0).color(if expanded { p.icon } else { p.icon_muted }));
     if expanded { b.fill(p.pressed) } else { b.hover(p.hover).press(p.pressed) }
@@ -389,7 +389,7 @@ pub(super) fn dropdown_trigger(s: &App, p: &Pal, selected: Option<&model::Projec
         .px(6.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .focus_inset(p)
         .fill(if open { p.layer1 } else { p.bg_base })
         .hover(p.layer1)
@@ -434,7 +434,7 @@ pub(super) fn scope_trigger(s: &App, p: &Pal, selected: Option<&model::Project>)
         .pr(6.0)
         .gap(6.0)
         .center_y()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::control_radius(4.0))
         .preserve_focus_on_press(true)
         .focus_inset(p)
         .fill(if open { p.pressed } else { rune::Color::TRANSPARENT })
@@ -498,8 +498,8 @@ pub(crate) fn home_projects_popover(s: &App, p: &Pal) -> Option<[El; 2]> {
         .anchored("home-projects-trigger", Side::Bottom, if scope { Align::End } else { Align::Start }, if scope { 8.0 } else { 6.0 })
         .w(width)
         .padding(6.0)
-        .radius(10.0)
-        .fill(p.bg_base)
+        .radius(opencode_ui::excode_style::panel_radius(10.0))
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { p.bg_base })
         .elevate(p.floating)
         .transition(rune::Transition::none())
         .motion(Spring::NONE)

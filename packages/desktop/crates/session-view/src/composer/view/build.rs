@@ -238,6 +238,7 @@ pub(super) fn composer_build_inner(
             has_face: face.is_some(),
             face_bare: s.composer_face_bare(),
             border_underlay: s.composer_border_underlay(),
+            focused: s.composer_edit().focused,
             flight: flight.as_deref(),
             held,
         },

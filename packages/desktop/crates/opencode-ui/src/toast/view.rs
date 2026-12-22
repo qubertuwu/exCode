@@ -370,7 +370,7 @@ fn close_button_face(p: &Pal) -> El {
         .label_static(opencode_i18n::t!("ui.common.dismiss"))
         .help(opencode_i18n::t!("ui.common.dismiss"))
         .size(20.0, 20.0)
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .center()
         .hover(p.hover)
         .press(p.pressed)
@@ -591,16 +591,28 @@ fn card<S: ToastHost>(s: &S, p: &Pal, entry: &Entry<S::CustomAction>, content_sh
 fn frame_base(p: &Pal, title: &str, body: El, progress: Option<f32>) -> El {
     // A group named by its title: what it says reaches a reader once, through the announcement
     // `show` makes, not as a live region that also reads its buttons as part of the message.
-    col()
+    let fill = if crate::excode_style::is_liquid_glass() {
+        p.frost
+    } else if crate::excode_style::is_material_you() {
+        p.layer2
+    } else {
+        p.layer1
+    };
+    let card = col()
         .role("group")
         .label(title.to_owned())
-        .radius(8.0)
-        .fill(p.layer1)
+        .radius(crate::excode_style::panel_radius(8.0))
+        .fill(fill)
         .elevate(p.floating)
         .transition(Transition::none())
         .motion(Spring::NONE)
         .child(body)
-        .children(progress.map(|fraction| progress_bar(p, title, fraction)))
+        .children(progress.map(|fraction| progress_bar(p, title, fraction)));
+    if crate::excode_style::is_liquid_glass() {
+        card.border(1.0, p.border)
+    } else {
+        card
+    }
 }
 
 /// The card's surface around `body`; each layout sets its own padding.
@@ -639,7 +651,7 @@ fn progress_bar(p: &Pal, title: &str, fraction: f32) -> El {
     el().key("toast-progress-clip")
         .role("none")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-        .clip_rounded(8.0)
+        .clip_rounded(crate::excode_style::panel_radius(8.0))
         .child(track)
 }
 
@@ -651,7 +663,7 @@ fn toast_button_face(p: &Pal, key: String, label: String, secondary: bool) -> El
         .label(label.clone())
         .h(24.0)
         .px(9.0)
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .center();
     let styled = if secondary {
         base

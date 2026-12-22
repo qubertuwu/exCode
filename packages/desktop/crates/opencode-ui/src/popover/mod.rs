@@ -180,19 +180,31 @@ fn surface_inner<S: 'static>(p: &Pal, look: Look, key: String, label: String) ->
 }
 
 fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
-    col()
+    let fill = if crate::excode_style::is_liquid_glass() {
+        p.frost
+    } else if crate::excode_style::is_material_you() {
+        p.layer3
+    } else {
+        p.layer1
+    };
+    let surface = col()
         .key(key)
         .role("menu")
         .label(label)
-        .radius(look.radius())
-        .fill(p.layer1)
+        .radius(crate::excode_style::panel_radius(look.radius()))
+        .fill(fill)
         .elevate(p.floating)
         .clip_soft(0.0)
         .transition(Transition::none())
         // Its height and rows follow a filter in the keystroke, and what it holds comes and goes
         // with it, in commits that play its entrance or exit.
         .motion(rune::Spring::NONE)
-        .instant_changes()
+        .instant_changes();
+    if crate::excode_style::is_liquid_glass() {
+        surface.border(1.0, p.border)
+    } else {
+        surface
+    }
 }
 
 /// Puts `surface` on `side` of the element keyed `anchor`, `gap` away. It flips when it doesn't
@@ -278,7 +290,7 @@ pub fn search_row(p: &Pal, key: &str, field: El, trailing: Vec<El>) -> El {
 /// `icon.tsx:59`): a muted 16 pt icon on the hover and pressed overlays, its name in a tooltip.
 pub fn search_button<S: 'static>(p: &Pal, key: &str, glyph: &'static rune::Icon, label: &str, press: impl Fn(&mut S, &mut Tx) + 'static) -> El {
     row().key(key.to_owned()).role("button").label(label.to_owned()).help(label.to_owned())
-        .size(24.0, 24.0).center().radius(6.0).hover(p.hover).press(p.pressed)
+        .size(24.0, 24.0).center().radius(crate::excode_style::control_radius(6.0)).hover(p.hover).press(p.pressed)
         .on_press(press)
         .child(icon(glyph, SLOT).color(p.icon_muted))
 }
@@ -290,7 +302,7 @@ pub fn divider(p: &Pal, key: &str) -> El {
 
 /// A small label after a row's name (Desktop's `Badge`: "Free", "Latest").
 pub fn badge(p: &Pal, label: &str) -> El {
-    with_prefixed_key("badge-", label, |k| row().key(k)).h(16.0).px(4.0).center().radius(2.0).fill(p.layer2).border(0.5, p.border)
+    with_prefixed_key("badge-", label, |k| row().key(k)).h(16.0).px(4.0).center().radius(crate::excode_style::control_radius(2.0)).fill(p.layer2).border(0.5, p.border)
         .child(text(label.to_owned()).font(BADGE).color(p.muted))
 }
 
@@ -411,7 +423,7 @@ fn begin_option_row(p: &Pal, look: Look, o: &mut Opt) -> El {
         .pr(look.pad_r)
         .gap(look.gap)
         .center_y()
-        .radius(look.row_radius)
+        .radius(crate::excode_style::row_radius(look.row_radius))
         .fill(lit(p, o.active && !o.slides && !o.disabled))
 }
 
@@ -638,7 +650,7 @@ fn composer_popup_row_shell(
         .key(r.key.into_owned()).role("option").label(r.label.into_owned()).focus_selected(is_active).preserve_focus_on_press(true)
         // Rows reorder as search results arrive; they land in place rather than sliding.
         .instant_changes()
-        .w_full().h(row_h).px(8.0).gap(8.0).center_y().radius(LIST.row_radius).fill(fill).clip_soft(0.0)
+        .w_full().h(row_h).px(8.0).gap(8.0).center_y().radius(crate::excode_style::row_radius(LIST.row_radius)).fill(fill).clip_soft(0.0)
         .child(words).children(trail)
 }
 
@@ -747,7 +759,7 @@ fn composer_popup_inner(
     };
     let frame = match style {
         ComposerPopupStyle::ListSurface => surface_shell(p, LIST, spec.key.to_owned(), spec.label.to_owned()),
-        ComposerPopupStyle::ComposerRaised => col().elevate(p.raised).key(spec.key).radius(10.0).fill(crate::style::composer_fill(p)),
+        ComposerPopupStyle::ComposerRaised => col().elevate(p.raised).key(spec.key).radius(crate::excode_style::panel_radius(10.0)).fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer2 } else { crate::style::composer_fill(p) }),
     };
     frame
         .role("listbox").label(spec.label).above("composer", 8.0).w(spec.width).clip_soft(0.0).transition(Transition::none())

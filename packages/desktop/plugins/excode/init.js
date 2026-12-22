@@ -1,13 +1,22 @@
-// eXCode (`plugins/excode`) — Phase 2: hub panel, settings page, sidebar
-// entry, composer mascot and model slider. Personalization changes are kept
-// in the global `state` store, which also drives the Rust appearance hook.
+// eXCode (`plugins/excode`) v0.3.0 — Claude Studio hub, Liquid Glass / M3 skins,
+// ASCII ripple backdrop, Clawd mascot, context bar, telemetry, home overview card
+// and the star reasoning-depth popover.
 "use strict";
 const plugin = require("@opencode/plugin");
 const themes = require("./themes.js");
+const m3 = require("./m3.js");
 const panel = require("./panel.js");
 const mascot = require("./mascot.js");
 const slider = require("./slider.js");
-const VERSION = "0.2.0";
+const homeCard = require("./home_card.js");
+const contextBar = require("./context_bar.js");
+const messageFooter = require("./message_footer.js");
+const telemetry = require("./telemetry.js");
+const common = require("./common.js");
+const shadersSrc = require("./shaders_src.js");
+
+const VERSION = "0.3.0";
+const TABS = ["chat", "tools", "settings"];
 const DEFAULT_STATE = {
     enabled: true,
     version: VERSION,
@@ -19,17 +28,28 @@ const DEFAULT_STATE = {
     m3Seed: "#6750A4",
     customColors: { accent: "#4d6bfe", bg: "#13161d", text: "#f4f9ff", border: "#2c3038", mode: "dark" },
     mascotEnabled: true,
+    rippleEnabled: true,
+    asciiBackground: true,
+    homeCardEnabled: true,
+    contextBarEnabled: true,
+    telemetryEnabled: true,
     heatmapEnabled: true,
     heatmapInSidebar: true,
     sliderEnabled: true,
     modelVariant: "default",
-    activeTab: "personalization",
+    activeTab: "settings",
     heatmapDays: {},
     stages: { themes: true, skins: true, mascot: true, gateway: false, autoprompts: false, hub: false },
 };
-const TABS = ["autorotation", "autoprompts", "personalization", "hub"];
+
 function isHex(value) {
     return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+function normalizeTab(raw) {
+    if (raw === "chat" || raw === "tools" || raw === "settings") return raw;
+    if (raw === "personalization") return "settings";
+    if (raw === "autorotation" || raw === "autoprompts" || raw === "hub") return "tools";
+    return "settings";
 }
 function normalize(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
@@ -53,11 +73,16 @@ function normalize(raw) {
             mode: custom.mode === "light" ? "light" : "dark",
         },
         mascotEnabled: src.mascotEnabled !== false,
+        rippleEnabled: src.rippleEnabled !== false,
+        asciiBackground: src.asciiBackground !== false,
+        homeCardEnabled: src.homeCardEnabled !== false,
+        contextBarEnabled: src.contextBarEnabled !== false,
+        telemetryEnabled: src.telemetryEnabled !== false,
         heatmapEnabled: src.heatmapEnabled !== false,
         heatmapInSidebar: src.heatmapInSidebar !== false,
         sliderEnabled: src.sliderEnabled !== false,
         modelVariant: typeof src.modelVariant === "string" && src.modelVariant ? src.modelVariant : "default",
-        activeTab: TABS.indexOf(src.activeTab) >= 0 ? src.activeTab : "personalization",
+        activeTab: normalizeTab(src.activeTab),
         heatmapDays: src.heatmapDays && typeof src.heatmapDays === "object" && !Array.isArray(src.heatmapDays) ? src.heatmapDays : {},
         stages: {
             themes: stages.themes !== false,
@@ -69,33 +94,35 @@ function normalize(raw) {
         },
     };
 }
+function hexRgb(hex) {
+    const m = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(String(hex || ""));
+    if (!m) return [0, 0, 0];
+    return [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255];
+}
+function m3Primary(seed, dark) {
+    try {
+        const spec = m3.buildM3ThemeSpec("excode-material-you", "M3", seed);
+        const variant = spec && (dark ? spec.dark : spec.light);
+        const primary = variant && variant.seeds && variant.seeds.primary;
+        if (isHex(primary)) return primary;
+        const ov = variant && variant.overrides;
+        if (ov && isHex(ov["v2-text-text-accent"])) return ov["v2-text-text-accent"];
+    } catch (_e) { /* ignore */ }
+    return dark ? "#d0bcff" : "#6750a4";
+}
+
 module.exports = plugin.defineWindow((ctx) => {
-    function svc(name) {
-        try { return ctx.GetService(name); } catch (_e) { return null; }
-    }
-    function isRu() {
-        const I18n = svc("I18n");
-        if (!I18n || typeof I18n.Locale !== "function") return true;
-        try {
-            const loc = I18n.Locale();
-            const id = String((loc && (loc.id || loc.locale || loc.code)) || "").toLowerCase();
-            return id.indexOf("ru") === 0;
-        } catch (_e) { return true; }
-    }
-    function copy(key, ru, en) {
-        const I18n = svc("I18n");
-        if (I18n && typeof I18n.Has === "function" && typeof I18n.T === "function") {
-            try {
-                if (I18n.Has(key)) { const value = I18n.T(key); if (typeof value === "string" && value) return value; }
-            } catch (_e) { /* fall through */ }
-        }
-        return isRu() ? ru : en;
-    }
+    function svc(name) { return common.service(ctx, name); }
+    function isRu() { return common.isRu(ctx); }
+    function copy(key, ru, en) { return common.t(ctx, key, ru, en); }
     const Store = svc("Store");
     const Layout = svc("Layout");
     const state = Store.Value("state", DEFAULT_STATE);
     const redraw = ctx && typeof ctx.CreateSignal === "function" ? ctx.CreateSignal() : null;
     let revision = 0;
+    let disposed = false;
+    let timer = null;
+
     function touch() {
         revision += 1;
         if (redraw && typeof redraw.Fire === "function") {
@@ -116,18 +143,123 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         themeContribs = themes.registerAllThemes(ctx, snapshot) || [];
     }
+
+    // ---- Window shaders (ASCII ripple backdrop + cosmic slider) ----
+    const Shaders = svc("Shaders");
+    const startMs = Date.now();
+    function elapsedSec() {
+        const System = svc("System");
+        if (System && typeof System.Now === "function") {
+            try { return Math.max(0, (Number(System.Now()) - startMs) / 1000); } catch (_e) { /* ignore */ }
+        }
+        return Math.max(0, (Date.now() - startMs) / 1000);
+    }
+    function currentDark() {
+        const Theme = svc("Theme");
+        if (Theme && typeof Theme.IsDark === "function") {
+            try { return Boolean(Theme.IsDark()); } catch (_e) { /* ignore */ }
+        }
+        return true;
+    }
+    const rippleState = { x: 0.52, y: 0.58, time: 0 };
+    let rippleShaderId = null;
+    let rippleUniformId = null;
+    let rippleContrib = null;
+    let sliderShaderId = null;
+    function rippleUniforms(snapshot, dark) {
+        const mode = common.skinMode(snapshot, ctx);
+        const enabled = snapshot.rippleEnabled !== false && snapshot.asciiBackground !== false;
+        const bgHex = mode === 1
+            ? (dark ? "#141218" : "#fef7ff")
+            : (mode === 2 ? (dark ? "#081224" : "#f8fbff") : (dark ? "#13161d" : "#fbfcff"));
+        const bg = hexRgb(bgHex);
+        const ink = dark ? [0.533, 0.573, 0.624] : [0.518, 0.533, 0.573];
+        let waveHex = "#7fa6ff";
+        const activeTheme = String(snapshot.activeTheme || "").toLowerCase();
+        if (mode === 1) waveHex = m3Primary(snapshot.m3Seed, dark);
+        else if (mode === 2) waveHex = "#38bdf8";
+        else if (activeTheme.indexOf("claude") >= 0) waveHex = "#d97757";
+        const wave = hexRgb(waveHex);
+        const idle = enabled ? (dark ? 0.24 : 0.22) : 0.0;
+        return [
+            rippleState.x, rippleState.y, rippleState.time,
+            bg[0], bg[1], bg[2],
+            ink[0], ink[1], ink[2],
+            wave[0], wave[1], wave[2],
+            mode, idle, dark ? 1 : 0, enabled ? 1 : 0,
+        ];
+    }
+    function pushRipple(snapshot, dark) {
+        if (!Shaders || !rippleUniformId) return;
+        try { Shaders.SetUniforms(rippleUniformId, rippleUniforms(snapshot, dark)); } catch (_e) { /* ignore */ }
+    }
+    function syncRipple(dark) {
+        const snapshot = normalize(state.Get());
+        pushRipple(snapshot, typeof dark === "boolean" ? dark : currentDark());
+    }
+    function triggerRipple(x, y) {
+        rippleState.x = typeof x === "number" ? x : 0.52;
+        rippleState.y = typeof y === "number" ? y : 0.58;
+        rippleState.time = elapsedSec();
+        syncRipple();
+    }
+    const IMPULSE_POINTS = [[0.52, 0.58], [0.34, 0.62], [0.66, 0.5], [0.46, 0.4], [0.6, 0.68]];
+    let impulseIndex = 0;
+    function scheduleImpulse() {
+        if (disposed || typeof setTimeout !== "function") return;
+        timer = setTimeout(function () {
+            if (disposed) return;
+            const pt = IMPULSE_POINTS[impulseIndex % IMPULSE_POINTS.length];
+            impulseIndex += 1;
+            if (normalize(state.Get()).rippleEnabled !== false) triggerRipple(pt[0], pt[1]);
+            scheduleImpulse();
+        }, 9000);
+    }
+    if (Shaders) {
+        try { rippleShaderId = Shaders.Create(shadersSrc.ASCII_RIPPLE_WGSL); } catch (_e) { /* ignore */ }
+        try { sliderShaderId = Shaders.Create(shadersSrc.COSMIC_SLIDER_WGSL); } catch (_e) { /* ignore */ }
+    }
+
     const initialRaw = state.Get();
     const initial = normalize(initialRaw);
     syncThemes(initial);
-    // Always write the normalized state after registering themes so the Rust
-    // appearance hook finds `excode:<activeTheme>` and activates it at start.
     try { state.Set(initial); } catch (_e) { /* ignore */ }
+    if (Shaders && rippleShaderId) {
+        try {
+            const values = rippleUniforms(initial, currentDark());
+            rippleUniformId = Shaders.Uniforms(values);
+            if (rippleUniformId) {
+                rippleContrib = Shaders.SetWindowShader("content", {
+                    shader: rippleShaderId,
+                    uniformId: rippleUniformId,
+                    clock: true,
+                    order: 10,
+                    pending: "unshaded",
+                });
+            } else {
+                rippleContrib = Shaders.SetWindowShader("content", {
+                    shader: rippleShaderId,
+                    uniforms: values,
+                    clock: true,
+                    order: 10,
+                    pending: "unshaded",
+                });
+            }
+        } catch (_e) { /* ignore */ }
+    }
+    scheduleImpulse();
+
     if (state.Changed && typeof state.Changed.Connect === "function") {
         state.Changed.Connect((value) => {
             const next = normalize(value);
             syncThemes(next);
+            pushRipple(next, currentDark());
             touch();
         });
+    }
+    const ThemeSvc = svc("Theme");
+    if (ThemeSvc && ThemeSvc.Changed && typeof ThemeSvc.Changed.Connect === "function") {
+        try { ThemeSvc.Changed.Connect(() => { syncRipple(); touch(); }); } catch (_e) { /* ignore */ }
     }
     function update(patch) {
         const before = normalize(state.Get());
@@ -137,6 +269,7 @@ module.exports = plugin.defineWindow((ctx) => {
         if (delta.stages) next.stages = Object.assign({}, before.stages, delta.stages);
         try { state.Set(next); } catch (_e) { /* ignore */ }
         syncThemes(next);
+        pushRipple(next, currentDark());
         touch();
         return next;
     }
@@ -159,43 +292,118 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         return [VERSION, revision, storeVersion, signalVersion, locale, view && view.dark === false ? "light" : "dark"].join("|");
     }
+    function memo(view, key, extra, build) {
+        if (view && typeof view.Memo === "function") {
+            return view.Memo(key, versionKey(view) + "|" + String(extra || ""), build);
+        }
+        return build();
+    }
     function renderShared(view, key) {
         const ui = require("@opencode/ui");
         const snapshot = normalize(state.Get());
         return view.Memo(key, versionKey(view), () => panel.renderPanel(ui, ctx, view, snapshot, { update: update, redraw: touch }));
     }
-    // Clawd and the status pill perched above the composer.
+
+    // Clawd mascot perched right-aligned above the context bar / composer.
     ctx.AddSlot({
         id: "composer-mascot",
         at: "composer.before",
         order: 10,
-        render: (view) => {
+        render: (view, props) => {
             const ui = require("@opencode/ui");
             const snapshot = normalize(state.Get());
-            return mascot.renderMascot(ui, ctx, snapshot, {
+            return memo(view, "excode-mascot-slot", (props && props.sessionId) || "", () => mascot.renderMascot(ui, ctx, snapshot, {
                 placement: "composer",
                 view: view,
                 reducedMotion: Boolean(view && view.reducedMotion),
                 dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
-                onPoke: touch,
+                onPoke: (info) => {
+                    const pts = IMPULSE_POINTS;
+                    const idx = info && info.tickle ? 2 : ((info && info.count) || 0) % pts.length;
+                    const pt = pts[idx % pts.length];
+                    triggerRipple(pt[0], pt[1]);
+                    touch();
+                },
                 onRedraw: touch,
-            });
+            }));
         },
     });
-    // Model effort slider in the composer toolbar.
+    // Context bar + quota pill + /compact directly above the composer frame.
+    ctx.AddSlot({
+        id: "context-bar",
+        at: "composer.before",
+        order: 20,
+        render: (view, props) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-context-bar-slot", JSON.stringify(props || {}), () => contextBar.renderContextBar(ui, ctx, snapshot, Object.assign({}, props || {}, {
+                view: view,
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+            })));
+        },
+    });
+    // Telemetry strip under the composer on the start screen.
+    ctx.AddSlot({
+        id: "composer-telemetry",
+        at: "new-session.composer.after",
+        order: 10,
+        render: (view, props) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-telemetry-slot", JSON.stringify(props || {}), () => telemetry.renderTelemetry(ui, ctx, snapshot, Object.assign({}, props || {}, {
+                view: view,
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+            })));
+        },
+    });
+    // Compact telemetry pill + star reasoning-depth slider in the composer toolbar.
+    ctx.AddSlot({
+        id: "composer-telemetry-toolbar",
+        at: "composer.toolbar",
+        order: 55,
+        render: (view, props) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-telemetry-toolbar-slot", JSON.stringify(props || {}), () => telemetry.renderTelemetryToolbar(ui, ctx, snapshot, Object.assign({}, props || {}, { view: view })));
+        },
+    });
     ctx.AddSlot({
         id: "model-slider",
         at: "composer.toolbar",
         order: 60,
-        render: (view) => {
+        render: (view, props) => {
             const ui = require("@opencode/ui");
             const snapshot = normalize(state.Get());
-            return slider.renderModelSlider(ui, ctx, snapshot, {
+            return memo(view, "excode-slider-slot", (props && props.sessionId) || "", () => slider.renderModelSlider(ui, ctx, snapshot, {
                 view: view,
                 stateRef: state,
                 dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
                 onRedraw: touch,
-            });
+                update: update,
+            }));
+        },
+    });
+    // Per-message telemetry capsule.
+    ctx.AddSlot({
+        id: "message-footer",
+        at: "session.message.footer",
+        order: 10,
+        render: (view, props) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            const extra = [props && props.messageId, props && props.model, props && props.inputTokens, props && props.outputTokens, props && props.steps].join(":");
+            return memo(view, "excode-message-footer-slot", extra, () => messageFooter.renderMessageFooter(ui, ctx, snapshot, Object.assign({}, props || {}, { view: view })));
+        },
+    });
+    // Overview / Models card on the home screen.
+    ctx.AddSlot({
+        id: "home-card",
+        at: "home.main",
+        order: 10,
+        render: (view, props) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-home-card-slot", ((props && props.directory) || "") + ":" + homeCard.homeCardVersion(ctx), () => homeCard.renderHomeCard(ui, ctx, snapshot, Object.assign({}, props || {}, { view: view })));
         },
     });
     // Compact sidebar card: entry row, skin pills and optional heatmap.
@@ -209,9 +417,27 @@ module.exports = plugin.defineWindow((ctx) => {
             return panel.renderSidebar(ui, ctx, view, snapshot, { update: update, redraw: touch });
         },
     });
+    // Star reasoning-depth popover.
+    ctx.AddPopover({
+        id: "effort",
+        title: copy("excode.effort.title", "Глубина рассуждений", "Reasoning depth"),
+        width: 280,
+        render: (view, popProps) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return memo(view, "excode-effort-popover", "", () => slider.renderEffortPopover(ui, ctx, snapshot, Object.assign({}, popProps || {}, {
+                view: view,
+                dark: view && typeof view.dark === "boolean" ? view.dark : undefined,
+                shaderId: sliderShaderId,
+                update: update,
+                onRedraw: touch,
+                stateRef: state,
+            })));
+        },
+    });
     ctx.AddPanel({
         id: "excode-hub",
-        title: copy("title", "eXCode", "eXCode"),
+        title: "Claude Studio",
         description: copy("description", "Изолированный модуль eXCode", "The isolated eXCode module"),
         icon: "appearance",
         order: 45,
@@ -225,10 +451,9 @@ module.exports = plugin.defineWindow((ctx) => {
         description: copy("description", "Изолированный модуль eXCode", "The isolated eXCode module"),
         icon: "appearance",
         entries: [
-            { id: "excode-autorotation", title: copy("panel.tab.autorotation", "Авторотация", "Autorotation"), description: copy("autorotation.phase", "Архитектурный слот Фазы 3", "Phase 3 architectural slot") },
-            { id: "excode-autoprompts", title: copy("panel.tab.autoprompts", "Автопромпты", "Autoprompts"), description: copy("autoprompts.notice", "Архитектурный слот Фаз 3–4", "Architectural slot for Phases 3–4") },
-            { id: "excode-personalization", title: copy("panel.tab.personalization", "Персонализация", "Personalization"), description: copy("panel.subtitle", "Темы, скины и визуал", "Themes, skins and visuals") },
-            { id: "excode-hub-entry", title: copy("panel.tab.hub", "Хаб магазинов", "Store hub"), description: copy("hub.phase", "Архитектурный слот Фазы 4", "Phase 4 architectural slot") },
+            { id: "excode-chat", title: copy("panel.tab.chat", "Чат", "Chat"), description: copy("panel.chatDesc", "Среда, контекст и состояние", "Environment, context and state") },
+            { id: "excode-tools", title: copy("panel.tab.tools", "Инструменты", "Tools"), description: copy("panel.toolsDesc", "Авторотация, автопромпты и хаб", "Autorotation, autoprompts and hub") },
+            { id: "excode-settings", title: copy("panel.tab.settings", "Настройки", "Settings"), description: copy("panel.subtitle", "Темы, скины и визуал", "Themes, skins and visuals") },
         ],
         render: (view) => renderShared(view, "excode-settings-panel"),
     });
@@ -264,10 +489,22 @@ module.exports = plugin.defineWindow((ctx) => {
         title: copy("command.toggleMascot", "Переключить маскота eXCode", "Toggle eXCode mascot"),
         description: copy("command.toggleMascotDesc", "Показать или скрыть пиксельного маскота", "Show or hide the pixel mascot"),
         group: copy("category.view", "Просмотр", "View"),
-        keywords: "excode mascot clawd crab pixel",
+        keywords: "excode mascot clawd pixel",
         run: () => {
             const current = normalize(state.Get());
             update({ mascotEnabled: !current.mascotEnabled });
+            return null;
+        },
+    });
+    ctx.AddCommand({
+        id: "toggle-ripple",
+        title: copy("command.toggleRipple", "Переключить ASCII-фон", "Toggle ASCII backdrop"),
+        description: copy("command.toggleRippleDesc", "Показать или скрыть интерактивный ASCII-фон с волнами", "Show or hide the interactive ASCII ripple backdrop"),
+        group: copy("category.view", "Просмотр", "View"),
+        keywords: "excode ripple ascii background shader matrix",
+        run: () => {
+            const current = normalize(state.Get());
+            update({ rippleEnabled: !current.rippleEnabled });
             return null;
         },
     });
@@ -283,8 +520,31 @@ module.exports = plugin.defineWindow((ctx) => {
             return null;
         },
     });
+    ctx.AddCommand({
+        id: "compact-context",
+        title: copy("command.compact", "Сжать контекст", "Compact context"),
+        description: copy("command.compactDesc", "Вставить команду /compact в композер", "Insert the /compact command into the composer"),
+        group: copy("category.session", "Сеанс", "Session"),
+        keywords: "excode compact context compress",
+        run: () => { common.compactComposer(ctx); return null; },
+    });
     ctx.Disposing.Connect(() => {
+        disposed = true;
+        if (timer !== null && typeof clearTimeout === "function") {
+            try { clearTimeout(timer); } catch (_e) { /* ignore */ }
+        }
+        timer = null;
         for (const c of themeContribs) if (c && typeof c.Withdraw === "function") { try { c.Withdraw(); } catch (_e) { /* ignore */ } }
         themeContribs = [];
+        if (rippleContrib && typeof rippleContrib.Withdraw === "function") { try { rippleContrib.Withdraw(); } catch (_e) { /* ignore */ } }
+        rippleContrib = null;
+        if (Shaders) {
+            if (rippleUniformId && typeof Shaders.ReleaseUniforms === "function") { try { Shaders.ReleaseUniforms(rippleUniformId); } catch (_e) { /* ignore */ } }
+            rippleUniformId = null;
+            if (rippleShaderId && typeof Shaders.Release === "function") { try { Shaders.Release(rippleShaderId); } catch (_e) { /* ignore */ } }
+            if (sliderShaderId && typeof Shaders.Release === "function") { try { Shaders.Release(sliderShaderId); } catch (_e) { /* ignore */ } }
+            rippleShaderId = null;
+            sliderShaderId = null;
+        }
     });
 });

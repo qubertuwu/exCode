@@ -515,7 +515,7 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
         operator: c(k!("syntax-operator")),
         regexp: t.try_color(k!("syntax-regexp")).unwrap_or(code_text_base),
     };
-    Pal {
+    let mut pal = Pal {
         dark, theme, readable, generation, on_fill: Color::WHITE,
         // The contrast theme's highlights, also over any theme when the system asks for more contrast.
         forced: raised || is_contrast(theme),
@@ -576,7 +576,9 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
             submit_ring: pick(k!("alpha-light-40"), k!("grey-800")), submit_text: pick(k!("text-text-inverse"), k!("text-text-contrast")),
             contrast_text: c(k!("text-text-contrast")), focus: c(k!("border-border-focus")), dot: c(k!("grey-300")),
         },
-    }
+    };
+    crate::excode_palette::apply(&mut pal);
+    pal
 }
 
 pub trait Elevate {

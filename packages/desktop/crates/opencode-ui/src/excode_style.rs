@@ -35,7 +35,7 @@ impl ExcodeSkin {
     fn preset_composer(self) -> f32 {
         match self {
             Self::Original => 21.0,
-            Self::MaterialYou => 24.0,
+            Self::MaterialYou => 26.0,
             Self::LiquidGlass => 22.0,
         }
     }
@@ -49,11 +49,12 @@ impl ExcodeSkin {
     }
 
     fn parse(raw: &str) -> Option<Self> {
-        let key = raw.trim().to_ascii_lowercase().replace('_', "-");
-        let key = key.strip_prefix("excode-").unwrap_or(&key);
+        let lowered = raw.trim().to_ascii_lowercase().replace('_', "-");
+        let key = lowered.rsplit(':').next().unwrap_or(&lowered);
+        let key = key.strip_prefix("excode-").unwrap_or(key);
         match key {
             "original" | "antigravity" => Some(Self::Original),
-            "material-you" | "materialyou" | "m3" => Some(Self::MaterialYou),
+            "material-you" | "materialyou" | "m3" | "material" => Some(Self::MaterialYou),
             "liquid-glass" | "liquidglass" | "glass" => Some(Self::LiquidGlass),
             _ => None,
         }
@@ -181,9 +182,35 @@ pub fn apply_from_json(value: &Value) -> bool {
     true
 }
 
-/// The active skin preset.
+fn env_skin() -> Option<ExcodeSkin> {
+    std::env::var("EXCODE_SKIN").ok().and_then(|raw| ExcodeSkin::parse(&raw))
+}
+
+fn skin_from_theme(theme_id: &str) -> Option<ExcodeSkin> {
+    match ExcodeSkin::parse(theme_id) {
+        Some(ExcodeSkin::MaterialYou) => Some(ExcodeSkin::MaterialYou),
+        Some(ExcodeSkin::LiquidGlass) => Some(ExcodeSkin::LiquidGlass),
+        _ => None,
+    }
+}
+
+/// The active skin preset: explicit `EXCODE_SKIN` override, then the active eXCode theme,
+/// then the plugin's stored skin.
 pub fn skin() -> ExcodeSkin {
-    read().skin
+    if let Some(skin) = env_skin() {
+        return skin;
+    }
+    let stored = read();
+    if let Some(skin) = stored.active_theme.as_deref().and_then(skin_from_theme) {
+        return skin;
+    }
+    let active = crate::themes::active();
+    if let Some(info) = crate::themes::all().get(active)
+        && let Some(skin) = skin_from_theme(&info.id)
+    {
+        return skin;
+    }
+    stored.skin
 }
 
 /// The registered theme id the eXCode plugin wants painted, if any.
@@ -192,33 +219,112 @@ pub fn active_theme() -> Option<String> {
 }
 
 /// Resolves the theme to paint: the eXCode theme when it is registered, else the host setting.
+/// A host skin theme (Material You / Liquid Glass) wins over the default Original plugin theme,
+/// so `--color-theme excode:excode-material-you` switches the entire app.
 pub fn resolved_theme(host_theme: &str) -> String {
-    active_theme()
+    let stored = active_theme();
+    let stored_is_original = stored.as_deref().is_none_or(|id| {
+        id == "oc-2" || id.ends_with(":oc-2") || id.ends_with("original") || id.ends_with("excode-antigravity")
+    });
+    if stored_is_original && skin_from_theme(host_theme).is_some() {
+        return host_theme.to_owned();
+    }
+    stored
         .filter(|id| crate::themes::index(id) != 0)
         .unwrap_or_else(|| host_theme.to_owned())
 }
 
 /// Corner radius for the composer box (`base` is the built-in 10 pt radius).
 pub fn composer_radius(base: f32) -> f32 {
+    let effective = skin();
     let current = read();
+    if effective != current.skin {
+        return effective.preset_composer();
+    }
     current
         .radius_composer
         .unwrap_or(base * current.radius_scale)
 }
 
-/// Scaled radius for popup/panel surfaces.
-pub fn panel_radius(base: f32) -> f32 {
-    base * read().radius_scale
+/// Whether the Liquid Glass skin is active.
+pub fn is_liquid_glass() -> bool {
+    skin() == ExcodeSkin::LiquidGlass
 }
 
-/// Scaled radius for list/menu rows.
+/// Whether the Material You (M3) skin is active.
+pub fn is_material_you() -> bool {
+    skin() == ExcodeSkin::MaterialYou
+}
+
+/// Whether the Original / Claude Studio skin is active.
+pub fn is_original() -> bool {
+    skin() == ExcodeSkin::Original
+}
+
+/// Skin-aware corner radius for cards and tiles.
+pub fn card_radius(base: f32) -> f32 {
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou => (base * 1.67).clamp(16.0, 20.0),
+        ExcodeSkin::LiquidGlass => (base * 1.5).clamp(14.0, 18.0),
+    }
+}
+
+/// Skin-aware radius for controls: buttons, pills, tabs and fields.
+pub fn control_radius(base: f32) -> f32 {
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou => {
+            if base >= 5.0 { 999.0 } else { (base * 1.6).max(8.0) }
+        }
+        ExcodeSkin::LiquidGlass => (base * 1.5).clamp(10.0, 999.0),
+    }
+}
+
+/// Full pill radius under Material You and Liquid Glass; `base` under Original.
+pub fn pill_or(base: f32) -> f32 {
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou | ExcodeSkin::LiquidGlass => 999.0,
+    }
+}
+
+/// Skin-aware radius for popup and panel surfaces.
+pub fn panel_radius(base: f32) -> f32 {
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou => (base * 1.5).clamp(14.0, 24.0),
+        ExcodeSkin::LiquidGlass => (base + 2.0).clamp(14.0, 20.0),
+    }
+}
+
+/// Skin-aware radius for list and menu rows.
 pub fn row_radius(base: f32) -> f32 {
-    base * read().radius_scale
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou => (base * 1.6).clamp(8.0, 999.0),
+        ExcodeSkin::LiquidGlass => 10.0,
+    }
+}
+
+/// Radius for sidebar navigation rows: full pill under Material You.
+pub fn nav_row_radius(base: f32) -> f32 {
+    let current = read();
+    match skin() {
+        ExcodeSkin::Original => base * current.radius_scale,
+        ExcodeSkin::MaterialYou => 999.0,
+        ExcodeSkin::LiquidGlass => 10.0,
+    }
 }
 
 /// Background tint opacity over frosted surfaces.
 pub fn frost_alpha() -> f32 {
-    read().skin.frost()
+    skin().frost()
 }
 
 /// Brand wordmark text; empty names fall back to `eXCode`.

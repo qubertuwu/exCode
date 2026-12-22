@@ -472,7 +472,7 @@ fn strip(
             })
             .active(current)
             .viewport_width(viewport)
-            .fill(p.bg_deep)
+            .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
             .close_icon(&ic::XMARK_SMALL)
             // Close tab is a Tab stop after its tab, as Desktop's button is.
             .close_tab_stop(true)
@@ -535,6 +535,9 @@ fn strip(
         }
         if let Some(t) = trailing {
             strip = strip.trailing_action(t);
+        }
+        if opencode_ui::excode_style::is_material_you() || opencode_ui::excode_style::is_liquid_glass() {
+            strip = strip.tab_radius(999.0);
         }
         let el = strip
             .build(&crate::palette::kit(p))

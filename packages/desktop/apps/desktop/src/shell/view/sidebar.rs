@@ -60,13 +60,13 @@ pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, 
         .px(8.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .focus_inset(p)
         .hover_group_focus()
         .hover(if pressed { Color::TRANSPARENT } else { p.hover })
         .press(if pressed { Color::TRANSPARENT } else { p.pressed })
         .child(icon(glyph, 16.0).color(ink).group_color(p.text));
-    let r = if pressed { r.fill(p.pressed) } else { r };
+    let r = if pressed { r.fill(p.row_active) } else { r };
     if keys.is_empty() {
         return r.child(name());
     }
@@ -165,13 +165,18 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .key("sidebar-inner")
         .w(surface)
         .pin(start, Some(row_h), (!peek_shown).then_some(GAP_ROOM), Some(0.0))
-        .fill(p.bg_deep)
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.frost } else { p.bg_deep })
         .frame_motion(slide)
         .motion_snaps()
         .opacity(inner_opacity)
         .opacity_motion(inner_fade)
         .child(body)
         .child(dim);
+    if opencode_ui::excode_style::is_liquid_glass() {
+        inner = inner
+            .radius(opencode_ui::excode_style::panel_radius(14.0))
+            .border(1.0, p.border);
+    }
     // Lifted off the panel along its end edge while peeking; omit the shadows while docked
     // (`lift == 0.0`) so `VisualRare::shadows` stays unallocated across docked toggles while
     // Rune's staying/retreating shadow tracks fade them in on peek and out on leave/dock.

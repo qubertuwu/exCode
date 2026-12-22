@@ -112,7 +112,7 @@ fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
         .border(hair, p.border_muted)
         // Desktop clips its background to the padding box. The translucent stroke sees
         // the surface under the menu, not another layer of the menu's own opaque fill.
-        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius((radius - hair).max(0.0)).fill(p.standard.surface))
+        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius((radius - hair).max(0.0)).fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer3 } else { p.standard.surface }))
         // `shadow-md`.
         .box_shadow(shadow(6.0, 12.0, -2.0, 0.075, 0.1))
         .box_shadow(shadow(4.0, 8.0, -2.0, 0.075, 0.15))
