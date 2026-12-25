@@ -35,7 +35,7 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
         .radius(opencode_ui::excode_style::control_radius(6.0))
         .fill(if s.search.focused { p.layer2 } else { p.search_bg })
         .hover(p.layer2)
-        .child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted))
         .child(
             // The input's 24 line (13/24, `home-sessions`, no negative tracking), which its selection fills.
             input
@@ -79,7 +79,7 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
                 .hover(p.hover)
                 .press(p.pressed)
                 .on_press(|s: &mut App, tx: &mut Tx| s.clear_home_search(true, tx))
-                .child(icon(&ic::CLOSE, glyph).color(p.icon_muted)),
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::CLOSE), glyph).color(p.icon_muted)),
         );
     }
     // searchScope: the project picker in the field (route.tsx scoped).

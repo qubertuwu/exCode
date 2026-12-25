@@ -425,8 +425,8 @@ fn progress_step_btn<S: DockHost>(p: &Pal, bound: &std::rc::Rc<BoundRequest>, ke
 
 #[inline(never)]
 fn compact_progress_glyphs(p: &Pal) -> (El, El) {
-    let prev = icon(&ic::CHEVRON_RIGHT, 14.0).color(p.icon_muted).icon_rotation(PI).motion(Spring::NONE).mirror_in_rtl();
-    let next = icon(&ic::CHEVRON_RIGHT, 14.0).color(p.icon_muted).mirror_in_rtl();
+    let prev = icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_RIGHT), 14.0).color(p.icon_muted).icon_rotation(PI).motion(Spring::NONE).mirror_in_rtl();
+    let next = icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_RIGHT), 14.0).color(p.icon_muted).mirror_in_rtl();
     (prev, next)
 }
 
@@ -483,7 +483,7 @@ pub(super) fn mark(p: &Pal, multi: bool, picked: bool, keyboard: bool, unpicked:
     };
     let b = if picked && !multi { b } else { b.box_shadow(Shadow { spread: 0.5, color: p.q.border_strong, inset: true, ..Shadow::default() }) };
     let inner = if multi {
-        icon(&ic::CHECK, 16.0).key("check").color(p.icon_contrast)
+        icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 16.0).key("check").color(p.icon_contrast)
     } else {
         el().key("dot").size(6.0, 6.0).radius(3.0).fill(p.q.dot).box_shadow(Shadow { y: 0.5, blur: 0.5, color: Color::BLACK.alpha(0.4), ..Shadow::default() })
     };

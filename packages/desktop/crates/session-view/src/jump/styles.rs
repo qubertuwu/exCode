@@ -295,7 +295,7 @@ fn face_slim_squircle(p: &Pal) -> El {
     let arrow_ink = if p.forced { p.text } else { p.text.mix(p.muted, 0.30) };
     let node = attach_button(el(), p, false)
         .size(28.0, 28.0)
-        .radius(8.0)
+        .radius(opencode_ui::excode_style::small_radius(8.0))
         .continuous_corners()
         .center()
         .fill(surface_fill(p))

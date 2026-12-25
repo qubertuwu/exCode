@@ -45,6 +45,8 @@ pub struct Pal {
     pub scrim: Color,
     /// A highlighted list row: the hover overlay, lifted to alpha-light-10 in dark.
     pub row_active: Color,
+    /// Text and icons on a selected full-pill tab/row (M3 onSecondaryContainer).
+    pub on_secondary_container: Color,
     /// `state-fg-info`.
     pub info: Color,
     pub ring: Color,
@@ -557,7 +559,7 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
         border: if glass { c(k!("border-border-base")).mix(Color::WHITE, 0.22) } else { c(k!("border-border-base")) },
         border_muted: if glass { c(k!("border-border-muted")).mix(Color::WHITE, 0.14) } else { c(k!("border-border-muted")) },
         hover: c(k!("overlay-simple-overlay-hover")), pressed: c(k!("overlay-simple-overlay-pressed")),
-        scrim: c(k!("overlay-simple-overlay-scrim")), row_active: pick(k!("alpha-light-10"), k!("overlay-simple-overlay-hover")),
+        scrim: c(k!("overlay-simple-overlay-scrim")), row_active: pick(k!("alpha-light-10"), k!("overlay-simple-overlay-hover")), on_secondary_container: text,
         info: c(k!("state-fg-info")),
         ring: pick(k!("alpha-light-16"), k!("alpha-dark-12")), shadow: pick(k!("alpha-dark-30"), k!("alpha-dark-8")), shadow_far: pick(k!("alpha-dark-30"), k!("alpha-dark-4")),
         raised: elevation(&c, dark, 2.0), floating: elevation(&c, dark, 8.0), overlay: elevation(&c, dark, 16.0),
@@ -725,10 +727,11 @@ pub use crate::field_selection::{PalGuard, enter_scoped as enter};
 pub fn pal(dark: bool) -> Arc<Pal> {
     let (srgb, theme) = (rune::theme::blends_srgb(), crate::themes::active());
     let (raised, readable) = (crate::themes::raised_contrast(), crate::readability::active());
-    let generation = if theme == 0 { 0 } else { crate::themes::generation() };
+    let is_original = crate::excode_style::is_original();
+    let generation = if theme == 0 && is_original { 0 } else { crate::themes::generation() };
     if let Some(hit) = crate::field_selection::get_scoped((theme, generation, dark, srgb, raised, readable)) { return hit; }
     let active_sel = crate::field_selection::capture(dark);
-    if theme == 0 {
+    if theme == 0 && is_original {
         return PALS[dark as usize][srgb as usize][raised as usize][readable as usize].get_or_build(dark, active_sel, |sel| {
             rune::theme::with_blend(srgb, || build(0, crate::themes::generation(), dark, raised, readable, sel))
         });
@@ -744,7 +747,7 @@ pub fn pal(dark: bool) -> Arc<Pal> {
 /// Cached per theme generation and released when themes reload or unload.
 pub fn kit(p: &Pal) -> Arc<Kit> {
     let srgb = rune::theme::blends_srgb();
-    if p.theme == 0 {
+    if p.theme == 0 && crate::excode_style::is_original() {
         return Arc::clone(DEFAULT_KITS[p.dark as usize][srgb as usize][p.readable as usize].get_or_init(|| Arc::new(kit_from(p))));
     }
     if p.generation != crate::themes::generation() { return Arc::new(kit_from(p)); }
@@ -764,7 +767,15 @@ fn kit_from(p: &Pal) -> Kit {
     // The kit's controls ring in the app's `border-focus` (`assets/theme.json`), the same as
     // `crate::focus`, in the default theme too.
     k.c.border_focus = p.v2.border_focus;
-    if p.theme == 0 {
+    if !crate::excode_style::is_original() {
+        let btn_r = crate::excode_style::m3_button_radius();
+        k.radius.xs = crate::excode_style::small_radius(8.0);
+        k.radius.sm = btn_r;
+        k.radius.md = btn_r;
+        k.radius.lg = crate::excode_style::card_radius(16.0);
+        k.radius.xl = crate::excode_style::panel_radius(28.0);
+    }
+    if p.theme == 0 && crate::excode_style::is_original() {
         return k;
     }
     let c = &mut k.c;
@@ -778,6 +789,77 @@ fn kit_from(p: &Pal) -> Kit {
     (c.bg_inverse, c.text_inverse, c.icon_inverse, c.icon_accent) = (v.bg_inverse, v.text_inverse, v.icon_inverse, v.icon_accent);
     for (state, theirs, fg) in [(&mut c.success, v.success, p.diff_add), (&mut c.danger, v.danger, p.diff_del), (&mut c.warning, v.warning, p.warning), (&mut c.info, v.info, p.info)] {
         *state = rune_kit::StateColors { fg, icon: fg, ..theirs };
+    }
+    if crate::excode_style::is_material_you() {
+        let btn_r = crate::excode_style::m3_button_radius();
+        // M3 state layers & button inks: Filled (primary/onPrimary), FAB (primaryContainer/onPrimaryContainer),
+        // Outlined (outline border), Tonal (secondaryContainer/onSecondaryContainer).
+        k.c.contrast_hover = p.on_fill.alpha(0.08);
+        k.c.contrast_pressed = p.on_fill.alpha(0.12);
+        k.c.submit_fg = p.q.submit_text;
+        k.c.submit_icon = p.q.submit_text;
+        k.c.submit_hover = p.icon_contrast.alpha(0.08);
+        k.c.submit_highlight = Color::TRANSPARENT;
+        // M3 elevation: clean tonal surfaces without iOS-style top inset rims.
+        k.elevation.button_neutral = vec![];
+        k.elevation.button_contrast = vec![Shadow {
+            y: 1.0,
+            blur: 3.0,
+            color: Color::BLACK.alpha(if p.dark { 0.28 } else { 0.14 }),
+            ..Shadow::default()
+        }];
+        k.metrics.button = Some(rune_kit::BySize {
+            mini: rune_kit::ButtonMetrics { height: 28.0, padding_x: 12.0, radius: btn_r, icon: 16.0 },
+            small: rune_kit::ButtonMetrics { height: 32.0, padding_x: 16.0, radius: btn_r, icon: 18.0 },
+            regular: rune_kit::ButtonMetrics { height: 36.0, padding_x: 20.0, radius: btn_r, icon: 18.0 },
+            large: rune_kit::ButtonMetrics { height: 40.0, padding_x: 24.0, radius: btn_r, icon: 20.0 },
+            extra_large: rune_kit::ButtonMetrics { height: 48.0, padding_x: 28.0, radius: btn_r, icon: 22.0 },
+        });
+        k.metrics.icon_button = Some(rune_kit::BySize {
+            mini: rune_kit::IconButtonMetrics { size: 28.0, radius: btn_r, icon: 16.0 },
+            small: rune_kit::IconButtonMetrics { size: 32.0, radius: btn_r, icon: 18.0 },
+            regular: rune_kit::IconButtonMetrics { size: 36.0, radius: btn_r, icon: 20.0 },
+            large: rune_kit::IconButtonMetrics { size: 40.0, radius: btn_r, icon: 22.0 },
+            extra_large: rune_kit::IconButtonMetrics { size: 48.0, radius: btn_r, icon: 24.0 },
+        });
+        k.metrics.icon_button_look = Some(rune_kit::IconButtonLook {
+            active_fill: Some(p.row_active),
+            active_hover: Some(p.hover),
+            active_ink: Some(p.on_secondary_container),
+        });
+        k.metrics.segmented = Some(rune_kit::SegmentedMetrics {
+            height: 36.0,
+            padding_x: 16.0,
+            radius: 999.0,
+            inset: 3.0,
+            gap: 2.0,
+        });
+        k.metrics.segmented_look = Some(rune_kit::SegmentedLook {
+            track_fill: Color::TRANSPARENT,
+            track_border_width: 1.0,
+            track_border_color: p.q.border_strong,
+            indicator_fill: p.row_active,
+            indicator_border_width: 0.0,
+            indicator_border_color: Color::TRANSPARENT,
+            active_ink: p.on_secondary_container,
+            inactive_ink: p.muted,
+            flat: true,
+        });
+        k.metrics.badge = Some(rune_kit::BadgeMetrics {
+            height: 20.0,
+            padding_x: 8.0,
+            radius: 999.0,
+            border_width: 0.0,
+        });
+        k.metrics.progress = Some(rune_kit::ProgressMetrics {
+            height: 4.0,
+            border_width: 0.0,
+            track_radius: 999.0,
+            fill_radius: 999.0,
+        });
+        k.metrics.tab_strip = Some(rune_kit::TabStripMetrics {
+            radius: btn_r,
+        });
     }
     // The system contrast theme (`forced-colors: active`): fields draw a text-colour edge and
     // focus as a ring in its highlight, the accent there (opencode#65100).

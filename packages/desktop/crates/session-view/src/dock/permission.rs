@@ -254,7 +254,7 @@ fn permission_split_arrow(p: &Pal, live: bool) -> El {
         .role("button")
         .label_static(t!("rune.permission.options"))
         .fill(p.q.submit)
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.q.submit_text));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.q.submit_text));
     if live {
         arrow.hover(p.v2.contrast_hover).press(p.v2.contrast_pressed)
     } else {
@@ -306,7 +306,7 @@ fn permission_card_frame(
             el().key("permission-icon")
                 .size(ICON_W, 20.0)
                 .center()
-                .child(icon(&ic::WARNING, 16.0).color(p.warning)),
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), 16.0).color(p.warning)),
         )
         .child(if source.is_some() {
             heading.font(TextStyle::new(13.0, 560.0).lh(20.0)).color(p.text)
@@ -710,7 +710,7 @@ fn face_inner(s: &dyn face_ops::PermFaceOps, p: &Pal) -> Option<Vec<El>> {
             .label(if code.is_some() { label.clone() } else { t!("rune.permission.detailsFor", action = action.as_str()) })
             .expanded(expanded).gap(4.0).center_y().max_w(176.0).shrink().min_w(0.0).radius(4.0)
             .child(text(label).font(HINT).color(p.muted).wrap_anywhere().shrink().min_w(0.0).dir(Direction::Ltr))
-            .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted)
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted)
                 .icon_rotation(if expanded { std::f32::consts::PI } else { 0.0 }));
         if !live {
             return button.disabled(true).focusable(false);

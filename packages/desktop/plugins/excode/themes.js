@@ -203,10 +203,10 @@ const AI_IDE_PALETTES = {
       danger: "#c02643", warn: "#8a6a06", success: "#17743f", info: "#3b56d9"
     },
     dark: {
-      bg: "#13161d", subtle: "#0e1117", l1: "#1b1e26", l2: "#212530", l3: "#2a2f3c",
+      bg: "#0e1117", subtle: "#141821", l1: "#1a1f2a", l2: "#212633", l3: "#2a3040",
       accent: "#6c8eff", accentFill: "#4a63ef", accentText: "#8fa4ff", accentHover: "#a7b8ff",
-      onAccent: "#ffffff", text: "#f4f9ff", muted: "#a6b0be", faint: "#7b8593",
-      border: "#23262e", borderStrong: "#2c3038",
+      onAccent: "#ffffff", text: "#F3F4F6", muted: "#A6B0BE", faint: "#8690A0",
+      border: "#252b38", borderStrong: "#32394a",
       danger: "#ef8585", warn: "#e2a45f", success: "#63c59a", info: "#8fa4ff"
     }
   },
@@ -240,6 +240,38 @@ const AI_IDE_PALETTES = {
       onAccent: "#04120c", text: "#e8eaed", muted: "#9aa0a6", faint: "#8b9198",
       border: "#2b3034", borderStrong: "#3a4147",
       danger: "#f87171", warn: "#fbbf24", success: "#34d399", info: "#60a5fa"
+    }
+  },
+  cursor: {
+    light: {
+      bg: "#fcfcfc", subtle: "#f4f5f7", l1: "#ffffff", l2: "#eef0f4", l3: "#e4e7ee",
+      accent: "#0284c7", accentFill: "#0369a1", accentText: "#0369a1", accentHover: "#075985",
+      onAccent: "#ffffff", text: "#111318", muted: "#5a6270", faint: "#737b8a",
+      border: "#e2e6ed", borderStrong: "#cbd2de",
+      danger: "#dc2626", warn: "#b45309", success: "#15803d", info: "#0284c7"
+    },
+    dark: {
+      bg: "#141416", subtle: "#101012", l1: "#1b1c1f", l2: "#222327", l3: "#2a2c32",
+      accent: "#38bdf8", accentFill: "#0284c7", accentText: "#7dd3fc", accentHover: "#bae6fd",
+      onAccent: "#082f49", text: "#f2f4f8", muted: "#9ca3af", faint: "#7d8594",
+      border: "#2a2d34", borderStrong: "#3a3e48",
+      danger: "#f87171", warn: "#fbbf24", success: "#34d399", info: "#38bdf8"
+    }
+  },
+  windsurf: {
+    light: {
+      bg: "#f7fbfb", subtle: "#eef6f6", l1: "#ffffff", l2: "#e4f0ef", l3: "#d7e8e6",
+      accent: "#09b6a2", accentFill: "#0d9488", accentText: "#0f766e", accentHover: "#115e59",
+      onAccent: "#ffffff", text: "#0f1c1e", muted: "#516669", faint: "#6d8285",
+      border: "#d8e6e5", borderStrong: "#bfd4d2",
+      danger: "#dc2626", warn: "#b45309", success: "#0d9488", info: "#0284c7"
+    },
+    dark: {
+      bg: "#0b1215", subtle: "#080e10", l1: "#111b1f", l2: "#172429", l3: "#1f2f36",
+      accent: "#2dd4bf", accentFill: "#0d9488", accentText: "#5eead4", accentHover: "#99f6e4",
+      onAccent: "#042f2e", text: "#edf7f6", muted: "#8ca6a8", faint: "#6e878a",
+      border: "#1f3238", borderStrong: "#2d454d",
+      danger: "#f87171", warn: "#fbbf24", success: "#2dd4bf", info: "#38bdf8"
     }
   }
 };
@@ -289,17 +321,17 @@ const VIBRANT_PALETTES = {
 
 const LIQUID_GLASS = {
   light: {
-    bg: "#dce8fc", subtle: "#e8dff9", l1: "#f4f8ff", l2: "#eaf2fd", l3: "#e0ecfa",
-    accent: "#0ea5e9", accentFill: "#0284c7", accentText: "#0369a1", accentHover: "#0284c7",
-    onAccent: "#1e293b", text: "#0f172a", muted: "#475569", faint: "#64748b",
-    border: "#ffffff", borderStrong: "#cfe0f5",
+    bg: "#F4F6F9", subtle: "#F8FAFC", l1: "#FFFFFF", l2: "#EDF0F4", l3: "#E4E8ED",
+    accent: "#14161A", accentFill: "#14161A", accentText: "#14161A", accentHover: "#000000",
+    onAccent: "#FFFFFF", text: "#14161A", muted: "#565A63", faint: "#70757F",
+    border: "#ffffff00", borderStrong: "#ffffff00",
     danger: "#c02643", warn: "#8a6a06", success: "#17743f", info: "#0284c7"
   },
   dark: {
-    bg: "#253775", subtle: "#344792", l1: "#1c2c5e", l2: "#263a72", l3: "#483a8c",
-    accent: "#38bdf8", accentFill: "#38bdf8", accentText: "#7dd3fc", accentHover: "#7dd3fc",
-    onAccent: "#1e293b", text: "#ffffff", muted: "#dbe7ff", faint: "#b4c8e8",
-    border: "#ffffff", borderStrong: "#ffffff",
+    bg: "#0C0D10", subtle: "#111216", l1: "#17191D", l2: "#1C1E23", l3: "#22252A",
+    accent: "#F5F7FA", accentFill: "#F5F7FA", accentText: "#F5F7FA", accentHover: "#FFFFFF",
+    onAccent: "#14161A", text: "#F5F7FA", muted: "#B8BCC6", faint: "#8E929C",
+    border: "#ffffff00", borderStrong: "#ffffff00",
     danger: "#ff6b81", warn: "#ffd166", success: "#4ade80", info: "#7dd3fc"
   }
 };
@@ -311,17 +343,12 @@ const LIQUID_GLASS = {
 const STATIC_THEMES = [];
 
 (function buildStatic() {
-  for (let i = 0; i < OLLIE_ROWS.length; i++) {
-    const pal = rowToPalette(OLLIE_ROWS[i]);
-    const id = "excode-ollie-" + pal.id;
-    const name = "eXCode · " + pal.label;
-    STATIC_THEMES.push({ id: id, name: name, group: "OllieCode", spec: makeSpec(id, name, pal, pal) });
-  }
-
   const ai = [
     ["excode-antigravity", "Antigravity", AI_IDE_PALETTES.antigravity],
     ["excode-claude-code", "Claude Code", AI_IDE_PALETTES.claude],
-    ["excode-codex", "Codex", AI_IDE_PALETTES.codex]
+    ["excode-codex", "Codex", AI_IDE_PALETTES.codex],
+    ["excode-cursor", "Cursor", AI_IDE_PALETTES.cursor],
+    ["excode-windsurf", "Windsurf", AI_IDE_PALETTES.windsurf]
   ];
   for (let i = 0; i < ai.length; i++) {
     const id = ai[i][0];

@@ -143,9 +143,9 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
                 Some(section_head::project_badge_slot(crate::icons::badge(s, p, proj, name)))
             }
             SectionHeading::Project { project_id: None, .. } if projectless => {
-                Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))
+                Some(section_head::project_badge_slot(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(p.icon_muted)))
             }
-            SectionHeading::Server { .. } => Some(el().key("server-icon").size(16.0, 16.0).center().child(icon(&ic::SERVER, 12.0).color(p.icon_muted))),
+            SectionHeading::Server { .. } => Some(el().key("server-icon").size(16.0, 16.0).center().child(icon(opencode_ui::m3_icons::map_icon(&ic::SERVER), 12.0).color(p.icon_muted))),
             _ => None,
         };
         let label = title;
@@ -207,7 +207,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
                 .child(title_el)
                 .child(spacer())
                 .child(text(running).font(section_head::LABEL).color(p.faint))
-                .child(icon(&ic::ARROW_DOWN_TO_LINE, 12.0).color(p.icon_muted));
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::ARROW_DOWN_TO_LINE), 12.0).color(p.icon_muted));
             (hdr, hdr_end) = section_head::end(s, p, hdr, end, marked, options, sec.collapsed);
         } else {
             if sec.collapsible {

@@ -33,7 +33,7 @@ pub fn trigger(s: &App, p: &Pal, project: Option<&opencode_kit::model::Project>,
         None => name.to_owned(),
     };
     let badge = if projectless {
-        rune::icon(&ic::FOLDER, 16.0).color(ink).group_color(p.text)
+        rune::icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(ink).group_color(p.text)
     } else {
         crate::icons::badge(s, p, project, name)
     };
@@ -60,7 +60,7 @@ pub fn trigger(s: &App, p: &Pal, project: Option<&opencode_kit::model::Project>,
         // `SessionHeaderSeparator gap 0`: the trigger's own gap each side, less the glyph's bearing.
         t = t
             .child(crumb(text("/").key("location-worktree-slash").font(TextStyle::new(13.0, 440.0).lh(16.0)).color(p.icon_faint).mx(-0.5), launch, 2))
-            .child(crumb(rune::icon(&ic::OUTLINE_WORKTREE, 16.0).key("location-worktree-icon").color(p.icon_muted), launch, 2));
+            .child(crumb(rune::icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_WORKTREE), 16.0).key("location-worktree-icon").color(p.icon_muted), launch, 2));
         if collapse < 1 {
             t = t.child(crumb(text(w.to_owned()).key("location-worktree").font(LABEL).color(ink).group_color(p.text).single_line().dir(rune::Direction::Auto), launch, 2));
         }

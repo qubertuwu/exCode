@@ -50,7 +50,7 @@ pub(super) fn view(p: &Pal, day: &str, f: &Fold<'_>, open: bool, rows: Vec<El>, 
         .on_press(|s: &mut App, _: &mut Tx| s.toggle_home_automations())
         .child(
             el().key("chevron-box").size(16.0, 16.0).center().child(
-                icon(&ic::FILL_TRIANGLE_DOWN, 14.0)
+                icon(opencode_ui::m3_icons::map_icon(&ic::FILL_TRIANGLE_DOWN), 14.0)
                     .key("chevron")
                     .color(p.icon_muted)
                     .group_color(p.icon)

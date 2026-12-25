@@ -42,7 +42,7 @@ const COUNTS: rune::TextStyle = rune::TextStyle::new(14.0, 400.0).mono().lh(21.0
 /// A row's path: 13 px regular at 150% (`accordion-trigger`).
 const PATH: rune::TextStyle = UI.lh(19.5);
 /// `--radius-lg`: the card's outer corners.
-const RADIUS: f32 = 8.0;
+const RADIUS: f32 = opencode_ui::excode_style::radius::CARD;
 
 /// Whether `c` joins a run of file tools: an edit, write or patch that didn't fail.
 pub fn is_file_tool(c: &Call) -> bool {
@@ -541,6 +541,18 @@ fn group_entries<'a, S: TimelineHost>(
     render::group_entries_inner(s, p, cx, &mut entries, spec)
 }
 
+fn file_backing(p: &Pal) -> rune::Color {
+    if opencode_ui::excode_style::is_liquid_glass() {
+        if p.dark {
+            rune::Color::srgb_u8(18, 20, 26).alpha(0.86)
+        } else {
+            rune::Color::srgb_u8(248, 250, 253).alpha(0.90)
+        }
+    } else {
+        p.bg_base
+    }
+}
+
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn file_trigger_face(p: &Pal, shown: &str, row_key: String, open: bool, top: f32, bottom: f32, change: Option<El>, has_actions: bool) -> El {
@@ -580,7 +592,7 @@ fn file_trigger_face(p: &Pal, shown: &str, row_key: String, open: bool, top: f32
         .gap(20.0)
         .center_y()
         .focus_default(p)
-        .fill(p.bg_base)
+        .fill(file_backing(p))
         // Half the usual hover overlay, so the header only hints that it toggles (`timeline-next.css:116-117`).
         .hover(p.hover.alpha(p.hover.a * 0.5))
         .border(1.0, p.border)
@@ -598,7 +610,7 @@ fn file_trigger_face(p: &Pal, shown: &str, row_key: String, open: bool, top: f32
 fn wrap_file_item(p: &Pal, shown: &str, sticky_key: &str, sticky: f32, show_body: bool, closing: bool, shape: RowShape, trigger: El, actions: Option<El>, views: Option<El>, errors: Option<El>, fold: rune::Spring) -> (El, Option<El>) {
     // Only attach `sticky_top` (and track it for `sticky_fade`) while open or closing; a
     // closed row stays short so `PoseOnly` scrolling is never blocked by a collapsed file card.
-    let mut header = row().key("head").w_full().fill(p.bg_base)
+    let mut header = row().key("head").w_full().fill(file_backing(p)) // motion-check: ok
         .child(trigger)
         .children(actions.map(|button| button.pin(None, Some(4.0), Some(31.0), None)));
     let mut head_anchor = None;
@@ -616,7 +628,7 @@ fn wrap_file_item(p: &Pal, shown: &str, sticky_key: &str, sticky: f32, show_body
     if let Some(views) = views {
         let corner = if shape.last && errors.is_none() { RADIUS } else { 0.0 };
         let body = col().key("body").w_full().child(readable(p, views));
-        let section = stacked_section(p, "content", p.layer1, corner, body, corner > 0.0)
+        let section = stacked_section(p, "content", opencode_ui::excode_style::diff_surface_fill(p), corner, body, corner > 0.0)
             .transition(rune::Transition::none());
         let section = if closing { section.inert() } else { section };
         out = out.child(crate::disclosure::body_slot(section, closing));
@@ -716,13 +728,16 @@ pub(super) fn counts_row_summary<S: TimelineHost>(
     // `diff-changes-*` classes for the words and mismatched adjacent diff rows in the same card.
     let change = change_badge(p, Kind::from_status(file.status), (file.additions, file.deletions));
     let (top, bottom) = (if shape.first { RADIUS } else { 0.0 }, if shape.last { RADIUS } else { 0.0 });
-    let out = row()
+    let mut out = row()
         .key(key).w_full().h(32.0).px(12.0).gap(8.0).center_y()
-        .corners([top, top, bottom, bottom]).fill(p.bg_base).border(1.0, p.border).border_layout()
+        .corners([top, top, bottom, bottom]).fill(file_backing(p))
         .role("group").label(shown.to_owned())
         .child(icon(rune_theme_opencode::file_icons::file(name), 16.0).key("icon").color(p.text).a11y_hidden())
         .child(words)
         .children(change);
+    if !opencode_ui::excode_style::is_material_you() {
+        out = out.border(1.0, p.border).border_layout();
+    }
     if shape.overlap { out.mt(-1.0) } else { out } // motion-check: ok
 }
 

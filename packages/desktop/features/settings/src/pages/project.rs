@@ -195,7 +195,7 @@ pub fn folder_missing(p: &Pal, dir: &str) -> El {
         .key("project-settings-folder-missing").role("status")
         .w_full().px(16.0).py(12.0).gap(8.0).items_start().radius(8.0)
         .fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
-        .child(icon(&ic::WARNING, 16.0).color(p.warning))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), 16.0).color(p.warning))
         .child(copy)
 }
 

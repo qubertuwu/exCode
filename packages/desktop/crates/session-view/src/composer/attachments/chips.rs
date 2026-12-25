@@ -240,7 +240,7 @@ pub fn remove_button<S: 'static>(
             tx.follow_edge();
             on(s);
         })
-        .child(icon(&ic::XMARK_SMALL, 12.0).color(p.icon_contrast))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 12.0).color(p.icon_contrast))
 }
 
 fn thumb_flight(att_epoch: u64, id: &str) -> El {

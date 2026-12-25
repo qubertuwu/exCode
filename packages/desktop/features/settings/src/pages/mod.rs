@@ -28,7 +28,7 @@ pub mod worktrees;
 
 use opencode_i18n::t;
 use opencode_ui::popup::{self, Menu, MenuButton as _, PopupHost};
-use rune::{El, Icon, Key, KeyEvent, TextEdit, TextStyle, Tx, col, el, icon, row, rule, text};
+use rune::{Color, El, Icon, Key, KeyEvent, TextEdit, TextStyle, Tx, col, el, icon, row, rule, text};
 use rune_kit::{Select, TextInput};
 use rune_theme_opencode::icons as ic;
 use opencode_ui::focus::FocusExt;
@@ -269,7 +269,20 @@ pub fn catalog(p: &Pal, key: &str, rows: Vec<El>) -> El {
 #[inline(never)]
 pub fn catalog_with(p: &Pal, key: &str, rows: Vec<El>, rules: bool) -> El {
     let n = rows.len();
-    let mut list = col().key(key.to_owned()).w_full().px(16.0).radius(8.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted));
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let base = col().key(key.to_owned()).w_full().px(20.0);
+    let mut list = if glass {
+        opencode_ui::excode_fx::glass_popover_surface(
+            base.radius(20.0).clip_rounded(20.0),
+            opencode_ui::excode_style::radius::PANEL,
+            p.dark,
+        )
+    } else if m3 {
+        base.radius(opencode_ui::excode_style::radius::PANEL).fill(p.layer2)
+    } else {
+        base.radius(opencode_ui::excode_style::radius::PANEL).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
+    };
     for (at, r) in rows.into_iter().enumerate() {
         list = list.child(r);
         if rules && at + 1 < n {
@@ -287,11 +300,12 @@ pub fn page(p: &Pal, key: &str, header: El, body: El) -> El {
 /// [`page`]; `sectioned` gives the body Desktop's `settings-tab-body--sectioned` 32 pt top.
 #[inline(never)]
 pub fn page_with(p: &Pal, key: &str, header: El, body: El, sectioned: bool) -> El {
+    let ambient = opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::is_material_you();
     let fade = el()
         .key("settings-tab-header-fade")
         .pin(Some(0.0), None, Some(0.0), Some(-24.0))
         .h(24.0)
-        .gradient(p.bg_base, p.bg_base.alpha(0.0));
+        .gradient(if ambient { Color::TRANSPARENT } else { p.bg_base }, if ambient { Color::TRANSPARENT } else { p.bg_base.alpha(0.0) });
     col()
         .key(key.to_owned())
         .w_full()
@@ -301,7 +315,7 @@ pub fn page_with(p: &Pal, key: &str, header: El, body: El, sectioned: bool) -> E
                 .key("settings-tab-header-band")
                 .w_full()
                 .pt(if crate::compact() { 12.0 } else { 48.0 })
-                .fill(p.bg_base)
+                .fill(if ambient { Color::TRANSPARENT } else { p.bg_base })
                 .sticky_top(0.0)
                 .child(header)
                 .child(fade),
@@ -470,7 +484,7 @@ pub(crate) fn filter_page_key(s: &mut dyn SettingsHost, ev: &KeyEvent, tx: &mut 
 #[inline(never)]
 pub(crate) fn filter_clear_face(p: &Pal, inset_right: bool) -> El {
     let b = row().key("clear").role("button").label_static(t!("common.clear")).size(20.0, 20.0).center().radius(4.0)
-        .hover(p.hover).press(p.pressed).focus_inset(p).child(icon(&ic::XMARK_SMALL, 16.0).color(p.icon_muted));
+        .hover(p.hover).press(p.pressed).focus_inset(p).child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 16.0).color(p.icon_muted));
     if inset_right { b.mr(-4.0) } else { b }
 }
 
@@ -484,9 +498,20 @@ fn filter_input_face(p: &Pal, key: &str, placeholder: &str, edit: &TextEdit) -> 
 #[inline(never)]
 pub(crate) fn filter_box(p: &Pal, key: &str, focused: bool, typed: bool, input: El, clear: Option<El>, trailing: Option<El>) -> El {
     let (pr, gap) = if trailing.is_some() { (6.0, 6.0) } else { (8.0, 8.0) };
-    let mut box_el = row().key(key.to_owned()).w_full().h(36.0).pr(pr).gap(gap).center_y().radius(6.0)
-        .fill(if focused || typed { p.layer2 } else { p.search_bg }).hover(p.layer2)
-        .child(el().pl(16.0).child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted)))
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let fill = if glass {
+        Color::WHITE.alpha(0.08)
+    } else if m3 {
+        p.code_bg
+    } else if focused || typed {
+        p.layer2
+    } else {
+        p.search_bg
+    };
+    let mut box_el = row().key(key.to_owned()).w_full().h(36.0).pr(pr).gap(gap).center_y().radius(opencode_ui::excode_style::radius::CARD)
+        .fill(fill).hover(if glass || m3 { fill } else { p.layer2 })
+        .child(el().pl(16.0).child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted)))
         .child(input).children(clear).children(trailing);
     if focused {
         box_el = box_el.box_shadow(rune::Shadow { spread: 1.0, color: p.v2.border_focus, inset: true, ..rune::Shadow::default() });
@@ -557,7 +582,10 @@ fn text_field_inner<H: SettingsHost + 'static>(
     change: fn(&mut dyn SettingsHost, &mut Tx),
     commit: Option<fn(&mut dyn SettingsHost, &mut Tx)>,
 ) -> El {
-    let input = TextInput::new(edit)
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let skinned = glass || m3;
+    let mut input = TextInput::new(edit)
         .placeholder(placeholder.to_owned())
         .label(label.to_owned())
         .width(if crate::rows_wrap() { None } else { Some(220.0) })
@@ -566,6 +594,9 @@ fn text_field_inner<H: SettingsHost + 'static>(
         .selection_style(p.field_selection)
         .on_edit(move |s: &mut H| field(s.settings_pages_mut()))
         .on_change(move |s: &mut H, tx: &mut Tx| change(s, tx));
+    if skinned {
+        input = input.plain();
+    }
     let built = match commit {
         Some(commit) => input
             .on_submit(move |s: &mut H, tx: &mut Tx| commit(s, tx))
@@ -573,7 +604,17 @@ fn text_field_inner<H: SettingsHost + 'static>(
             .build(&kit(p)),
         None => input.build(&kit(p)),
     };
-    built.key(key.to_owned())
+    if skinned {
+        let fill = if glass { Color::WHITE.alpha(0.08) } else { p.code_bg };
+        row()
+            .key(key.to_owned())
+            .radius(opencode_ui::excode_style::radius::CARD)
+            .fill(fill)
+            .clip_rounded(opencode_ui::excode_style::radius::CARD)
+            .child(built)
+    } else {
+        built.key(key.to_owned())
+    }
 }
 
 type GhostPress = Box<dyn Fn(&mut dyn SettingsHost, &mut Tx)>;

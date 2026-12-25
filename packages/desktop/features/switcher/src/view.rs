@@ -285,22 +285,29 @@ fn dialog_inner(host: &dyn SwitcherHost, p: &Pal, w: f32, max_h: f32, ops: &dyn 
     let scroll = ops.scroll(p, scroll_box(host, scroll_h, placeholder), results);
     if unified {
         let show_tabs = tabs::visible(host);
-        let card = col()
+        let glass = opencode_ui::excode_style::is_liquid_glass();
+        let m3 = opencode_ui::excode_style::is_material_you();
+        let panel_r = opencode_ui::excode_style::panel_radius(12.0);
+        let mut card = col()
             .key("switcher")
             .role("dialog")
             .label_static(placeholder)
             .w(w)
             .h(header + scroll_h)
-            .radius(12.0)
-            .fill(p.bg_base)
-            .elevate(p.overlay)
+            .radius(panel_r)
+            .fill(if m3 { p.layer2 } else if glass { p.frost } else { p.bg_base })
             .clip_soft(0.0)
             .transition(Transition::none())
             .motion(Spring::NONE)
-            .child(col().key("switcher-search").w_full().pt(UNIFIED_PAD_Y).px(6.0).pb(if show_tabs { 0.0 } else { UNIFIED_PAD_Y }).child(field))
+            .child(col().key("switcher-search").w_full().pt(UNIFIED_PAD_Y).px(if m3 || glass { 10.0 } else { 6.0 }).pb(if show_tabs { 0.0 } else { UNIFIED_PAD_Y }).child(field))
             .children(show_tabs.then(|| ops.type_tabs(p)))
             .child(rune::hairline(p.border).key("switcher-divider").w_full().mb(2.0))
             .child(scroll.shrink().min_h(0.0));
+        if glass {
+            card = opencode_ui::excode_fx::glass_popover_surface(card, panel_r, p.dark);
+        } else {
+            card = card.elevate(p.overlay);
+        }
         return ops.wire_modal(card);
     }
     let card = dlg::CompactCard { dialog: "switcher", label: placeholder, search: "switcher-search", divider: "switcher-divider" };

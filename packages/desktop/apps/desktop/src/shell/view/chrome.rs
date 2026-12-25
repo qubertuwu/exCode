@@ -256,8 +256,15 @@ impl WindowChrome {
     /// The header line's sidebar toggle's resting spot, top-left in window points, with the
     /// sidebar open `w` wide or closed.
     pub fn toggle_at(&self, open: bool, w: f32) -> (f32, f32) {
-        let x = if open { w - super::INSET_END - 28.0 } else { 18.0 + self.collapsed_slot() - 4.0 - 28.0 };
-        (x, 18.0)
+        let floating = opencode_ui::excode_style::is_liquid_glass()
+            || opencode_ui::excode_style::is_material_you();
+        let x = if open {
+            if floating { w - 10.0 - 12.0 - 28.0 } else { w - super::INSET_END - 28.0 }
+        } else {
+            18.0 + self.collapsed_slot() - 4.0 - 28.0
+        };
+        let y = if floating { self.row_h + 8.0 + 12.0 } else { 18.0 };
+        (x, y)
     }
 }
 

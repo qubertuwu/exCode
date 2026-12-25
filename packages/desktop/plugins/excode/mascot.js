@@ -1,190 +1,80 @@
-// eXCode Clawd pixel mascot — 12x8 cells, 3px each, interactive states.
+// eXCode Clawd companion — authentic agy-claude-studio (dsh-claude-style) pixel crab
+// resting directly on top of the composer panel with free lift/drag, gravity drop,
+// tactile squish, poke/tickle, pet, toss-up, treat, and sleep interactions.
 "use strict";
 const common = require("./common.js");
+const ds = require("./tokens.js");
+const SPRITES = require("./clawd_sprites.js");
 
-const CELL = 3;
-const POKE_MS = 720;
-const TICKLE_MS = 950;
-const TICKLE_WINDOW_MS = 450;
+const CELL = 2; // 24x16 -> 48x32 pt (exact agy-claude-studio scale)
+const POKE_MS = 1200;
+const TICKLE_MS = 1400;
+const TREAT_MS = 1800;
+const SQUISH_MS = 220;
+const TICKLE_WINDOW_MS = 550;
 const DONE_WINDOW_MS = 12000;
 
-const IDLE = [
-    "..SSSSSSSS..",
-    "..SLLLLLLS..",
-    "SSSEESSSEESS",
-    "SSSEESSSEESS",
-    "..SSSSSSSS..",
-    "..SSSSSSSS..",
-    "..S.S..S.S..",
-    "..S.S..S.S..",
+const IDLE = SPRITES.idle;
+
+const STATE_ACCENTS = {
+    idle: ["#141413", "#141413"],
+    "idle-blink": ["#141413", "#141413"],
+    "idle-wave": ["#FFD27A", "#B97918"],
+    thinking: ["#C5A6FF", "#6A49D8"],
+    coding: ["#6FE3B2", "#1E9165"],
+    "coding-b": ["#6FE3B2", "#1E9165"],
+    done: ["#FFD27A", "#B97918"],
+    happy: ["#FFD27A", "#B97918"],
+    treat: ["#FFB86C", "#C86D1A"],
+    error: ["#FF8E7F", "#D24A3C"],
+    sleeping: ["#A9B7FF", "#5B6AD2"],
+    petted: ["#FF9EC9", "#CC5A98"],
+    "poke-left": ["#8FE0FF", "#2F86AD"],
+    "poke-right": ["#8FE0FF", "#2F86AD"],
+    tickle: ["#FFB4D3", "#CC5A98"],
+    drag: ["#8FE0FF", "#2F86AD"],
+    squish: ["#FFB4D3", "#CC5A98"],
+};
+
+const QUIPS_RU = [
+    "Ой, сплющил! ✦",
+    "Мягкий крабик!",
+    "Хей, не щекочи клешни!",
+    "Потяни меня вверх!",
+    "Уютно сижу на панельке!",
+    "Мур-мур, код летит",
+    "ПКМ — подбросить или угостить",
 ];
-
-const SPRITES = {
-    idle: IDLE,
-    "idle-blink": [
-        "..SSSSSSSS..",
-        "..SLLLLLLS..",
-        "SSSSSSSSSSSS",
-        "SSSSSSSSSSSS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    thinking: [
-        "...A........",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    coding: [
-        "..SSSSSSSS..",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "A.SSSSSSSS.A",
-        "..SSSSSSSS..",
-        ".SS.S..S.SS.",
-        "..S.S..S.S..",
-    ],
-    "coding-b": [
-        "..SSSSSSSS..",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "A.SSSSSSSS.A",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        ".SS.S..S.SS.",
-    ],
-    done: [
-        "...A....A...",
-        "S.SSSSSSSS.S",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    error: [
-        "A..SSSSSSSS.A",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    sleeping: [
-        "...AAA......",
-        "....A.......",
-        "...AAA......",
-        "..SSSSSSSS..",
-        ".SSSSSSSSSS.",
-        ".SSSSSSSSSS.",
-        ".S.SSSSSS.S.",
-        "..S.S..S.S..",
-    ],
-    "poke-left": [
-        "...A........",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    "poke-right": [
-        "........A...",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "..SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    petted: [
-        "..SSSSSSSS..",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "A.SSSSSSSS..",
-        "..SSSSSSSS..",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    happy: [
-        "..SSSSSSSS..",
-        "..SLLLLLLS..",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "A.SSSSSSSS.A",
-        "A.SSSSSSSS.A",
-        "..S.S..S.S..",
-        "..S.S..S.S..",
-    ],
-    tickle: [
-        "A..A....A..A",
-        "S.SSSSSSSS.S",
-        "SSSEESSSEESS",
-        "SSSEESSSEESS",
-        "A.SSSSSSSS.A",
-        "..SSSSSSSS..",
-        ".SS.S..S.SS.",
-        ".SS.S..S.SS.",
-    ],
-};
-
-const STATE_ACCENT = {
-    idle: "#88929f",
-    "idle-blink": "#88929f",
-    thinking: "#8fa4ff",
-    coding: "#63c59a",
-    "coding-b": "#63c59a",
-    done: "#e2a45f",
-    error: "#dc3c3d",
-    sleeping: "#7fa6ff",
-    "poke-left": "#88929f",
-    "poke-right": "#88929f",
-    tickle: "#e2a45f",
-    petted: "#e2a45f",
-    happy: "#e2a45f",
-};
-
-const QUIPS_RU = ["Привет!", "Почесали!", "Я тут!", "Хороший клик!", "Продолжаем?", "Хи-хи!", "Clawd на месте!"];
-const QUIPS_EN = ["Hi there!", "Nice poke!", "I'm here!", "Good click!", "Let's go?", "Ticklish!", "Clawd on duty!"];
-const PET_QUIPS_RU = ["♥ Приятно!", "Мур-мур!", "✦ Искры радости!", "Ещё!", "♥ Как хорошо!", "✦ Я счастлив!"];
-const PET_QUIPS_EN = ["♥ Nice!", "Purr!", "✦ Sparkles!", "Again!", "♥ Feels great!", "✦ So happy!"];
-const PARTICLES = ["♥", "✦", "♥", "✧", "♡", "✦"];
+const QUIPS_EN = [
+    "Oof, squished! ✦",
+    "Squishy crab!",
+    "Hey, careful with the claws!",
+    "Pick me up!",
+    "Comfy right on this ledge!",
+    "Purring at your code",
+    "Right-click to toss or feed",
+];
+const LIFT_QUIPS_RU = ["Уи-и-и! Высоко!", "Я летаю! ✦", "Отпусти клешни!", "Ого, какой вид!"];
+const LIFT_QUIPS_EN = ["Wheee! So high!", "I'm flying! ✦", "Put me down!", "Whoa, nice view!"];
+const LAND_QUIPS_RU = ["Бух! Приземлился!", "Плюх! Мягко ✦", "Фух, снова на месте!"];
+const LAND_QUIPS_EN = ["Boing! Landed!", "Plop! Soft landing ✦", "Back on the ledge!"];
+const PET_QUIPS_RU = ["♥ Мур-р-р", "✦ Ещё погладь!", "♥ Тёплые клешни", "✦ Так уютно!", "♥ Обожаю!"];
+const PET_QUIPS_EN = ["♥ Purrr", "✦ Pet me again!", "♥ Warm claws", "✦ So cozy!", "♥ Love it!"];
+const TREAT_QUIPS_RU = ["🍪 Хрум-хрум! Вкусно!", "🍪 Ещё печеньку!", "✦ Энергия +100!"];
+const TREAT_QUIPS_EN = ["🍪 Nom nom! Delicious!", "🍪 Another cookie!", "✦ Energy +100!"];
+const PARTICLES = ["♥", "✦", "✧", "♥", "♡", "♪"];
 
 const STATE_LABELS_RU = {
-    idle: "Clawd", thinking: "Думает…", coding: "Пишет…", "coding-b": "Пишет…", done: "Готово",
-    error: "Ошибка", sleeping: "Спит", "poke-left": "Привет!", "poke-right": "Привет!", tickle: "Хи-хи!",
-    petted: "Мур-мур!", happy: "Счастлив!",
+    idle: "", thinking: "Думает…", coding: "Пишет…", "coding-b": "Пишет…", done: "Готово ✦",
+    error: "Ошибка!", sleeping: "", "poke-left": "Ой!", "poke-right": "Привет!",
+    tickle: "Хи-хи-хи!", petted: "Мур-р-р ♥", happy: "Счастлив ✦", treat: "Хрум-хрум 🍪",
+    drag: "Уи-и-и!", squish: "Плюх!",
 };
 const STATE_LABELS_EN = {
-    idle: "Clawd", thinking: "Thinking…", coding: "Coding…", "coding-b": "Coding…", done: "Done",
-    error: "Error", sleeping: "Sleeping", "poke-left": "Hi!", "poke-right": "Hi!", tickle: "Hehe!",
-    petted: "Purr!", happy: "So happy!",
-};
-
-const LOOPS = {
-    thinking: { 0: "slide:1.4:1:0" },
-    coding: { 4: "slide:0.5:1:0", 6: "slide:0.4:2:0", 7: "slide:0.4:-2:0" },
-    "coding-b": { 4: "slide:0.5:-1:0", 6: "slide:0.4:-2:0", 7: "slide:0.4:2:0" },
-    done: { 0: "slide:2.0:1:0", 1: "slide:2.0:-1:0" },
-    error: { 0: "slide:0.14:2:0", 1: "slide:0.14:-2:0", 2: "slide:0.14:2:0", 3: "slide:0.14:-2:0" },
-    sleeping: { 0: "slide:3.0:0:-1", 1: "slide:3.0:0:-1", 2: "slide:3.0:0:-1" },
-    tickle: { 0: "slide:0.18:2:0", 1: "slide:0.18:-2:0", 2: "slide:0.18:2:0", 3: "slide:0.18:-2:0", 6: "slide:0.18:2:0", 7: "slide:0.18:-2:0" },
-    happy: { 0: "slide:0.35:2:0", 1: "slide:0.35:-2:0", 4: "slide:0.35:2:0", 5: "slide:0.35:-2:0" },
+    idle: "", thinking: "Thinking…", coding: "Coding…", "coding-b": "Coding…", done: "Done ✦",
+    error: "Error!", sleeping: "", "poke-left": "Hey!", "poke-right": "Hi!",
+    tickle: "Hehe!", petted: "Purrr ♥", happy: "So happy ✦", treat: "Nom nom 🍪",
+    drag: "Wheee!", squish: "Squish!",
 };
 
 const RUNTIMES = new WeakMap();
@@ -195,9 +85,11 @@ function runtimeFor(ctx) {
         const signal = ctx && typeof ctx.CreateSignal === "function" ? ctx.CreateSignal() : null;
         rt = {
             pokeDir: 0, pokeCount: 0, pokedAt: 0, pokeState: "", quip: "", clicks: [], timer: null, signal: signal,
-            petCount: 0, petsAt: 0, happyUntil: 0, particles: [], particleSeq: 0, petTimer: null, particleTimer: null,
-            suppressPressUntil: 0, forceSleep: false, liveOffset: null,
-            drag: { active: false, startX: 0, startY: 0, startFx: 0, startFy: 0, moved: 0 },
+            petCount: 0, petsAt: 0, happyUntil: 0, treatUntil: 0, treatCount: 0, squishUntil: 0, squishTimer: null,
+            dropTimer: null, tossTimer: null, liftSeq: 0,
+            particles: [], particleSeq: 0, petTimer: null, particleTimer: null, treatTimer: null,
+            suppressPressUntil: 0, forceSleep: false, liveOffset: null, hovered: false,
+            drag: { active: false, startX: 0, startY: 0, moved: 0 },
         };
         RUNTIMES.set(ctx, rt);
     }
@@ -237,107 +129,214 @@ function detectMascotState(ctx) {
     return "idle";
 }
 
-function paletteFor(snapshot, dark, state) {
-    let S = dark ? "#d97757" : "#c85e3c";
-    let L = "#e89578";
-    let E = "#141413";
-    let A = STATE_ACCENT[state] || "#88929f";
-    if (state === "coding" || state === "coding-b") A = dark ? "#63c59a" : "#4d6bfe";
-    if (state === "tickle") A = "#e2a45f";
-    return { S: S, L: L, E: E, A: A };
+function accentFor(state, dark) {
+    const pair = STATE_ACCENTS[state] || STATE_ACCENTS.idle;
+    return dark ? pair[0] : pair[1];
 }
 
-function buildRows(ui, rows, pal, state, reducedMotion) {
+function paletteFor(dark, state) {
+    const S = "#D97757";
+    const E = "#141413";
+    const A = dark ? "#E8E4DF" : "#1F1D1B";
+    const accent = accentFor(state, dark);
+    return { S, E, A, accent };
+}
+
+function buildRows(ui, rows, pal, state, reducedMotion, squished) {
     const lines = [];
-    const loops = reducedMotion ? null : (LOOPS[state] || null);
+    const blinkEyes = !reducedMotion && !squished && (state === "idle" || state === "thinking");
+    // When squished, stretch horizontally (cellW=3) and compress vertically (cellH=1.4) for juicy cartoon squash!
+    const cellW = squished ? 2.6 : CELL;
+    const cellH = squished ? 1.35 : CELL;
     for (let r = 0; r < rows.length; r++) {
         const line = rows[r] || "";
         const parts = [];
         let c = 0;
         while (c < line.length) {
             const ch = line[c];
-            if (ch === ".") {
-                parts.push(ui.box({ key: "m.g." + r + "." + c, w: CELL, h: CELL, shrink: false, fill: ui.hex("#00000000") }));
-                c += 1;
-                continue;
-            }
-            if (ch === "E") {
-                parts.push(ui.box({
-                    key: "m.e." + r + "." + c,
-                    w: CELL, h: CELL, shrink: false, fill: ui.hex(pal.S), radius: 0,
-                }, [ui.box({
-                    key: "m.ei." + r + "." + c,
-                    w: CELL, h: CELL, shrink: false, fill: ui.hex(pal.E), radius: 0,
-                    loop: reducedMotion ? undefined : "blink:3.2:0.02",
-                })]));
-                c += 1;
-                continue;
-            }
             let run = 1;
             while (c + run < line.length && line[c + run] === ch) run += 1;
+            if (ch === ".") {
+                parts.push(ui.box({ key: "m.g." + r + "." + c, w: run * cellW, h: cellH, shrink: false, fill: ui.hex("#00000000") }));
+                c += run;
+                continue;
+            }
+            if (ch === "E" && blinkEyes) {
+                parts.push(ui.box({
+                    key: "m.e." + r + "." + c,
+                    w: run * cellW, h: cellH, shrink: false, fill: ui.hex(pal.S),
+                }, [ui.box({
+                    key: "m.ei." + r + "." + c,
+                    w: run * cellW, h: cellH, shrink: false, fill: ui.hex(pal.E),
+                    loop: "blink:3.8:0.025",
+                })]));
+                c += run;
+                continue;
+            }
+            const color = ch === "A" ? pal.A : (ch === "E" ? pal.E : pal.S);
             parts.push(ui.box({
                 key: "m.r." + r + "." + c,
-                w: run * CELL, h: CELL, shrink: false, radius: 0,
-                fill: ui.hex(ch === "A" ? pal.A : (ch === "L" ? pal.L : (ch === "E" ? pal.E : pal.S))),
+                w: run * cellW, h: cellH, shrink: false,
+                fill: ui.hex(color),
             }));
             c += run;
         }
-        const rowProps = {
-            key: "m.row." + r,
-            h: CELL, gap: 0, align: "center", shrink: false,
-        };
-        if (loops && loops[r]) rowProps.loop = loops[r];
-        lines.push(ui.row(rowProps, parts));
+        lines.push(ui.row({ key: "m.row." + r, h: cellH, gap: 0, align: "center", shrink: false }, parts));
     }
     return lines;
 }
 
-function pushParticles(ctx, runtime) {
+function pushParticles(runtime, opts, accent, count) {
+    if (opts && opts.reducedMotion) return;
     const now = nowMs();
-    const colors = ["#f472b6", "#fbbf24", "#f472b6", "#38bdf8", "#f472b6"];
-    for (let i = 0; i < 3; i++) {
+    const colors = [accent, "#FF9EC9", "#FFD37A", "#8FE0FF", "#B59BFF"];
+    const n = count || 3;
+    for (let i = 0; i < n; i++) {
         runtime.particleSeq += 1;
         const seq = runtime.particleSeq;
         runtime.particles.push({
             id: seq,
             symbol: PARTICLES[seq % PARTICLES.length],
             color: colors[seq % colors.length],
-            dx: ((seq % 3) - 1) * 5,
-            dy: -(seq % 4) * 2 - (seq % 2),
             at: now,
         });
     }
-    if (runtime.particles.length > 8) runtime.particles = runtime.particles.slice(-8);
+    if (runtime.particles.length > 7) runtime.particles = runtime.particles.slice(-7);
 }
 
 function scheduleParticleClear(runtime, opts) {
     if (runtime.particleTimer) { try { clearTimeout(runtime.particleTimer); } catch (_e) { /* ignore */ } }
+    if (opts && opts.reducedMotion) {
+        runtime.particles = [];
+        runtime.particleTimer = null;
+        return;
+    }
     runtime.particleTimer = setTimeout(function () {
         runtime.particles = [];
         runtime.particleTimer = null;
         fireRuntime(runtime, opts);
-    }, 1200);
+    }, 1400);
+}
+
+function triggerSquish(ctx, runtime, opts, ms, quip) {
+    const now = nowMs();
+    const dur = ms || SQUISH_MS;
+    runtime.squishUntil = now + dur;
+    if (quip) runtime.quip = quip;
+    if (runtime.squishTimer) { try { clearTimeout(runtime.squishTimer); } catch (_e) { /* ignore */ } }
+    runtime.squishTimer = setTimeout(function () {
+        runtime.squishUntil = 0;
+        runtime.squishTimer = null;
+        fireRuntime(runtime, opts);
+    }, dur);
+    fireRuntime(runtime, opts);
+}
+
+function animateDropToLedge(ctx, runtime, opts, startX, startY) {
+    if (runtime.dropTimer) { try { clearInterval(runtime.dropTimer); } catch (_e) { /* ignore */ } runtime.dropTimer = null; }
+    if (opts && opts.reducedMotion) {
+        runtime.liveOffset = { x: startX, y: 0 };
+        if (opts && typeof opts.update === "function") { try { opts.update({ mascotOffset: { x: startX, y: 0 } }); } catch (_e) { /* ignore */ } }
+        fireRuntime(runtime, opts);
+        return;
+    }
+    let y = startY;
+    let vy = 0;
+    const gravity = 4.2;
+    runtime.dropTimer = setInterval(function () {
+        vy += gravity;
+        y += vy;
+        if (y >= 0) {
+            clearInterval(runtime.dropTimer);
+            runtime.dropTimer = null;
+            const settled = { x: startX, y: 0 };
+            runtime.liveOffset = settled;
+            if (opts && typeof opts.update === "function") {
+                try { opts.update({ mascotOffset: settled }); } catch (_e) { /* ignore */ }
+            }
+            const quips = common.isRu(ctx) ? LAND_QUIPS_RU : LAND_QUIPS_EN;
+            const q = quips[runtime.liftSeq % quips.length];
+            runtime.pokedAt = nowMs();
+            runtime.pokeState = "happy";
+            pushParticles(runtime, opts, accentFor("happy", opts && opts.dark), 4);
+            scheduleParticleClear(runtime, opts);
+            triggerSquish(ctx, runtime, opts, 280, q);
+            if (runtime.timer) { try { clearTimeout(runtime.timer); } catch (_e) { /* ignore */ } }
+            runtime.timer = setTimeout(function () {
+                runtime.pokedAt = 0;
+                runtime.pokeState = "";
+                runtime.quip = "";
+                runtime.timer = null;
+                fireRuntime(runtime, opts);
+            }, 1100);
+            return;
+        }
+        runtime.liveOffset = { x: startX, y: Math.round(y) };
+        fireRuntime(runtime, opts);
+    }, 22);
+}
+
+function tossUp(ctx, runtime, opts) {
+    const base = currentOffset(opts && opts.snapshot, runtime);
+    runtime.forceSleep = false;
+    runtime.liftSeq += 1;
+    const quips = common.isRu(ctx) ? LIFT_QUIPS_RU : LIFT_QUIPS_EN;
+    runtime.quip = quips[runtime.liftSeq % quips.length];
+    pushParticles(runtime, opts, accentFor("drag", opts && opts.dark), 4);
+    scheduleParticleClear(runtime, opts);
+    // Jump up to -110px then fall back with gravity + squish landing!
+    runtime.liveOffset = { x: base.x, y: -110 };
+    fireRuntime(runtime, opts);
+    if (runtime.tossTimer) { try { clearTimeout(runtime.tossTimer); } catch (_e) { /* ignore */ } }
+    runtime.tossTimer = setTimeout(function () {
+        runtime.tossTimer = null;
+        animateDropToLedge(ctx, runtime, opts, base.x, -110);
+    }, 180);
 }
 
 function onPet(ctx, runtime, opts) {
     const now = nowMs();
-    if (runtime.forceSleep) runtime.forceSleep = false;
+    if (runtime.drag.active) return;
+    // Do not wipe out active click/poke/treat/sleep states on accidental hover.
+    if (runtime.forceSleep || (runtime.pokedAt > 0 && now - runtime.pokedAt < POKE_MS) || now < runtime.treatUntil) {
+        fireRuntime(runtime, opts);
+        return;
+    }
     runtime.petCount += 1;
     runtime.petsAt = now;
     const happy = runtime.petCount % 3 === 0;
-    runtime.happyUntil = now + (happy ? 1100 : 700);
-    runtime.pokedAt = 0;
-    runtime.pokeState = "";
+    runtime.happyUntil = now + (happy ? 1300 : 850);
     const quips = common.isRu(ctx) ? PET_QUIPS_RU : PET_QUIPS_EN;
     runtime.quip = quips[(runtime.petCount - 1) % quips.length];
-    pushParticles(ctx, runtime);
+    pushParticles(runtime, opts, accentFor(happy ? "happy" : "petted", opts && opts.dark), 2);
     scheduleParticleClear(runtime, opts);
     if (runtime.petTimer) { try { clearTimeout(runtime.petTimer); } catch (_e) { /* ignore */ } }
     runtime.petTimer = setTimeout(function () {
         runtime.happyUntil = 0;
         runtime.petTimer = null;
         fireRuntime(runtime, opts);
-    }, happy ? 1100 : 700);
+    }, happy ? 1300 : 850);
+    fireRuntime(runtime, opts);
+}
+
+function onTreat(ctx, runtime, opts) {
+    const now = nowMs();
+    runtime.forceSleep = false;
+    runtime.treatCount += 1;
+    runtime.treatUntil = now + TREAT_MS;
+    runtime.pokedAt = 0;
+    runtime.pokeState = "";
+    const quips = common.isRu(ctx) ? TREAT_QUIPS_RU : TREAT_QUIPS_EN;
+    runtime.quip = quips[(runtime.treatCount - 1) % quips.length];
+    pushParticles(runtime, opts, accentFor("treat", opts && opts.dark), 5);
+    scheduleParticleClear(runtime, opts);
+    if (runtime.treatTimer) { try { clearTimeout(runtime.treatTimer); } catch (_e) { /* ignore */ } }
+    runtime.treatTimer = setTimeout(function () {
+        runtime.treatUntil = 0;
+        runtime.quip = "";
+        runtime.treatTimer = null;
+        fireRuntime(runtime, opts);
+    }, TREAT_MS);
     fireRuntime(runtime, opts);
 }
 
@@ -349,19 +348,26 @@ function onPress(ctx, runtime, opts) {
     }
     if (runtime.forceSleep) {
         runtime.forceSleep = false;
-        runtime.quip = common.isRu(ctx) ? "Проснулся!" : "I'm awake!";
-        fireRuntime(runtime, opts);
+        runtime.quip = common.isRu(ctx) ? "Проснулся! ✦" : "I'm awake! ✦";
+        pushParticles(runtime, opts, accentFor("happy", opts && opts.dark), 3);
+        scheduleParticleClear(runtime, opts);
     }
     runtime.clicks = runtime.clicks.filter(function (t) { return now - t <= TICKLE_WINDOW_MS; });
     runtime.clicks.push(now);
     runtime.pokeDir = (runtime.pokeDir + 1) % 2;
     runtime.pokeCount += 1;
     runtime.happyUntil = 0;
-    const tickle = runtime.clicks.length >= 4;
+    const tickle = runtime.clicks.length >= 3;
     runtime.pokeState = tickle ? "tickle" : (runtime.pokeDir === 0 ? "poke-left" : "poke-right");
     runtime.pokedAt = now;
     const quips = common.isRu(ctx) ? QUIPS_RU : QUIPS_EN;
-    runtime.quip = quips[(runtime.pokeCount - 1) % quips.length];
+    const q = tickle
+        ? (common.isRu(ctx) ? "Хи-хи, щекотно! ✦" : "Hehe, that tickles! ✦")
+        : quips[(runtime.pokeCount - 1) % quips.length];
+    pushParticles(runtime, opts, accentFor(runtime.pokeState, opts && opts.dark), tickle ? 5 : 2);
+    scheduleParticleClear(runtime, opts);
+    // Every click gives a juicy tactile squish!
+    triggerSquish(ctx, runtime, opts, tickle ? 260 : SQUISH_MS, q);
     if (runtime.timer) { try { clearTimeout(runtime.timer); } catch (_e) { /* ignore */ } }
     runtime.timer = setTimeout(function () {
         runtime.pokedAt = 0;
@@ -377,26 +383,12 @@ function onPress(ctx, runtime, opts) {
     fireRuntime(runtime, opts);
 }
 
-function dragPoint(ev) {
-    if (!ev) return null;
-    if (typeof ev.fx === "number" && isFinite(ev.fx)) {
-        return [ev.fx, typeof ev.fy === "number" && isFinite(ev.fy) ? ev.fy : 0];
-    }
-    if (typeof ev.nx === "number" && isFinite(ev.nx)) {
-        return [ev.nx, typeof ev.ny === "number" && isFinite(ev.ny) ? ev.ny : 0];
-    }
-    if (typeof ev.x === "number" && typeof ev.y === "number" && ev.width > 0 && ev.height > 0) {
-        return [ev.x / ev.width, ev.y / ev.height];
-    }
-    return null;
-}
-
 function currentOffset(snapshot, runtime) {
     if (runtime.liveOffset) return { x: runtime.liveOffset.x, y: runtime.liveOffset.y };
     const off = snapshot && snapshot.mascotOffset;
     return {
-        x: common.clamp(off && off.x, -320, 40) || 0,
-        y: common.clamp(off && off.y, -90, 20) || 0,
+        x: common.clamp(off && off.x, -600, 60) || 0,
+        y: common.clamp(off && off.y, -320, 0) || 0,
     };
 }
 
@@ -405,12 +397,16 @@ function onDragMask(ctx, runtime, opts, ev) {
     const phase = String(ev.phase || "");
     const now = nowMs();
     if (phase === "down") {
+        if (runtime.dropTimer) { try { clearInterval(runtime.dropTimer); } catch (_e) { /* ignore */ } runtime.dropTimer = null; }
         const base = currentOffset(opts && opts.snapshot, runtime);
         runtime.drag.active = true;
         runtime.drag.startX = base.x;
         runtime.drag.startY = base.y;
         runtime.drag.moved = 0;
         runtime.liveOffset = { x: base.x, y: base.y };
+        runtime.liftSeq += 1;
+        const quips = common.isRu(ctx) ? LIFT_QUIPS_RU : LIFT_QUIPS_EN;
+        runtime.quip = quips[runtime.liftSeq % quips.length];
         return;
     }
     if (phase === "move" && runtime.drag.active) {
@@ -418,24 +414,38 @@ function onDragMask(ctx, runtime, opts, ev) {
         const dy = Number(ev.dy) || 0;
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > runtime.drag.moved) runtime.drag.moved = dist;
-        const x = common.clamp(runtime.drag.startX + dx, -320, 40);
-        const y = common.clamp(runtime.drag.startY + dy, -90, 20);
+        // Free 1:1 lifting up into the air and sliding along the panel!
+        const x = common.clamp(runtime.drag.startX + dx, -600, 60);
+        const y = common.clamp(runtime.drag.startY + dy, -320, 12);
         runtime.liveOffset = { x: x, y: y };
-        if (dist >= 4) runtime.suppressPressUntil = now + 150;
+        if (dist >= 4) runtime.suppressPressUntil = now + 400;
         fireRuntime(runtime, opts);
         return;
     }
     if (phase === "up" && runtime.drag.active) {
-        const moved = runtime.drag.moved >= 4 && !ev.cancelled;
+        const moved = runtime.drag.moved >= 4;
         runtime.drag.active = false;
-        if (moved) {
+        if (moved && !ev.cancelled) {
             const final = runtime.liveOffset || currentOffset(opts && opts.snapshot, runtime);
-            runtime.suppressPressUntil = now + 150;
-            if (opts && typeof opts.update === "function") {
-                try { opts.update({ mascotOffset: { x: final.x, y: final.y } }); } catch (_e) { /* ignore */ }
+            runtime.suppressPressUntil = now + 400;
+            if (final.y < -14) {
+                // Dropped from the air -> gravity fall + squish bounce landing on the panel!
+                animateDropToLedge(ctx, runtime, opts, final.x, final.y);
+            } else {
+                const settled = { x: final.x, y: 0 };
+                runtime.liveOffset = null;
+                if (opts && typeof opts.update === "function") {
+                    try { opts.update({ mascotOffset: settled }); } catch (_e) { /* ignore */ }
+                }
+                triggerSquish(ctx, runtime, opts, 180, "");
             }
         } else {
-            runtime.liveOffset = null;
+            const final = runtime.liveOffset || currentOffset(opts && opts.snapshot, runtime);
+            if (final.y < -14) {
+                animateDropToLedge(ctx, runtime, opts, final.x, final.y);
+            } else {
+                runtime.liveOffset = null;
+            }
         }
         fireRuntime(runtime, opts);
     }
@@ -452,13 +462,27 @@ async function openContextMenu(ctx, runtime, opts) {
             label: "Clawd",
             align: "end",
             items: [
-                { id: "sleep", title: ru ? "Усыпить" : "Sleep", checked: runtime.forceSleep },
+                { id: "squish", title: ru ? "Сжать крабика ✦" : "Squish Clawd ✦" },
+                { id: "toss", title: ru ? "Подбросить вверх ↑" : "Toss up ↑" },
+                { id: "pet", title: ru ? "Погладить ♥" : "Pet Clawd ♥" },
+                { id: "treat", title: ru ? "Угостить печенькой 🍪" : "Give a cookie 🍪" },
+                { id: "sleep", title: ru ? "Вздремнуть на панельке" : "Take a nap", checked: runtime.forceSleep },
                 { id: "wake", title: ru ? "Разбудить" : "Wake up", enabled: runtime.forceSleep },
-                { id: "reset", title: ru ? "Сбросить позицию" : "Reset position" },
+                { id: "reset", title: ru ? "Вернуть на правый край" : "Reset position" },
             ],
         });
     } catch (_e) { return; }
-    if (picked === "sleep") {
+    if (picked === "squish") {
+        pushParticles(runtime, opts, accentFor("squish", opts && opts.dark), 4);
+        scheduleParticleClear(runtime, opts);
+        triggerSquish(ctx, runtime, opts, 420, ru ? "Ой, сплющил! ✦" : "Squiiish! ✦");
+    } else if (picked === "toss") {
+        tossUp(ctx, runtime, opts);
+    } else if (picked === "pet") {
+        onPet(ctx, runtime, opts);
+    } else if (picked === "treat") {
+        onTreat(ctx, runtime, opts);
+    } else if (picked === "sleep") {
         runtime.forceSleep = true;
         runtime.pokedAt = 0;
         runtime.pokeState = "";
@@ -466,15 +490,44 @@ async function openContextMenu(ctx, runtime, opts) {
         fireRuntime(runtime, opts);
     } else if (picked === "wake") {
         runtime.forceSleep = false;
+        runtime.quip = ru ? "Доброе утро! ✦" : "Good morning! ✦";
         fireRuntime(runtime, opts);
     } else if (picked === "reset") {
         runtime.forceSleep = false;
-        runtime.liveOffset = { x: 0, y: 0 };
+        runtime.liveOffset = null;
         if (opts && typeof opts.update === "function") {
             try { opts.update({ mascotOffset: { x: 0, y: 0 } }); } catch (_e) { /* ignore */ }
         }
         fireRuntime(runtime, opts);
     }
+}
+
+function bubbleStyle(snapshot, ctx, dark) {
+    const skin = common.skinId(snapshot, ctx);
+    const glass = skin === "liquid-glass";
+    const m3 = skin === "material-you";
+    let tk = null;
+    try { tk = ds.resolve(snapshot, dark, ctx); } catch (_e) { tk = null; }
+    const text = (tk && tk.semantic && tk.semantic.onSurface) || (dark ? "#F5F7FA" : "#14161A");
+    if (glass) {
+        return {
+            fill: dark ? common.withAlpha("#181c26", 0.80) : common.withAlpha("#ffffff", 0.88),
+            border: dark ? common.withAlpha("#ffffff", 0.24) : common.withAlpha("#0f172a", 0.14),
+            borderWidth: 1,
+            text: text,
+        };
+    }
+    if (m3) {
+        const bg = (tk && tk.semantic && tk.semantic.secondaryContainer) || (dark ? "#332D41" : "#E8DEF8");
+        const fg = (tk && tk.semantic && tk.semantic.onSecondaryContainer) || text;
+        return { fill: bg, border: "#00000000", borderWidth: 0, text: fg };
+    }
+    return {
+        fill: dark ? "#1c202a" : "#ffffff",
+        border: dark ? "#2e3442" : "#d4d8e3",
+        borderWidth: 1,
+        text: text,
+    };
 }
 
 function renderMascot(ui, ctx, snapshot, opts) {
@@ -489,82 +542,164 @@ function renderMascot(ui, ctx, snapshot, opts) {
     const now = nowMs();
     const active = rt.pokedAt > 0 && now - rt.pokedAt < ((rt.pokeState === "tickle") ? TICKLE_MS : POKE_MS);
     const happyNow = now < rt.happyUntil;
+    const treatNow = now < rt.treatUntil;
+    const squished = now < rt.squishUntil;
+    const airborne = rt.drag.active || (rt.liveOffset && rt.liveOffset.y < -12);
     const detected = rt.forceSleep ? "sleeping" : (opts.state || detectMascotState(ctx));
-    let state = active ? rt.pokeState : (happyNow ? (rt.petCount % 3 === 0 ? "happy" : "petted") : detected);
-    if (!active && !happyNow && state === "coding" && opts.frame === 1) state = "coding-b";
+    let state = airborne
+        ? "drag"
+        : (treatNow
+            ? "treat"
+            : (active
+                ? rt.pokeState
+                : (happyNow ? (rt.petCount % 3 === 0 ? "happy" : "petted") : detected)));
+    if (!active && !happyNow && !treatNow && !airborne && state === "coding" && opts.frame === 1) state = "coding-b";
+
     const rows = SPRITES[state] || IDLE;
-    const pal = paletteFor(snapshot, dark, state);
-    const shift = active && state === "poke-left" ? -1 : (active && state === "poke-right" ? 1 : 0);
-    const snapping = { snapshot: snapshot };
-    const slotOpts = Object.assign({}, opts, snapping, { snapshot: snapshot });
+    const pal = paletteFor(dark, state);
+    const bubble = bubbleStyle(snapshot, ctx, dark);
+    const shift = !reducedMotion && active && state === "poke-left" ? -2 : (!reducedMotion && active && state === "poke-right" ? 2 : 0);
+    const slotOpts = Object.assign({}, opts, { snapshot: snapshot, dark: dark, reducedMotion: reducedMotion });
     const offset = currentOffset(snapshot, rt);
 
-    const crab = ui.frame({
+    const spriteColumn = ui.frame({
+        key: "excode.mascot.sprite",
+        direction: "col",
+        gap: 0,
+        align: "center",
+        justify: "end",
+        shrink: true,
+        minH: rows.length * CELL,
+        loop: !reducedMotion && !squished && !airborne && (state === "idle" || state === "sleeping") ? "slide:3.2:0:-2" : undefined,
+    }, buildRows(ui, rows, pal, state, reducedMotion, squished));
+
+    const liveParticles = reducedMotion ? [] : rt.particles.filter(function (item) { return now - item.at < 1400; });
+    const stateLabel = (common.isRu(ctx) ? STATE_LABELS_RU : STATE_LABELS_EN)[state] || "";
+    const speechText = (active || happyNow || treatNow || airborne || squished) && rt.quip ? rt.quip : stateLabel;
+    // Only show speech bubble on interaction, hover, or active thinking/coding (never permanently stuck on old errors).
+    const showBubble = Boolean(speechText) && (active || happyNow || treatNow || airborne || squished || rt.hovered || state === "thinking" || state === "coding");
+
+    const companionChildren = [];
+
+    if (showBubble || liveParticles.length) {
+        const bubbleRowChildren = [];
+        if (liveParticles.length) {
+            bubbleRowChildren.push(ui.row({
+                key: "excode.mascot.particles",
+                align: "center",
+                gap: 2,
+                shrink: true,
+            }, liveParticles.map(function (item) {
+                const age = (now - item.at) / 1400;
+                return ui.text(item.symbol, {
+                    key: "excode.mascot.particle." + item.id,
+                    size: 11,
+                    weight: "bold",
+                    color: ui.hex(common.withAlpha(item.color, Math.max(0.2, 1 - age))),
+                    noWrap: true,
+                });
+            })));
+        }
+        if (showBubble) {
+            bubbleRowChildren.push(ui.row({
+                key: "excode.mascot.bubble",
+                align: "center",
+                gap: 5,
+                px: 9,
+                py: 3,
+                radius: 999,
+                shrink: true,
+                fill: ui.hex(bubble.fill),
+                border: ui.hex(bubble.border),
+                borderWidth: bubble.borderWidth,
+            }, [
+                ui.box({ key: "excode.mascot.dot", w: 5, h: 5, radius: 999, shrink: false, fill: ui.hex(pal.accent) }),
+                ui.text(speechText, {
+                    key: "excode.mascot.label",
+                    size: 11,
+                    weight: "medium",
+                    color: ui.hex(bubble.text),
+                    noWrap: true,
+                }),
+            ]));
+        }
+        companionChildren.push(ui.row({
+            key: "excode.mascot.speech-wrap",
+            align: "center",
+            justify: "end",
+            gap: 4,
+            mb: 3,
+            shrink: true,
+        }, bubbleRowChildren));
+    }
+
+    companionChildren.push(spriteColumn);
+
+    const mascotInteractive = ui.frame({
         key: opts.key || "excode.mascot.clawd",
         direction: "col",
         role: "button",
         label: "Clawd",
-        help: common.isRu(ctx) ? "Потяните или погладьте Clawd" : "Drag or pet Clawd",
+        help: common.isRu(ctx)
+            ? "Клик — сжать и потыкать · Тянуть вверх — поднять · Навести — погладить · ПКМ — меню"
+            : "Click to squish/poke · Drag up to lift · Hover to pet · Right-click for menu",
         helpSide: "top",
         focusable: true,
         cursor: rt.drag.active ? "grabbing" : "grab",
         shrink: true,
-        gap: 0,
+        align: "end",
+        justify: "end",
+        gap: 2,
+        px: 4,
+        pt: 2,
+        pb: 0,
+        mb: 0,
+        mr: 28,
+        fill: ui.hex("#00000000"),
         offset: { x: offset.x + shift, y: offset.y },
-        pressScale: 0.94,
-        hoverTransition: 0.12,
+        pressScale: 0.90,
+        hoverTransition: 0.14,
         onPress: function () { onPress(ctx, rt, slotOpts); },
         onHover: function (ev) {
-            if (ev && ev.entered) onPet(ctx, rt, slotOpts);
+            if (ev && ev.entered) {
+                rt.hovered = true;
+                onPet(ctx, rt, slotOpts);
+            } else if (ev && ev.left) {
+                rt.hovered = false;
+                fireRuntime(rt, slotOpts);
+            }
         },
         onDrag: function (ev) { onDragMask(ctx, rt, slotOpts, ev); },
         onContextMenu: function () { return openContextMenu(ctx, rt, slotOpts); },
-    }, buildRows(ui, rows, pal, state, reducedMotion));
-
-    const liveParticles = rt.particles.filter(function (item) { return now - item.at < 1200; });
-    const crabVisual = liveParticles.length
-        ? ui.row({ key: (opts.key || "excode.mascot.clawd") + ".wrap", align: "end", gap: 2, shrink: true }, [
-            ui.row({ key: "excode.mascot.particles", align: "end", gap: 2, shrink: true, pb: 8 }, liveParticles.map(function (item) {
-                const age = (now - item.at) / 1200;
-                return ui.text(item.symbol, {
-                    key: "excode.mascot.particle." + item.id,
-                    size: 10,
-                    weight: "bold",
-                    color: ui.hex(common.withAlpha(item.color, Math.max(0.15, 1 - age))),
-                    noWrap: true,
-                });
-            })),
-            crab,
-        ])
-        : crab;
-
-    const label = (common.isRu(ctx) ? STATE_LABELS_RU : STATE_LABELS_EN)[state] || "Clawd";
-    const accent = pal.A;
-    const pillText = active && rt.quip ? rt.quip : label;
-    const pill = ui.row({
-        key: "excode.mascot.pill",
-        align: "center", gap: 6, px: 8, py: 3, radius: 999,
-        fill: ui.hex(dark ? "#1b1e26" : "#ffffff"),
-        border: ui.hex(dark ? "#2c3038" : "#d4d8e3"),
-        borderWidth: 1, shrink: true,
-    }, [
-        ui.box({ key: "excode.mascot.dot", w: 6, h: 6, radius: 999, fill: ui.hex(accent), shrink: false }),
-        ui.text(pillText, { key: "excode.mascot.label", size: 11, weight: "medium", color: ui.hex(dark ? "#acb5c0" : "#4a4f5a"), noWrap: true }),
-    ]);
+    }, companionChildren);
 
     if (opts.placement === "inline") {
-        return ui.row({ key: (opts.key || "excode.mascot") + ".inline", align: "center", justify: "center", gap: 6 }, [pill, crabVisual]);
+        return ui.row({ key: (opts.key || "excode.mascot") + ".inline", align: "end", justify: "center", gap: 8 }, [mascotInteractive]);
     }
     return ui.row({
         key: opts.rowKey || "excode.mascot.row",
         w: "full",
         justify: "end",
         align: "end",
-        pr: 8,
-        pb: 0,
-        gap: 6,
+        pr: 4,
+        pb: 5,
+        mb: 0,
+        mr: 0,
+        gap: 0,
         shrink: true,
-    }, [pill, crabVisual]);
+    }, [mascotInteractive]);
 }
 
-module.exports = { renderMascot: renderMascot, detectMascotState: detectMascotState };
+function dispose(ctx) {
+    const rt = RUNTIMES.get(ctx);
+    if (!rt) return;
+    if (rt.dropTimer) { try { clearInterval(rt.dropTimer); } catch (_e) { /* ignore */ } rt.dropTimer = null; }
+    const timeouts = ["timer", "squishTimer", "petTimer", "particleTimer", "treatTimer", "tossTimer"];
+    for (let i = 0; i < timeouts.length; i++) {
+        const k = timeouts[i];
+        if (rt[k]) { try { clearTimeout(rt[k]); } catch (_e) { /* ignore */ } rt[k] = null; }
+    }
+    RUNTIMES.delete(ctx);
+}
+
+module.exports = { renderMascot: renderMascot, detectMascotState: detectMascotState, dispose: dispose };

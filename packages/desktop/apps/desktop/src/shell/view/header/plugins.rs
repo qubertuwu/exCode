@@ -298,31 +298,44 @@ fn details_button(s: &App, p: &Pal, info: &SessionInfo, scope: &str) -> Option<E
         let tooltip = plugin_message(s, "details", lang, "tooltip", "Session details");
         let keys = details_keycaps(s);
 
+        let m3 = opencode_ui::excode_style::is_material_you();
+        let sz = if m3 { 32.0 } else { 28.0 };
         let mut btn = row()
             .role("button")
             .label(title.as_ref())
             .has_popup(rune::HasPopup::Dialog)
             .expanded(open)
             .help(tooltip.into_owned())
-            .size(28.0, 28.0)
+            .size(sz, sz)
             .center()
-            .radius(6.0)
-            .hover(p.hover)
-            .press(p.pressed)
+            .radius(if m3 { 999.0 } else { 6.0 })
+            .hover(if m3 { rune::Color::TRANSPARENT } else { p.hover })
+            .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed })
             .on_press(|s: &mut App, tx: &mut Tx| {
                 commands::run_command(s, "details.toggle", tx);
             })
             .child(
-                icon(plugin_icons::resolve("details", "window-analytics"), 16.0)
-                    .color(if open { p.icon } else { p.icon_muted }),
+                icon(plugin_icons::resolve("details", "window-analytics"), if m3 { 17.0 } else { 16.0 })
+                    .color(if m3 { p.on_secondary_container } else if open { p.icon } else { p.icon_muted }),
             );
         if !keys.is_empty() {
             btn = btn.help_keys(keys.iter());
         }
-        if open {
+        if open && !m3 {
             btn = btn.fill(p.pressed);
         }
-        btn
+        if m3 {
+            let fill = if open { p.bg_accent } else { p.row_active };
+            opencode_ui::excode_fx::m3_cookie_button(
+                opencode_ui::excode_fx::interactive_pill(btn),
+                fill,
+                p.accent,
+                p.dark,
+                10.0,
+            )
+        } else {
+            btn
+        }
     }))
 }
 

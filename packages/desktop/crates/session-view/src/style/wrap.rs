@@ -611,7 +611,7 @@ fn code_card_inner(p: &Pal, card: El, c: &rune_kit::CodeFrame<'_>, m: &CodeCardM
         .pin(Some(-24.0), Some(-3.0), Some(-3.0), Some(-8.0))
         .clip_fade_linear(24.0, 0.0, 0.0, 8.0)
         .inert()
-        .child(el().w_full().h_full().radius(5.0).fill(p.code_bg));
+        .child(el().w_full().h_full().radius(opencode_ui::excode_style::radius::CARD).fill(opencode_ui::excode_style::code_surface_fill(p)));
     let buttons = row()
         .key("code-actions")
         .gap(2.0)
@@ -621,9 +621,9 @@ fn code_card_inner(p: &Pal, card: El, c: &rune_kit::CodeFrame<'_>, m: &CodeCardM
         .children(wrap)
         .child(copy);
     // It also shows while the keyboard is on it or a plugin's action beside it
-    // (`markdown.css:379-382`'s `:focus-within`), and always where nothing hovers: its
-    // `opacity: 0` is `@media (hover: hover)` only (`markdown.css:359`).
-    let idle = if hover_none() { 1.0 } else { 0.0 };
+    // (`markdown.css:379-382`'s `:focus-within`), and never hides completely: the copy button
+    // stays readable in the block's top-right corner at rest (0.85) and lights to 1.0 on hover.
+    let idle = if hover_none() { 1.0 } else { 0.85 };
     col()
         .w_full()
         .hover_group_focus()
@@ -637,8 +637,8 @@ fn wrap_button_face(p: &Pal, wrapped: bool) -> El {
     let label = if wrapped { opencode_i18n::t!("ui.message.unwrapLines") } else { opencode_i18n::t!("ui.message.wrapLines") };
     row()
         .key("wrap").role("button").label(label).help(label).help_above()
-        .size(24.0, 24.0).center().radius(6.0).focus_default(p).hover(p.hover).press(p.pressed)
-        .child(icon(&ic::TEXT_WRAP, 16.0).color(p.icon_muted))
+        .size(24.0, 24.0).center().radius(opencode_ui::excode_style::radius::PILL).focus_default(p).hover(p.hover).press(p.pressed)
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::TEXT_WRAP), 16.0).color(p.icon_muted))
 }
 
 /// The 24 pt ghost button that toggles soft-wrapping for one code block (`markdown.tsx:240-264`).
@@ -738,8 +738,46 @@ fn resolve_open_code_in(t: &Transcript, src: &CodeSourceRef, local_index: usize,
 
 /// The 24 pt ghost button that copies a code block, reusing `copied::icon_button_lazy` so
 /// `"code-copy-<hash>"` hashing/formatting stays deferred until a code tick is active or pressed.
+/// The code block's copy control: a 24 pt ghost button everywhere, and Material You's compact
+/// 28 pt tonal icon button (`surface_container_high`, `primary_container` on hover,
+/// `on_surface_variant` glyph) per spec 2.1. Both wire the real clipboard action.
 fn copy_button<S: TimelineHost>(p: &Pal, done: bool, abs_index: usize, payload: CopyPayload) -> El {
     let glyph = icon(if done { &ic::CHECK } else { &ic::OUTLINE_COPY }, 16.0).color(p.icon_muted);
+    let copy = move |s: &mut S| match &payload {
+        CopyPayload::Lazy { src, local_index, expected_len } => s
+            .with_transcript(src.session.as_str(), |t| resolve_open_code_in(t, src, *local_index, *expected_len))
+            .flatten(),
+        CopyPayload::Owned(text) => Some(text.clone()),
+    };
+    let copy_key = move |body: &str| {
+        let mut buf = [0u8; CODE_COPY_KEY_LEN];
+        format_code_copy_key(&mut buf, code_copy_hash(abs_index, body)).to_owned()
+    };
+    if opencode_ui::excode_style::is_material_you() {
+        let label = if done { opencode_i18n::t!("ui.message.copied") } else { opencode_i18n::t!("ui.message.copy") };
+        return row()
+            .key("copy")
+            .role("button")
+            .label(label)
+            .help(label)
+            .help_open(done)
+            .help_above()
+            .size(28.0, 28.0)
+            .center()
+            .radius(opencode_ui::excode_style::radius::PILL)
+            .fill(p.layer2)
+            .hover(p.bg_accent)
+            .focus_default(p)
+            .press(p.pressed)
+            .child(glyph)
+            .on_press(move |s: &mut S, tx: &mut Tx| {
+                if let Some(copied) = copy(s) {
+                    let key = copy_key(&copied);
+                    tx.copy(copied);
+                    crate::copied::mark_copied(s, key, tx);
+                }
+            });
+    }
     crate::copied::icon_button_lazy::<S>(
         p,
         "copy",
@@ -747,15 +785,7 @@ fn copy_button<S: TimelineHost>(p: &Pal, done: bool, abs_index: usize, payload: 
         opencode_i18n::t!("ui.message.copy"),
         true,
         glyph,
-        move |s| match &payload {
-            CopyPayload::Lazy { src, local_index, expected_len } => s
-                .with_transcript(src.session.as_str(), |t| resolve_open_code_in(t, src, *local_index, *expected_len))
-                .flatten(),
-            CopyPayload::Owned(text) => Some(text.clone()),
-        },
-        move |body| {
-            let mut buf = [0u8; CODE_COPY_KEY_LEN];
-            format_code_copy_key(&mut buf, code_copy_hash(abs_index, body)).to_owned()
-        },
+        copy,
+        copy_key,
     )
 }

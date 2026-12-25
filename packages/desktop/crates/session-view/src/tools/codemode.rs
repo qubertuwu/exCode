@@ -359,7 +359,9 @@ fn mcp_trigger_button_face(p: &Pal, c: &Call, d: Display, expandable: bool, titl
             .role("button")
             .label(format!("{called} {}", c.name))
             .expanded(d.open())
-            .radius(4.0)
+            .px(12.0)
+            .py(6.0)
+            .radius(opencode_ui::excode_style::radius::CARD)
             .focus_default(p)
             .hover_group_focus()
             .hover_motion(HOVER_FADE, HOVER_FADE);

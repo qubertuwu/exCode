@@ -117,7 +117,7 @@ fn preset_row_inner(
     let name_el = matched_name(p, offer_name(&d.r.model.name, d.offer), mark);
     // Keep the effort and speed beside the name, as in the composer. The provider gets
     // only the space left after these and the fixed-width action slot (preset-menu.css).
-    let mut name_group = row()
+    let name_group = row()
         .key("preset-name")
         .gap(6.0)
         .center_y()
@@ -125,25 +125,45 @@ fn preset_row_inner(
         .min_w(0.0)
         .shrink()
         .child(name_el);
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let mut meta = row().key("preset-meta").gap(6.0).center_y().shrink();
     if let Some(variant) = d.r.preset.variant.as_deref() {
         let eff = effort_label(variant);
-        name_group = name_group.child(text(eff).font(ROW_TEXT).color(super::effort_ink(p)));
+        meta = meta.child(
+            row().key("effort-badge").h(if m3 { 20.0 } else { 18.0 }).px(if m3 { 8.0 } else { 6.0 }).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+                .fill(if m3 { p.layer3 } else { p.layer2 })
+                .border(if m3 { 0.0 } else { 0.5 }, if m3 { Color::TRANSPARENT } else { p.border })
+                .center()
+                .child(text(eff).font(TextStyle::new(10.5, 530.0).lh(14.0)).color(if m3 { p.text } else { p.muted })),
+        );
     }
     if let Some(sp) = d.r.preset.speed.as_deref() {
-        name_group = name_group.child(speed_mark(p, sp, d.offered));
+        meta = meta.child(
+            row().key("speed-badge").h(if m3 { 20.0 } else { 18.0 }).px(if m3 { 8.0 } else { 6.0 }).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+                .fill(if m3 { p.layer3 } else { p.layer2 })
+                .border(if m3 { 0.0 } else { 0.5 }, if m3 { Color::TRANSPARENT } else { p.border })
+                .center().child(speed_mark(p, sp, d.offered)),
+        );
     }
     if let Some(host) = d.host {
         // Keep short providers at their natural width so the discount follows immediately.
-        // When space runs out, fade the provider (including its separator) before the name.
-        name_group = name_group.child(
-            text(format!("·  {host}"))
-                .key("preset-host")
-                .font(ROW_TEXT)
-                .color(p.faint)
-                .truncate_fade()
-                .shrink_by(1000.0)
-                .help_when_truncated(host)
-                .help_above(),
+        // When space runs out, ellipsize the provider before the name.
+        meta = meta.child(
+            row().key("preset-host-badge").h(18.0).px(6.0).py(2.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
+                .fill(p.layer2).border(0.5, p.border).shrink().max_w(140.0).center()
+                .help(host.to_owned())
+                .child(
+                    text(format!("·  {host}"))
+                        .key("preset-host")
+                        .font(TextStyle::new(10.5, 530.0).lh(14.0))
+                        .color(p.muted)
+                        .truncate()
+                        .shrink()
+                        .min_w(0.0)
+                        .help_when_truncated(host)
+                        .help_above(),
+                ),
         );
     }
     if let Some(offer) = d.offer {
@@ -151,7 +171,7 @@ fn preset_row_inner(
         if let Some(date) = dated_offer_label(offer) {
             tag = tag.help(date).help_above();
         }
-        name_group = name_group.child(tag);
+        meta = meta.child(tag);
     }
 
     let fav_label = if is_preset {
@@ -175,7 +195,7 @@ fn preset_row_inner(
             .tab_index(-1)
             .preserve_focus_on_press(true)
             .size(22.0, 22.0)
-            .radius(4.0)
+            .radius(opencode_ui::excode_style::radius::PILL)
             .center()
             .hover(p.hover)
             .child(icon(star_glyph, 14.0).color(star_color)),
@@ -206,10 +226,10 @@ fn preset_row_inner(
         .w_full()
         .h(ROW_H)
         .pl(8.0)
-        .pr(5.0)
+        .pr(12.0)
         .gap(8.0)
         .center_y()
-        .radius(5.0)
+        .radius(opencode_ui::excode_style::radius::ROW)
         .fill(if d.is_active {
             p.pressed
         } else {
@@ -217,6 +237,7 @@ fn preset_row_inner(
         })
         .child(maker_icon(p, pk, d.r.model))
         .child(name_group)
+        .child(meta)
         .child(actions);
     if !d.is_active && !matches!(d.drag, Some((_, Placement::Lifted(_)))) {
         line = if d.drag.is_some() {
@@ -368,7 +389,9 @@ fn matched_name(p: &Pal, name: &str, mark: Option<Range<usize>>) -> El {
     label
         .font(ROW_TEXT)
         .color(p.text)
-        .truncate_fade()
+        .shrink()
+        .min_w(0.0)
+        .truncate()
         .help_when_truncated(name)
         .help_above()
 }

@@ -16,31 +16,49 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
     let m3 = opencode_ui::excode_style::is_material_you();
     let skinned = glass || m3;
     let room = chevron;
-    let el = row()
+    let m3_r = opencode_ui::excode_style::m3_button_radius();
+    let is_agent = key == "agent";
+    let is_model = key == "model";
+    let m3_corners: [f32; 4] = if is_agent {
+        // M3 Expressive Connected Button Group — leading segment (pill outer left, 4pt inner seam).
+        [17.0, 4.0, 4.0, 17.0]
+    } else if is_model {
+        // M3 Expressive Connected Button Group — trailing segment (4pt inner seam, pill outer right).
+        [4.0, 17.0, 17.0, 4.0]
+    } else {
+        [m3_r; 4]
+    };
+    let m3_fill = if is_agent { p.bg_accent } else { p.row_active };
+    let m3_ink = if is_agent { p.icon_contrast } else { p.on_secondary_container };
+    let mut el = row()
         .key(key)
         .role("button")
-        .h(if skinned { 30.0 } else { 28.0 })
-        .pl(if skinned { 12.0 } else { 11.0 })
-        .pr(if skinned { 12.0 } else if room { 7.0 } else { 11.0 })
+        .h(if m3 { 34.0 } else if skinned { 30.0 } else { 28.0 })
+        .pl(if m3 { if is_model { 10.0 } else { 13.0 } } else if skinned { 12.0 } else { 11.0 })
+        .pr(if m3 { if room { if is_agent { 8.0 } else { 10.0 } } else { 12.0 } } else if skinned { 12.0 } else if room { 7.0 } else { 11.0 })
         .py(if m3 { 4.0 } else if skinned { 5.0 } else { 0.0 })
-        .gap(4.0)
+        .gap(5.0)
         .center_y()
-        .radius(if skinned { 999.0 } else { 6.0 })
-        .fill(if m3 { p.layer3 } else if glass { if opencode_ui::excode_style::glass_tinted() { p.frost } else { Color::WHITE.alpha(if p.dark { 0.18 } else { 0.62 }) } } else { Color::TRANSPARENT })
+        .fill(if m3 { m3_fill } else if glass { p.bg_accent } else { Color::TRANSPARENT })
         .border(0.0, Color::TRANSPARENT)
-        .hover(p.hover)
-        .press(p.pressed)
+        .hover(if m3 { opencode_ui::palette::over(m3_fill, m3_ink, 0.08) } else { p.hover })
+        .press(if m3 { opencode_ui::palette::over(m3_fill, m3_ink, 0.14) } else { p.pressed })
         .focus_inset(p)
         .child(label)
         .children(room.then(|| {
-            icon(&ic::CHEVRON_DOWN, 16.0)
+            icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0)
                 .key("chevron")
-                .color(if open { p.icon } else { p.icon_muted })
+                .color(if m3 { m3_ink } else if open { p.icon } else { p.icon_muted })
                 .opacity_motion(INSTANT)
         }));
+    el = if m3 {
+        el.corners(m3_corners)
+    } else {
+        el.radius(opencode_ui::excode_style::radius::PILL)
+    };
     let el = opencode_ui::excode_fx::interactive_pill(el);
     if m3 {
-        opencode_ui::excode_fx::m3_surface(el, 999.0, p.accent, p.dark)
+        opencode_ui::excode_fx::m3_surface_corners(el, m3_corners, p.accent, p.dark)
     } else if glass {
         opencode_ui::excode_fx::glass_surface(
             el,

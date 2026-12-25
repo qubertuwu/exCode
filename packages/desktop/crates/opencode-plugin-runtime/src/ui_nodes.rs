@@ -89,8 +89,14 @@ pub fn rendering() -> Option<Rc<str>> {
     RENDER_STACK.with_borrow(|s| s.active().and_then(|c| c.plugin.clone()))
 }
 
-/// Icon `name`: the rendering plugin's own (`icons/<name>.svg`), else the host's or the app's.
+/// Icon `name`: Material Symbols Rounded when Material You is active, else the rendering
+/// plugin's own (`icons/<name>.svg`), else the host's or the app's.
 pub fn named_icon(name: &str) -> IconSource {
+    if opencode_ui::excode_style::is_material_you()
+        && let Some(m3) = opencode_ui::m3_icons::by_name(name)
+    {
+        return IconSource::Static(m3);
+    }
     icons::resolve(rendering().as_deref().unwrap_or_default(), name)
 }
 
@@ -223,7 +229,9 @@ fn frame_inner(wire: &dyn controls::wire_ops::NodeWireOps, a: &mut NodeArgs) -> 
         out = out.border_sides([w(0), w(1), w(2), w(3)], c);
     }
     out = out.children(std::mem::take(&mut a.children));
-    if a.flag("disabled") {
+    let is_disabled = a.flag("disabled");
+    let has_press = !is_disabled && a.get("onPress").is_some();
+    if is_disabled {
         out = out.disabled(true);
     } else {
         out = a.on_press(out, "onPress");
@@ -246,6 +254,75 @@ fn frame_inner(wire: &dyn controls::wire_ops::NodeWireOps, a: &mut NodeArgs) -> 
         out = wire.file_drop(out, on_drop);
     }
     out = key_handler(wire, a, out);
+    if let Some(surface) = a.string("surface") {
+        let pal = p(a);
+        let radius = if let Some(r) = a.number("radius").filter(|n| n.is_finite()) {
+            let r = r as f32;
+            out = out.radius(r);
+            r
+        } else {
+            16.0
+        };
+        if has_press {
+            out = opencode_ui::excode_fx::interactive_pill(out);
+        }
+        match surface {
+            "color-wheel" => {
+                let hue = a.number("wheelHue").map_or(260.0, |n| n as f32);
+                let sat = a.number("wheelSat").map_or(0.65, |n| n as f32);
+                let val = a.number("wheelVal").map_or(0.95, |n| n as f32);
+                out = opencode_ui::excode_fx::color_wheel_surface(out, hue, sat, val);
+            }
+            "card" | "glass" => {
+                if opencode_ui::excode_style::is_liquid_glass() {
+                    out = opencode_ui::excode_fx::glass_surface(
+                        out,
+                        radius,
+                        pal.dark,
+                        opencode_ui::excode_style::glass_tinted(),
+                        pal.accent,
+                    );
+                } else if has_press && opencode_ui::excode_style::is_material_you() {
+                    out = opencode_ui::excode_fx::m3_surface(out, radius, pal.accent, pal.dark);
+                }
+            }
+            "pill" => {
+                if opencode_ui::excode_style::is_material_you() {
+                    let mr = opencode_ui::excode_style::m3_button_radius();
+                    out = opencode_ui::excode_fx::m3_surface(out.radius(mr), mr, pal.accent, pal.dark);
+                }
+            }
+            "pill-active" => {
+                if opencode_ui::excode_style::is_liquid_glass() {
+                    out = opencode_ui::excode_fx::glass_surface(
+                        out,
+                        radius,
+                        pal.dark,
+                        opencode_ui::excode_style::glass_tinted(),
+                        pal.accent,
+                    );
+                } else if opencode_ui::excode_style::is_material_you() {
+                    let mr = opencode_ui::excode_style::m3_button_radius();
+                    out = opencode_ui::excode_fx::m3_surface(out.radius(mr), mr, pal.accent, pal.dark);
+                }
+            }
+            "accent-pill" => {
+                if opencode_ui::excode_style::is_liquid_glass() {
+                    out = opencode_ui::excode_fx::glass_accent_surface(
+                        out,
+                        radius,
+                        pal.dark,
+                        opencode_ui::excode_style::glass_tinted(),
+                        pal.accent,
+                    );
+                } else if opencode_ui::excode_style::is_material_you() {
+                    let mr = opencode_ui::excode_style::m3_button_radius();
+                    out = opencode_ui::excode_fx::m3_surface(out.radius(mr), mr, pal.accent, pal.dark);
+                }
+            }
+            _ => {}
+        }
+    }
     Ok(focus(a, out))
 }
 
@@ -430,7 +507,12 @@ fn button(a: &mut NodeArgs) -> Result<El, String> {
         });
     }
     let el = focus(a, widgets::not_allowed(b.build(&k), disabled));
-    Ok(if disabled || loading { el } else { a.on_press(el, "onPress") })
+    let el = if disabled || loading {
+        el
+    } else {
+        a.on_press(el.press_scale(0.95).motion(rune::Spring::new(0.26, 0.62)), "onPress")
+    };
+    Ok(el)
 }
 
 fn icon_button(a: &mut NodeArgs, command_strokes: fn(&str) -> Vec<Chord>) -> Result<El, String> {
@@ -463,7 +545,7 @@ fn icon_button(a: &mut NodeArgs, command_strokes: fn(&str) -> Vec<Chord>) -> Res
     Ok(if a.flag("disabled") {
         b.disabled(true).layer_opacity(0.5)
     } else {
-        a.on_press(b, "onPress")
+        a.on_press(b.press_scale(0.93).motion(rune::Spring::new(0.26, 0.62)), "onPress")
     })
 }
 

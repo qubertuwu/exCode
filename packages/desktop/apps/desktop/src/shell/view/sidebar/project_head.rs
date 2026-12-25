@@ -67,12 +67,12 @@ pub(crate) fn new_button(p: &Pal, size: f32, server: ServerKey, place: Place) ->
         .help(t!("command.session.new"))
         .size(size, size)
         .center()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .focus_inset(p)
         .hover(p.hover)
         .press(p.pressed)
         .on_press(move |s: &mut App, tx: &mut Tx| new_session(s, &server, &place, tx))
-        .child(icon(&ic::PLUS, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), 14.0).color(p.icon_muted))
 }
 
 /// Reveal only reaches this computer's folders: a project on the app's own server.

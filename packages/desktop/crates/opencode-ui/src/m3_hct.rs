@@ -208,12 +208,12 @@ pub struct Scheme {
     pub inverse_primary: u32,
 }
 
-/// Official Material 3 SchemeTonalSpot tonal surfaces (neutral palette, chroma 6).
+/// Material 3 Expressive tonal surfaces (neutral palette with balanced chroma 6 and distinct 5-step elevation).
 pub fn surfaces(seed_hex: &str, dark: bool) -> Surfaces {
     let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
     let hct = Hct::from_int(seed);
     let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
-    let levels = if dark { [6.0, 10.0, 12.0, 17.0, 22.0] } else { [98.0, 96.0, 94.0, 92.0, 90.0] };
+    let levels = if dark { [6.0, 11.0, 15.0, 20.0, 26.0] } else { [98.0, 95.0, 91.0, 87.0, 83.0] };
     Surfaces {
         bg_base: neutral.tone(levels[0]),
         bg_deep: neutral.tone(levels[1]),
@@ -223,13 +223,13 @@ pub fn surfaces(seed_hex: &str, dark: bool) -> Surfaces {
     }
 }
 
-/// Official Material 3 SchemeTonalSpot role map for any HCT seed.
+/// Material 3 Expressive role map for any HCT seed (balanced primary, clean harmonic secondary +6°, vibrant tertiary +60°).
 pub fn scheme(seed_hex: &str, dark: bool) -> Scheme {
     let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
     let hct = Hct::from_int(seed);
-    let primary = TonalPalette::from_hue_and_chroma(hct.hue, 36.0);
-    let secondary = TonalPalette::from_hue_and_chroma(hct.hue, 16.0);
-    let tertiary = TonalPalette::from_hue_and_chroma(hct.hue + 60.0, 24.0);
+    let primary = TonalPalette::from_hue_and_chroma(hct.hue, 42.0);
+    let secondary = TonalPalette::from_hue_and_chroma(sanitize_degrees(hct.hue + 6.0), 16.0);
+    let tertiary = TonalPalette::from_hue_and_chroma(sanitize_degrees(hct.hue + 60.0), 30.0);
     let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
     let nv = TonalPalette::from_hue_and_chroma(hct.hue, 8.0);
     let error = TonalPalette::from_hue_and_chroma(25.0, 84.0);

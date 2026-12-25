@@ -69,6 +69,15 @@ pub(super) fn view_inner(
     }
 }
 
+fn diff_card(el: El, p: &Pal, bottom_r: f32) -> El {
+    let r = opencode_ui::excode_style::card_radius(14.0);
+    let corners = if bottom_r > 0.0 { [0.0, 0.0, bottom_r, bottom_r] } else { [r; 4] };
+    el.fill(opencode_ui::excode_style::diff_surface_fill(p))
+        .radius(r)
+        .corners(corners)
+        .clip_corners(corners)
+}
+
 #[inline(never)]
 fn view_inner_impl(
     s: &dyn DiffOps,
@@ -86,9 +95,7 @@ fn view_inner_impl(
     let items: &[Item] = expanded.as_deref().unwrap_or_else(|| prepared.items());
     let card_key = StackRowKey::card_root(scope);
     let max_cols = max_unwrapped_cols(s.media_store_id(), scope, card_key.as_str(), &look);
-    let mut out = col().key(card_key.as_str()).dir(rune::Direction::Ltr).w_full().fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.code_bg });
-    out = opencode_ui::excode_fx::card_surface(out, p, 18.0);
-    if bottom_r > 0.0 { out = out.corners([0.0, 0.0, bottom_r, bottom_r]); }
+    let mut out = diff_card(col().key(card_key.as_str()).dir(rune::Direction::Ltr).w_full(), p, bottom_r);
     if items.len() > VIRTUAL {
         let (entries, gap_prefix) = if prepared.was_cached() {
             let patch_hash = prepared.rows_version();
@@ -431,14 +438,11 @@ mod split_bridge {
         let mut card_buf = [0u8; 32];
         let card_key = format_hex_key(b"diff-", scope, &mut card_buf);
         if fd.hunks.is_empty() {
-            let mut out = col().key(card_key).dir(rune::Direction::Ltr).w_full().fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.code_bg });
-            if bottom_r > 0.0 {
-                out = out.corners([0.0, 0.0, bottom_r, bottom_r]);
-            }
+            let mut out = col().key(card_key).dir(rune::Direction::Ltr).w_full();
             if assistive {
                 out = out.role("list").label_static(opencode_i18n::t!("rune.diff.label"));
             }
-            return opencode_ui::excode_fx::card_surface(out, p, 18.0);
+            return diff_card(out, p, bottom_r);
         }
         let lines: usize = fd.hunks.iter().map(|h| h.lines.len()).sum();
         let gaps = file_gaps(fd);
@@ -504,7 +508,7 @@ mod split_bridge {
                 .child(text(opencode_i18n::t!("common.loading")).key("status").font(UI).color(p.faint)),
         };
         let min_h = if failed { ROW } else { (est_rows as f32) * ROW };
-        let mut out = col().w_full().min_h(min_h).fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.code_bg }).child(header);
+        let mut out = col().w_full().min_h(min_h).child(header);
         if !failed {
             const BARS: [(&str, f32); 5] = [
                 ("sk-0", 220.0),
@@ -529,9 +533,6 @@ mod split_bridge {
         if assistive {
             out = out.role("list").label_static(opencode_i18n::t!("rune.diff.label"));
         }
-        if bottom_r > 0.0 {
-            out = out.corners([0.0, 0.0, bottom_r, bottom_r]);
-        }
-        opencode_ui::excode_fx::card_surface(out, p, 18.0)
+        diff_card(out, p, bottom_r)
     }
 }

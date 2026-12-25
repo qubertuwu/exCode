@@ -94,7 +94,45 @@ impl RowSpec {
         let md_el = if facts.trim > 0.0 { md_el.mb(-facts.trim) } else { md_el };
         let landing = s.working_state().settling_owner_for(&t.session, &self.key, message, part)
             .or_else(|| streaming.then(|| s.row_owner(&t.session, &self.key, message, part)).flatten());
-        let body_el = col().w_full().pt(if shown_body.trim().is_empty() { 0.0 } else { pt }).child(md_el);
+        let has_text = !shown_body.trim().is_empty();
+        let glass = opencode_ui::excode_style::is_liquid_glass();
+        let m3 = opencode_ui::excode_style::is_material_you();
+        let content_el = if has_text && glass {
+            // Distinct softer frosted glass card for assistant responses (contrasts with user's brighter glass bubble).
+            let card = col()
+                .w_full()
+                .px(16.0)
+                .py(12.0)
+                .radius(18.0)
+                .fill(if p.dark {
+                    rune::Color::srgb_u8(16, 20, 30).alpha(0.54)
+                } else {
+                    rune::Color::srgb_u8(248, 250, 254).alpha(0.58)
+                })
+                .border(1.0, if p.dark { rune::Color::WHITE.alpha(0.12) } else { rune::Color::srgb_u8(15, 23, 42).alpha(0.10) })
+                .backdrop_blur(rune::BackdropBlur::new(if opencode_ui::excode_style::glass_tinted() { 14.0 } else { 8.0 }))
+                .child(md_el);
+            card
+        } else if has_text && m3 {
+            // Distinct M3 Expressive `surfaceContainer` tonal card (24px radius, subtle elevation).
+            col()
+                .w_full()
+                .px(18.0)
+                .py(14.0)
+                .radius(24.0)
+                .fill(p.layer1)
+                .border(1.0, p.border.alpha(0.55))
+                .box_shadow(rune::Shadow {
+                    y: 2.0,
+                    blur: 8.0,
+                    color: rune::Color::BLACK.alpha(if p.dark { 0.22 } else { 0.06 }),
+                    ..rune::Shadow::default()
+                })
+                .child(md_el)
+        } else {
+            md_el
+        };
+        let body_el = col().w_full().pt(if has_text { pt } else { 0.0 }).child(content_el);
         let row = s.wrap_text(self, WrapTextArgs { max_w, pl, streaming, landing, el: body_el });
         let row = if streaming && facts.trim > 0.0 && !facts.release_floor
             && !s.reduced_motion() && !s.software_decorative_reduced()

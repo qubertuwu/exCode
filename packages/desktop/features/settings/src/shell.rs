@@ -483,11 +483,15 @@ fn tabpanel_visible(s: &dyn SettingsHost) -> bool {
 fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &FrameData) -> El {
     let on = &pages::resolved_page(s) == page;
     let controls_panel = on && tabpanel_visible(s);
-    let ink = if on { p.text } else { p.muted };
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let ink = if on && m3 { p.on_secondary_container } else if on { p.text } else { p.muted };
     let label = label_with(s, page, frame);
     let to = page.clone();
     let pressed = page.clone();
-    row()
+    let active_fill = if m3 { p.row_active } else { p.layer3 };
+    let nav_r = opencode_ui::excode_style::m3_button_radius();
+    let mut row = row()
         .key(format!("settings-nav-{}", page.id()))
         .role("tab")
         .label(label.clone())
@@ -499,23 +503,46 @@ fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &Fram
             ""
         })
         .w_full()
-        .h(28.0)
-        .px(6.0)
+        .h(if m3 { 44.0 } else if glass { 36.0 } else { 28.0 })
+        .px(if m3 { 16.0 } else if glass { 12.0 } else { 10.0 })
         // `tabs-v2-trigger`'s gap is 8 (opencode#65998; measured next to official).
-        .gap(8.0)
+        .gap(if m3 { 12.0 } else if glass { 10.0 } else { 8.0 })
         .center_y()
-        .radius(6.0)
+        .radius(nav_r)
         .focus_inset(p)
-        .fill(if on { p.layer3 } else { Color::TRANSPARENT })
+        .fill(if on { active_fill } else { Color::TRANSPARENT })
         // Under the pointer a row that isn't the open page takes `bg-layer-01` and the base ink,
         // over 120 ms (`transition: background-color, color 120ms ease-in-out`).
-        .hover(if on { p.layer3 } else { p.layer1 })
+        .hover(if on { active_fill } else if m3 { p.hover } else { p.layer1 })
         .hover_group()
         .hover_motion(NAV_FADE, NAV_FADE)
         .on_press(move |s: &mut H, tx: &mut Tx| press_nav_item(s, &to, tx))
         .on_drag(move |s: &mut H, d: &mut Drag, tx: &mut Tx| drag_nav_item(s, &pressed, d, tx))
-        .child(icon(glyph_with(s, page, frame), 16.0).color(ink).group_color(p.text))
-        .child(text(label).font(TAB).color(ink).group_color(p.text).truncate())
+        .child(icon(glyph_with(s, page, frame), if m3 { 20.0 } else { 16.0 }).color(ink).group_color(if on && m3 { p.on_secondary_container } else { p.text }))
+        .child(text(label).font(if m3 { rune::TextStyle::new(14.0, if on { 600.0 } else { 500.0 }).lh(20.0) } else { TAB }).color(ink).group_color(if on && m3 { p.on_secondary_container } else { p.text }).truncate().grow(1.0));
+    if on && glass {
+        row = row.child(
+            el()
+                .key("settings-nav-active-dot")
+                .size(6.0, 6.0)
+                .radius(999.0)
+                .fill(p.accent)
+                .matched("settings-nav-active-dot"),
+        );
+    }
+    let row = opencode_ui::excode_fx::interactive_pill(row);
+    let row = if on && (m3 || glass) {
+        row.matched("settings-nav-active-pill")
+    } else {
+        row
+    };
+    if glass && on {
+        opencode_ui::excode_fx::glass_surface(row, opencode_ui::excode_style::radius::PILL, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+    } else if m3 {
+        opencode_ui::excode_fx::m3_surface(row, nav_r, p.accent, p.dark)
+    } else {
+        row
+    }
 }
 
 fn press_back(host: &mut dyn SettingsHost, project: bool, tx: &mut Tx) {
@@ -530,24 +557,38 @@ fn press_back(host: &mut dyn SettingsHost, project: bool, tx: &mut Tx) {
 /// `.settings-back`: the arrow and "Back to app" ("Back to projects" on a project's pages).
 fn back_button<H: SettingsHost + 'static>(p: &Pal, project: bool) -> El {
     let words = if project { t!("settings.backToProjects") } else { t!("settings.backToApp") };
-    row()
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let back_r = opencode_ui::excode_style::m3_button_radius();
+    let back_ink = if m3 { p.on_secondary_container } else { p.muted };
+    let mut row = row()
         .key("settings-back")
         .role("button")
         .label(words)
         .help(words)
         .help_keys([t!("common.key.esc")])
-        .h(28.0)
-        .px(6.0)
+        .h(if m3 { 36.0 } else { 28.0 })
+        .px(if m3 { 16.0 } else { 10.0 })
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(back_r)
         .self_start()
         .focus_default(p)
         .hover_group_focus()
-        .hover(p.layer1)
+        .hover(if m3 { opencode_ui::palette::over(p.row_active, p.on_secondary_container, 0.08) } else { p.layer1 })
         .on_press(move |s: &mut H, tx: &mut Tx| press_back(s, project, tx))
-        .child(icon(&ic::ARROW_LEFT, 16.0).mirror_in_rtl().color(p.muted).group_color(p.text))
-        .child(text(words).font(BACK).color(p.muted).group_color(p.text))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::ARROW_LEFT), if m3 { 18.0 } else { 16.0 }).mirror_in_rtl().color(back_ink).group_color(if m3 { back_ink } else { p.text }))
+        .child(text(words).font(if m3 { rune::TextStyle::new(13.5, 500.0).lh(18.0) } else { BACK }).color(back_ink).group_color(if m3 { back_ink } else { p.text }));
+    if m3 {
+        row = row.fill(p.row_active);
+    }
+    let row = opencode_ui::excode_fx::interactive_pill(row);
+    if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_surface(row, opencode_ui::excode_style::radius::PILL, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+    } else if m3 {
+        opencode_ui::excode_fx::m3_surface(row, back_r, p.accent, p.dark)
+    } else {
+        row
+    }
 }
 
 fn build_narrow_menu(s: &dyn SettingsHost) -> Menu {
@@ -576,7 +617,7 @@ fn narrow_bar<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, inset: f32,
     let is_project = matches!(s.settings_pages().page, Page::Project(..));
     let show_back = is_project || !s.is_settings_window();
     let current = label_with(s, &s.settings_pages().page, frame);
-    let trigger = row()
+    let trigger = opencode_ui::excode_fx::interactive_pill(row()
         .key("settings-mobile-menu")
         .role("button")
         .label(current.clone())
@@ -584,7 +625,7 @@ fn narrow_bar<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, inset: f32,
         .px(11.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .focus_default(p)
@@ -595,7 +636,7 @@ fn narrow_bar<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, inset: f32,
             popup::open(s, menu, "settings-mobile-menu", tx, |s: &mut H, picked, tx| pick_narrow_page(s, picked, tx));
         })
         .child(text(current).font(TAB).color(p.text))
-        .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted)));
     let actions = row()
         .key("settings-mobile-actions")
         .center_y()

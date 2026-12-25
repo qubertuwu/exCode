@@ -243,5 +243,5 @@ pub fn revealed_button(s: &App, p: &Pal) -> El {
             });
         })
         // 15 pt: the sliders glyph then spans the same width as the rows' 14 pt activity ring.
-        .child(icon(&ic::SLIDERS, 15.0).color(if open { p.icon } else { p.icon_muted }))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::SLIDERS), 15.0).color(if open { p.icon } else { p.icon_muted }))
 }

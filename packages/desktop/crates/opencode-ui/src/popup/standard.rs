@@ -5,7 +5,7 @@
 //! end, and one-pixel rules 4 pt above and below.
 
 use rune::{El, Icon, Shadow, TextStyle, Tx, col, el, icon, row, text};
-use crate::palette::Pal;
+use crate::palette::{Elevate as _, Pal};
 use crate::virtual_key::format_index_key;
 
 use super::keys::key;
@@ -16,6 +16,9 @@ use super::{PopupHost, SubOpen};
 
 const PAD: f32 = 4.0;
 const ROW_X: f32 = 8.0;
+const GLASS_PAD: f32 = 6.0;
+const GLASS_RADIUS: f32 = 18.0;
+const GLASS_ROW_X: f32 = 10.0;
 const ROW_H: f32 = 4.0 + 19.5 + 4.0;
 const GAP: f32 = 8.0;
 /// A submenu's narrowest (`min-width: 8rem`).
@@ -71,7 +74,7 @@ pub(super) fn sub<S: PopupHost + 'static>(p: &Pal, menu: &Menu, active: Option<u
         // One level deep, as Desktop's app menu is.
         Entry::Sub(_) => el(),
     });
-    let w = (2.0 * (PAD + hair) + menu.entries.iter().map(row_w).fold(0.0, f32::max)).max(SUB_MIN_W);
+    let w = (2.0 * surface_pad(hair) + menu.entries.iter().map(row_w).fold(0.0, f32::max)).max(SUB_MIN_W);
     surface::<S>(p, "popup-submenu", menu, hair).w(w).on_pointer_move_local(|s: &mut S, e: rune::PointerEvent, tx: &mut Tx| moved(s, [e.window_x, e.window_y], tx)).children(rows.collect::<Vec<_>>())
 }
 
@@ -79,7 +82,7 @@ pub(super) fn sub<S: PopupHost + 'static>(p: &Pal, menu: &Menu, active: Option<u
 /// A submenu takes its widest (`width: max-content`).
 fn row_w(entry: &Entry) -> f32 {
     let w = |s: &str, style| rune::text::measure(s, &[], style, None).0;
-    2.0 * ROW_X
+    2.0 * item_pad()
         + match entry {
             Entry::Item(i) => w(&i.title, LABEL) + if i.keycaps.is_empty() { 0.0 } else { GAP + crate::keycap::chord_width(&i.keycaps, crate::keycap::Size::Md) },
             Entry::Group(title) => w(title, LABEL),
@@ -93,9 +96,58 @@ fn surface<S: 'static>(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
     surface_shell(p, key, menu, hair).on_press(|_: &mut S| {})
 }
 
+fn is_glass() -> bool {
+    crate::excode_style::is_liquid_glass()
+}
+
+fn surface_pad(hair: f32) -> f32 {
+    if is_glass() { GLASS_PAD } else { PAD + hair }
+}
+
+fn item_pad() -> f32 {
+    if is_glass() { GLASS_ROW_X } else { ROW_X }
+}
+
 #[inline(never)]
 fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
+    if is_glass() {
+        let surface = col()
+            .key(key.to_owned())
+            .role("menu")
+            .label(menu.label.clone())
+            .padding(GLASS_PAD)
+            .radius(GLASS_RADIUS)
+            .transition(rune::Transition::none())
+            .motion(rune::Spring::NONE)
+            .instant_changes();
+        return crate::excode_fx::glass_popover_surface(surface, GLASS_RADIUS, p.dark);
+    }
     let radius = crate::style::popup_radius();
+    if crate::excode_style::is_liquid_glass() {
+        let surface = col()
+            .key(key.to_owned())
+            .role("menu")
+            .label(menu.label.clone())
+            .padding(PAD)
+            .radius(radius)
+            .transition(rune::Transition::none())
+            .motion(rune::Spring::NONE)
+            .instant_changes();
+        return crate::excode_fx::glass_popover_surface(surface, radius, p.dark);
+    }
+    if crate::excode_style::is_material_you() {
+        return col()
+            .key(key.to_owned())
+            .role("menu")
+            .label(menu.label.clone())
+            .padding(PAD)
+            .radius(radius)
+            .fill(p.layer3)
+            .elevate(p.floating)
+            .transition(rune::Transition::none())
+            .motion(rune::Spring::NONE)
+            .instant_changes();
+    }
     let shadow = |y, blur, spread, light, dark| Shadow {
         y,
         blur,
@@ -112,7 +164,7 @@ fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
         .border(hair, p.border_muted)
         // Desktop clips its background to the padding box. The translucent stroke sees
         // the surface under the menu, not another layer of the menu's own opaque fill.
-        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius((radius - hair).max(0.0)).fill(if crate::excode_style::is_liquid_glass() { p.layer1 } else if crate::excode_style::is_material_you() { p.layer3 } else { p.standard.surface }))
+        .child(el().pin(Some(hair), Some(hair), Some(hair), Some(hair)).radius((radius - hair).max(0.0)).fill(p.standard.surface))
         // `shadow-md`.
         .box_shadow(shadow(6.0, 12.0, -2.0, 0.075, 0.1))
         .box_shadow(shadow(4.0, 8.0, -2.0, 0.075, 0.15))
@@ -137,11 +189,11 @@ fn item(p: &Pal, key: &str, title: &str, keycaps: &[String], enabled: bool, lit:
         .role("menuitem")
         .label(title.to_owned())
         .h(ROW_H)
-        .px(ROW_X)
+        .px(item_pad())
         .gap(GAP)
         .center_y()
-        .radius(crate::style::row_radius())
-        .fill(if lit && enabled { p.standard.hover } else { rune::Color::TRANSPARENT })
+        .radius(if is_glass() { crate::excode_style::radius::PILL } else { crate::style::row_radius() })
+        .fill(if lit && enabled { if is_glass() { p.row_active } else { p.standard.hover } } else { rune::Color::TRANSPARENT })
         .child(text(title.to_owned()).key("label").font(LABEL).color(if enabled { p.standard.text } else { p.standard.weak }).grow(1.0))
         .children((!keycaps.is_empty()).then(|| crate::keycap::chord(p, keycaps, crate::keycap::Size::Md, tone).key("shortcut")));
     if enabled { takes_focus(r) } else { r.disabled(true) }
@@ -154,7 +206,7 @@ fn heading(p: &Pal, n: usize, title: &str) -> El {
     row()
         .key(key)
         .h(ROW_H)
-        .px(ROW_X)
+        .px(item_pad())
         .center_y()
         .child(text(title.to_owned()).font(LABEL).color(p.standard.weak))
 }
@@ -163,5 +215,6 @@ fn heading(p: &Pal, n: usize, title: &str) -> El {
 fn rule(p: &Pal, n: usize, hair: f32) -> El {
     let mut key_buf = [0u8; 32];
     let key = format_index_key(b"popup-sep-", n, &mut key_buf);
-    col().key(key).h(1.0).my(PAD).mx(-PAD).child(el().w_full().h(hair).fill(p.border_muted))
+    let pad = if is_glass() { GLASS_PAD } else { PAD };
+    col().key(key).h(1.0).my(pad).mx(-pad).child(el().w_full().h(hair).fill(p.border_muted))
 }

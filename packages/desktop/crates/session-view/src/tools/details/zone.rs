@@ -28,12 +28,36 @@ pub(super) struct SheetPal {
 
 impl SheetPal {
     pub(super) fn new(p: &Pal) -> Self {
+        let glass = opencode_ui::excode_style::is_liquid_glass();
+        let m3 = opencode_ui::excode_style::is_material_you();
         let mixer = if p.dark { Color::WHITE } else { Color::BLACK };
-        let bg = p.code_bg;
-        let chrome = crate::palette::over(bg, mixer, if p.dark { 0.035 } else { 0.03 });
-        let gutter_rule = opencode_ui::palette::flat(if p.forced { p.border } else { p.border_muted }, chrome);
-        let err_bg = opencode_ui::palette::over(bg, p.danger, if p.dark { 0.10 } else { 0.06 });
-        let err_gutter = opencode_ui::palette::over(err_bg, p.danger, if p.dark { 0.08 } else { 0.06 });
+        let bg = if glass {
+            Color::TRANSPARENT
+        } else if m3 {
+            p.layer3
+        } else {
+            p.code_bg
+        };
+        let chrome = if glass || m3 {
+            bg
+        } else {
+            crate::palette::over(bg, mixer, if p.dark { 0.035 } else { 0.03 })
+        };
+        let gutter_rule = if glass || m3 {
+            Color::TRANSPARENT
+        } else {
+            opencode_ui::palette::flat(if p.forced { p.border } else { p.border_muted }, chrome)
+        };
+        let err_bg = if glass {
+            p.danger.alpha(if p.dark { 0.10 } else { 0.06 })
+        } else {
+            crate::palette::over(bg, p.danger, if p.dark { 0.10 } else { 0.06 })
+        };
+        let err_gutter = if glass {
+            p.danger.alpha(if p.dark { 0.14 } else { 0.10 })
+        } else {
+            crate::palette::over(err_bg, p.danger, if p.dark { 0.08 } else { 0.06 })
+        };
         let err_rule = p.danger_border.alpha(if p.forced { 0.80 } else { 0.45 });
         Self {
             scrim: p.scrim.alpha((p.scrim.a * 0.65).clamp(0.18, 0.45)),
@@ -42,7 +66,11 @@ impl SheetPal {
             gutter_rule,
             err_bg,
             err_gutter,
-            err_gutter_rule: opencode_ui::palette::flat(err_rule, err_gutter),
+            err_gutter_rule: if glass || m3 {
+                Color::TRANSPARENT
+            } else {
+                opencode_ui::palette::flat(err_rule, err_gutter)
+            },
             elevation: p.overlay,
         }
     }

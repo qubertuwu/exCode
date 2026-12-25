@@ -23,18 +23,39 @@ pub(super) fn user_bubble_shell(
     below: bool,
     glow: f32,
 ) -> BubbleChrome {
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let outer_r = if glass || m3 { 20.0 } else { opencode_ui::excode_style::radius::CARD };
+    let inner_r = if glass || m3 { 8.0 } else { opencode_ui::excode_style::radius::SMALL };
     let (top, end) = (
-        if above { 4.0 } else { 10.0 },
-        if below { 4.0 } else { 10.0 },
+        if above { inner_r } else { outer_r },
+        if below { inner_r } else { outer_r },
     );
-    let fill = if pending { p.layer1 } else { p.layer2 };
+    let corners = [outer_r, top, end, outer_r];
+    let fill = if m3 {
+        if pending { p.layer2 } else { p.row_active }
+    } else if pending {
+        p.layer1
+    } else {
+        p.layer2
+    };
     let mut bubble = col()
         .key("bubble")
-        .px(12.0)
-        .pt(8.0)
-        .corners([10.0, top, end, 10.0])
+        .px(if glass || m3 { 14.0 } else { 12.0 })
+        .pt(if glass || m3 { 10.0 } else { 8.0 })
+        .corners(corners)
         .fill(fill)
         .hover_group_focus();
+    if glass {
+        bubble = opencode_ui::excode_fx::glass_overlay(
+            bubble,
+            corners,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+        );
+    } else if m3 {
+        bubble = bubble.border(1.0, p.border);
+    }
         // The bubble stays in the timeline's direction, so its tightened corners always face the
         // timeline's outer wall; its lines read their own way inside it (`dir_by_paragraph`).
     if glow > 0.0 {
@@ -45,7 +66,7 @@ pub(super) fn user_bubble_shell(
                 .absolute(0.0, 0.0)
                 .w_full()
                 .h_full()
-                .corners([10.0, top, end, 10.0])
+                .corners(corners)
                 .fill(lift.alpha(0.1))
                 .opacity(glow)
                 .opacity_motion(INSTANT),

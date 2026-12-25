@@ -329,7 +329,7 @@ pub(crate) fn unpinned_uids(s: &App) -> Vec<String> {
 /// The tabs the list shows (a pinned one is in the pinned area): index and uid.
 pub fn shown(s: &App) -> Vec<(usize, String)> {
     let mut pinned = Pinned::Unloaded;
-    s.tabs.iter().enumerate().filter(|(_, t)| s.tab_in_strip(t) && !pinned.holds(s, t)).map(|(i, t)| (i, t.uid())).collect()
+    s.tabs.iter().enumerate().filter(|(_, t)| !t.is_draft() && s.tab_in_strip(t) && !pinned.holds(s, t)).map(|(i, t)| (i, t.uid())).collect()
 }
 
 /// Zero-allocation check matching
@@ -345,7 +345,7 @@ pub fn is_tab_visible(s: &App, uid: &str) -> bool {
     let Some((tab_idx, tab)) = tabs.iter().enumerate().find(|(_, t)| t.uid_eq(uid)) else {
         return false;
     };
-    if !s.tab_in_strip(tab) || pins::holds(s, tab) {
+    if tab.is_draft() || !s.tab_in_strip(tab) || pins::holds(s, tab) {
         return false;
     }
     let st = state(s);

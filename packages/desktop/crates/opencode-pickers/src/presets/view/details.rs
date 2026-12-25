@@ -62,16 +62,27 @@ fn face(p: &Pal, pk: &Pickers, model: &Model) -> El {
     let reads = |kind: &str| model.inputs.contains(kind);
     // The server names no reasoning capability: it offers effort levels for the models that reason.
     let reasons = model.effort_levels().next().is_some();
-    col()
+    let face = col()
         .key("model-presets-details")
         .role("tooltip")
         .label(model.name.to_string())
         .w(W)
-        .radius(8.0)
+        .radius(opencode_ui::excode_style::radius::CARD)
         .fill(p.layer1)
         .elevate(p.floating)
-        .transition(Transition::none())
-        .motion(Spring::NONE)
+        .transition(if opencode_ui::odometer::reduced_motion() {
+            Transition::none()
+        } else {
+            let sp = Spring::new(0.26, 0.78);
+            Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
+        })
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) });
+    let face = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(face, opencode_ui::excode_style::radius::CARD, p.dark)
+    } else {
+        face
+    };
+    face
         .child(
             row()
                 .key("details-name")
@@ -81,7 +92,7 @@ fn face(p: &Pal, pk: &Pickers, model: &Model) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(maker_icon(p, pk, model))
-                .child(text(model.name.to_string()).font(NAME).color(p.text).grow(1.0).min_w(0.0).truncate_fade()),
+                .child(text(model.name.to_string()).font(NAME).color(p.text).grow(1.0).min_w(0.0).truncate()),
         )
         .child(rune::hairline(p.border_muted).w_full())
         .child(
@@ -120,7 +131,7 @@ fn fact(p: &Pal, key: &'static str, name: &'static str, value: String) -> El {
                 .grow(1.0)
                 .min_w(0.0)
                 .justify_end()
-                .child(text(value).font(ROW_TEXT).color(p.text).shrink().min_w(0.0).truncate_fade()),
+                .child(text(value).font(ROW_TEXT).color(p.text).shrink().min_w(0.0).truncate()),
         )
 }
 
@@ -128,7 +139,7 @@ fn fact(p: &Pal, key: &'static str, name: &'static str, value: String) -> El {
 /// draws it as heavy as the others: the icons are drawn on 14 pt and 16 pt grids.
 fn ability(p: &Pal, key: &'static str, (glyph, size): (&'static Icon, f32), name: &'static str, has: bool) -> El {
     let state = if has { opencode_i18n::t!("model.details.supported") } else { opencode_i18n::t!("rune.model.details.unsupported") };
-    let mark = if has { icon(&ic::CHECK, 16.0).color(p.icon) } else { icon(&ic::DASH, 16.0).color(p.icon_faint) };
+    let mark = if has { icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 16.0).color(p.icon) } else { icon(opencode_ui::m3_icons::map_icon(&ic::DASH), 16.0).color(p.icon_faint) };
     row()
         .key(key)
         .label(format!("{name}: {state}"))
@@ -143,6 +154,6 @@ fn ability(p: &Pal, key: &'static str, (glyph, size): (&'static Icon, f32), name
                 .center()
                 .child(icon(glyph, size).color(if has { p.icon_muted } else { p.icon_faint })),
         )
-        .child(text(name).font(ROW_TEXT).color(if has { p.muted } else { p.faint }).grow(1.0).min_w(0.0).truncate_fade())
+        .child(text(name).font(ROW_TEXT).color(if has { p.muted } else { p.faint }).grow(1.0).min_w(0.0).truncate())
         .child(mark)
 }

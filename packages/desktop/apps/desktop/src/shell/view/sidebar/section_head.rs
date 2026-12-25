@@ -8,7 +8,7 @@ use super::*;
 /// session rows (`UI` from `opencode-ui`).
 pub(crate) const LABEL: TextStyle = UI;
 pub(crate) const H: f32 = 28.0;
-pub(crate) const RADIUS: f32 = 6.0;
+pub(crate) const RADIUS: f32 = opencode_ui::excode_style::radius::PILL;
 /// Whitespace separating global nav actions from `Sessions` (wider than `GROUP_GAP`).
 pub(crate) const NAV_GAP: f32 = 20.0;
 /// Space below `list_header` (`Sessions` / `Projects`), matching `ROW_GAP` and Recent's
@@ -69,9 +69,9 @@ pub(crate) fn project_badge_slot(glyph: El) -> El {
     el().key("avatar").size(16.0, 16.0).center().child(glyph)
 }
 
-/// `t` on one line, fading out over `FADE` where it runs past its box.
-pub(crate) fn fade(t: El, font: TextStyle) -> El {
-    t.truncate_fade_width(FADE / font.size)
+/// `t` on one line with a clean ellipsis where it runs past its box.
+pub(crate) fn fade(t: El, _font: TextStyle) -> El {
+    t.truncate()
 }
 
 /// A header's name in `color`, optionally brightening to `hover` when its row's hover group lights;

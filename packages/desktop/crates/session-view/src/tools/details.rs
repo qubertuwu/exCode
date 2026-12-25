@@ -37,7 +37,7 @@ use lines::{PreparedLines, wrapped_counts};
 use tree::{TreeLine, build_tree};
 use zone::SheetPal;
 
-const RADIUS: f32 = 10.0;
+const RADIUS: f32 = opencode_ui::excode_style::radius::CARD;
 const HEADER_H: f32 = 38.0;
 const FOLD_H: f32 = 36.0;
 const GUTTER_MIN_W: f32 = 36.0;
@@ -53,7 +53,7 @@ const MAX_SHAPED_LINE_BYTES: usize = 4096;
 /// A string this long, or one with a line break, makes a JSON result read better laid out by
 /// shape than as escaped JSON.
 const TEXT_IN_JSON_CHARS: usize = 60;
-const TITLE_FONT: TextStyle = TextStyle::new(13.5, 530.0).lh(18.0).tracking(-0.08);
+const TITLE_FONT: TextStyle = TextStyle::new(12.5, 530.0).lh(17.0).tracking(-0.04);
 const STATUS_FONT: TextStyle = TextStyle::new(12.0, 530.0).lh(16.0);
 const CODE_FONT: TextStyle = CODE.lh(LINE_H);
 const GUTTER_FONT: TextStyle = TextStyle::new(12.0, 440.0).mono().lh(LINE_H);
@@ -629,7 +629,7 @@ fn overlay_inner(s: &dyn ops::DetailsOps, p: &Pal, window_size: &dyn Fn() -> [f3
         }
     }
 
-    let (scrim, sheet) = sheet_frame(&sp, win_w, &size, s.reduced_motion(), body);
+    let (scrim, sheet) = sheet_frame(p, &sp, win_w, &size, s.reduced_motion(), body);
     vec![scrim, s.wrap_modal(sheet)]
 }
 
@@ -637,7 +637,11 @@ fn overlay_inner(s: &dyn ops::DetailsOps, p: &Pal, window_size: &dyn Fn() -> [f3
 /// at once, with no fade or layout motion.
 fn fold_row<S: TimelineHost>(p: &Pal, sp: &SheetPal, key: &'static str, label: &'static str, open: bool, toggle: String) -> El {
     fold_face(p, sp, key, label, open).on_press(move |s: &mut S, tx: &mut Tx| {
-        tx.instant();
+        if s.reduced_motion() {
+            tx.instant();
+        } else {
+            tx.motion(rune::Spring::new(0.26, 0.78));
+        }
         let expanded = s.expanded_mut();
         if !expanded.remove(&toggle) {
             expanded.insert(toggle.clone());

@@ -54,9 +54,9 @@ pub struct Look {
     pub head: f32,
 }
 
-/// Desktop's `menu-v2`: a 2 pt inset, 6 pt corners, 28 pt rows with 4 pt corners, 12 pt before
-/// the label and the check at the end.
-pub const MENU: Look = Look { inset: 2.0, row_radius: 4.0, row_h: 28.0, row_gap: 0.0, pad_l: 12.0, pad_r: 6.0, gap: 8.0, head: 16.0 };
+/// Desktop's `menu-v2`: a 6 pt inset inside the rounded panel, 28 pt rows with 12 pt corners,
+/// 12 pt before the label and the check at the end.
+pub const MENU: Look = Look { inset: 6.0, row_radius: 12.0, row_h: 28.0, row_gap: 0.0, pad_l: 12.0, pad_r: 12.0, gap: 8.0, head: 16.0 };
 
 /// Touch row height for compact [`MENU`] popovers (`40 pt` under `touch_controls()`).
 pub const TOUCH_MENU_ROW_H: f32 = 40.0;
@@ -64,7 +64,7 @@ pub const TOUCH_MENU_ROW_H: f32 = 40.0;
 /// Desktop's model dialog (`select-dialog.css`, #64216): a 6 pt inset, 32 pt rows 2 pt apart
 /// with 6 pt corners, 8 pt before a row's check slot and 3 after its end, and a group's title
 /// 16 pt below what's above it.
-pub const LIST: Look = Look { inset: 6.0, row_radius: 6.0, row_h: 32.0, row_gap: 2.0, pad_l: 8.0, pad_r: 3.0, gap: 6.0, head: 16.0 };
+pub const LIST: Look = Look { inset: 6.0, row_radius: 12.0, row_h: 32.0, row_gap: 2.0, pad_l: 8.0, pad_r: 12.0, gap: 6.0, head: 16.0 };
 
 /// The search row's height: the field keeps Desktop's 28 pt.
 pub const SEARCH_H: f32 = 28.0;
@@ -183,27 +183,28 @@ fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
     let fill = if crate::excode_style::is_liquid_glass() {
         p.layer1
     } else if crate::excode_style::is_material_you() {
-        p.layer3
+        p.layer2
     } else {
         p.layer1
     };
-    let surface = col()
+    let radius = crate::excode_style::panel_radius(look.radius());
+    let mut surface = col()
         .key(key)
         .role("menu")
         .label(label)
-        .radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(look.radius()) })
+        .radius(radius)
         .fill(fill)
-        .elevate(p.floating)
         .clip_soft(0.0)
         .transition(Transition::none())
         // Its height and rows follow a filter in the keystroke, and what it holds comes and goes
         // with it, in commits that play its entrance or exit.
         .motion(rune::Spring::NONE)
         .instant_changes();
-    if crate::excode_style::is_material_you() {
-        crate::excode_fx::m3_surface(surface, 20.0, p.accent, p.dark)
-    } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(surface, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    if !crate::excode_style::is_liquid_glass() {
+        surface = surface.elevate(p.floating);
+    }
+    if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_popover_surface(surface, radius, p.dark)
     } else {
         surface
     }
@@ -276,7 +277,7 @@ pub fn search_field(p: &Pal, key: &str, edit: &TextEdit, placeholder: &str) -> E
 /// hairline runs across the whole surface, 6 pt under the field.
 pub fn search_row(p: &Pal, key: &str, field: El, trailing: Vec<El>) -> El {
     let value = row().key("search-value").grow(1.0).shrink().min_w(0.0).h_full().gap(6.0).center_y()
-        .child(row().key("search-glass").w(24.0).pl(8.0).h_full().center_y().child(icon(&ic::MAGNIFYING_GLASS, SLOT).color(p.icon_muted)))
+        .child(row().key("search-glass").w(24.0).pl(8.0).h_full().center_y().child(icon(crate::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), SLOT).color(p.icon_muted)))
         .child(field);
     let field = row().key("search").h(SEARCH_H).w_full().pr(2.0).gap(8.0).center_y()
         .child(value)
@@ -304,8 +305,21 @@ pub fn divider(p: &Pal, key: &str) -> El {
 
 /// A small label after a row's name (Desktop's `Badge`: "Free", "Latest").
 pub fn badge(p: &Pal, label: &str) -> El {
-    with_prefixed_key("badge-", label, |k| row().key(k)).h(16.0).px(4.0).center().radius(crate::excode_style::control_radius(2.0)).fill(p.layer2).border(0.5, p.border)
-        .child(text(label.to_owned()).font(BADGE).color(p.muted))
+    let m3 = crate::excode_style::is_material_you();
+    let (bg, fg, bw, r) = if m3 {
+        (p.bg_accent, p.icon_contrast, 0.0, 999.0)
+    } else {
+        (p.layer2, p.muted, 0.5, crate::excode_style::control_radius(2.0))
+    };
+    with_prefixed_key("badge-", label, |k| row().key(k))
+        .h(if m3 { 20.0 } else { 18.0 })
+        .px(if m3 { 8.0 } else { 6.0 })
+        .py(2.0)
+        .center()
+        .radius(r)
+        .fill(bg)
+        .border(bw, p.border)
+        .child(text(label.to_owned()).font(BADGE).color(fg))
 }
 
 /// A row's shortcut at its end as Compact Square keycaps.
@@ -459,7 +473,7 @@ fn finish_option_row(p: &Pal, look: Look, r: El, o: Opt) -> El {
     };
     r.children(o.lead)
         .child(words)
-        .children(o.checked.then(|| icon(&ic::CHECK_SMALL, SLOT).key("check").color(p.icon)))
+        .children(o.checked.then(|| icon(crate::m3_icons::map_icon(&ic::CHECK_SMALL), SLOT).key("check").color(p.icon)))
         .children(o.trailing)
 }
 
@@ -762,12 +776,13 @@ fn composer_popup_inner(
     let frame = match style {
         ComposerPopupStyle::ListSurface => surface_shell(p, LIST, spec.key.to_owned(), spec.label.to_owned()),
         ComposerPopupStyle::ComposerRaised => {
-            let radius = if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(10.0) };
-            let frame = col().elevate(p.raised).key(spec.key).radius(radius).fill(if crate::excode_style::is_liquid_glass() { p.layer1 } else if crate::excode_style::is_material_you() { p.layer3 } else { crate::style::composer_fill(p) });
+            let radius = crate::excode_style::panel_radius(10.0);
+            let mut frame = col().key(spec.key).radius(radius).fill(if crate::excode_style::is_liquid_glass() { p.layer1 } else if crate::excode_style::is_material_you() { p.layer2 } else { crate::style::composer_fill(p) });
+            if !crate::excode_style::is_liquid_glass() {
+                frame = frame.elevate(p.raised);
+            }
             if crate::excode_style::is_liquid_glass() {
-                crate::excode_fx::glass_surface(frame, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
-            } else if crate::excode_style::is_material_you() {
-                crate::excode_fx::m3_surface(frame, 20.0, p.accent, p.dark)
+                crate::excode_fx::glass_popover_surface(frame, radius, p.dark)
             } else {
                 frame
             }

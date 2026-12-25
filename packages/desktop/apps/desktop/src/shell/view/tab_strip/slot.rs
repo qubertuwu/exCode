@@ -184,11 +184,8 @@ fn attach_tab_label(
                 .pr(4.0)
                 .center_y()
                 .radius(opencode_ui::excode_style::pill_or(6.0))
-                .fill(if opencode_ui::excode_style::is_liquid_glass() { if active_pill { p.frost } else { Color::TRANSPARENT } } else if opencode_ui::excode_style::is_material_you() { if active_pill { p.row_active } else { Color::TRANSPARENT } } else { p.bg_deep })
-                .border(
-                    if opencode_ui::excode_style::is_liquid_glass() && active_pill { 1.0 } else { 0.0 },
-                    if active_pill { p.q.border_strong } else { Color::TRANSPARENT },
-                )
+                .fill(if opencode_ui::excode_style::is_liquid_glass() { if active_pill { p.row_active } else { Color::TRANSPARENT } } else if opencode_ui::excode_style::is_material_you() { if active_pill { p.row_active } else { Color::TRANSPARENT } } else { p.bg_deep })
+                .border(0.0, Color::TRANSPARENT)
                 .a11y_hidden();
             chip = match overlay {
                 Some(over) => chip.child(
@@ -207,7 +204,7 @@ fn attach_tab_label(
                 text(label)
                     .key("tab-label-text")
                     .font(TAB_LABEL_FONT)
-                    .color(if active_pill { p.text } else { p.faint })
+                    .color(if active_pill { if opencode_ui::excode_style::is_material_you() { p.on_secondary_container } else { p.text } } else { p.faint })
                     .shrink()
                     .min_w(0.0)
                     .truncate()
@@ -237,7 +234,7 @@ fn attach_tab_label(
     // Idle unhovered tabs lay out their title all the way to the pill's right padding; mask the
     // empty 20 pt close-button slot at rest so a long title cannot peek past the server label.
     if !active_pill && !has_status && !touch {
-        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep }).a11y_hidden();
+        let mut tail = el().key("tab-label-tail").size(20.0, 20.0).fill(if opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::is_material_you() { Color::TRANSPARENT } else { p.bg_deep }).a11y_hidden();
         if marked {
             tail = tail.child(
                 el().key("ground")
@@ -395,7 +392,7 @@ pub(super) fn item<'a>(
     let mark = meta.mark;
     let unread = mark == Some(TabItemStatus::Unread);
     let muted = meta.muted;
-    let display_mark = if muted { None } else { mark };
+    let display_mark = if muted { None } else { mark.filter(|m| *m == TabItemStatus::Busy) };
     let is_active = ctx.active_index == Some(index);
     let panel_controls = is_active && !ctx.vertical && !s.settings_open() && !s.narrow();
     // `rune_kit::shell::tab_strip` draws the separator on the trailing tab (`prev_is_active`);

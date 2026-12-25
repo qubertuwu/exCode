@@ -193,6 +193,78 @@ pub enum Variant {
 
 /// `button-v2` at normal dock scale (`28 pt` height, matching the composer toolbar).
 pub fn button(p: &Pal, key: &str, label: &str, variant: Variant, hint: Option<&str>, live: bool) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    if m3 {
+        let r = opencode_ui::excode_style::m3_button_radius();
+        let (fill, fg) = match variant {
+            Variant::Ghost => (Color::TRANSPARENT, p.accent),
+            Variant::Neutral => (p.row_active, p.on_secondary_container),
+            Variant::Submit | Variant::Contrast => (p.contrast, p.q.contrast_text),
+        };
+        let font = TextStyle::new(13.5, 500.0).lh(18.0).tracking(0.1);
+        let mut b = row()
+            .key(key)
+            .role("button")
+            .label(label.to_owned())
+            .h(36.0)
+            .px(20.0)
+            .gap(8.0)
+            .center_y()
+            .radius(r)
+            .fill(if live { fill } else { p.text.alpha(0.12) })
+            .child(text(label.to_owned()).font(font).color(if live { fg } else { p.text.alpha(0.38) }))
+            .children(hint.map(|h| text(h.to_owned()).key("hint").font(font).color(fg).opacity(0.65)));
+        if live {
+            let hover = if matches!(variant, Variant::Ghost) {
+                p.hover
+            } else {
+                opencode_ui::palette::over(fill, fg, 0.08)
+            };
+            let press = if matches!(variant, Variant::Ghost) {
+                p.pressed
+            } else {
+                opencode_ui::palette::over(fill, fg, 0.12)
+            };
+            b = b.focus_default(p).hover(hover).press(press);
+            b = opencode_ui::excode_fx::interactive_pill(opencode_ui::excode_fx::m3_surface(b, r, p.accent, p.dark));
+        } else {
+            b = b.disabled(true).focusable(false).hit().cursor(rune::Cursor::NotAllowed);
+        }
+        return b;
+    }
+    if glass {
+        let r = opencode_ui::excode_style::radius::PILL;
+        let is_cta = matches!(variant, Variant::Submit | Variant::Contrast);
+        let (fill, fg) = match variant {
+            Variant::Ghost => (Color::TRANSPARENT, p.text),
+            Variant::Neutral => (p.layer2, p.text),
+            Variant::Submit | Variant::Contrast => (p.bg_accent, p.text),
+        };
+        let mut b = row()
+            .key(key)
+            .role("button")
+            .label(label.to_owned())
+            .h(32.0)
+            .px(16.0)
+            .gap(6.0)
+            .center_y()
+            .radius(r)
+            .fill(fill)
+            .child(text(label.to_owned()).font(BUTTON).color(fg))
+            .children(hint.map(|h| text(h.to_owned()).key("hint").font(BUTTON).color(fg).opacity(0.6)));
+        if live {
+            b = opencode_ui::excode_fx::interactive_pill(b.focus_default(p).hover(p.hover).press(p.pressed));
+            if is_cta {
+                b = opencode_ui::excode_fx::glass_accent_surface(b, r, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent);
+            } else if variant == Variant::Neutral {
+                b = opencode_ui::excode_fx::glass_surface(b, r, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent);
+            }
+        } else {
+            b = b.opacity(0.45).disabled(true).focusable(false).hit().cursor(rune::Cursor::NotAllowed);
+        }
+        return b;
+    }
     let (fill, fg) = match variant {
         Variant::Ghost => (Color::TRANSPARENT, p.text),
         // Dark's neutral fill is translucent (`alpha-light-6`), and the theme flattens it over

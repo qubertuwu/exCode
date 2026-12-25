@@ -410,10 +410,10 @@ fn location(p: &Pal, ses: &SessionInfo, branch: Option<&str>, labels_w: f32) -> 
         .clip_x()
         .dir(rune::Direction::Ltr)
         .transition(rune::Transition::none())
-        .child(icon(&ic::OUTLINE_WORKTREE, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_WORKTREE), 16.0).color(p.icon_muted))
         .child(label(worktree));
     if let Some(branch) = branch {
-        l = l.child(icon(&ic::BRANCH, 16.0).color(p.icon_muted)).child(label(branch.to_owned()));
+        l = l.child(icon(opencode_ui::m3_icons::map_icon(&ic::BRANCH), 16.0).color(p.icon_muted)).child(label(branch.to_owned()));
     }
     l
 }

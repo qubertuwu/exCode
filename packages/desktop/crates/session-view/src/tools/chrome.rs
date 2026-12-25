@@ -284,15 +284,18 @@ pub(super) fn trigger_button_face(
     }
     button = button.child(words);
     if toggles {
-        let glyph = if t.console_command && springing {
-            let angle = if d.open() {
-                0.0
-            } else {
-                -std::f32::consts::FRAC_PI_2
-            };
-            crate::style::turn_icon_spring(arrow(p, true), angle, crate::disclosure::fold(knobs))
+        let angle = if d.open() {
+            0.0
         } else {
-            arrow(p, d.open())
+            -std::f32::consts::FRAC_PI_2
+        };
+        let arrow_el = arrow(p, true);
+        let glyph = if t.console_command && springing {
+            crate::style::turn_icon_spring(arrow_el, angle, crate::disclosure::fold(knobs))
+        } else if opencode_ui::odometer::reduced_motion() {
+            crate::style::turn_icon(arrow_el, angle)
+        } else {
+            crate::style::turn_icon_spring(arrow_el, angle, rune::Spring::new(0.24, 0.75))
         };
         let a = el()
             .key("arrow")
@@ -325,7 +328,9 @@ pub(super) fn trigger_button_face(
             .role("button")
             .label(label)
             .expanded(d.open())
-            .radius(4.0)
+            .px(12.0)
+            .py(6.0)
+            .radius(opencode_ui::excode_style::radius::CARD)
             .focus_default(p)
             .hover_group_focus()
             .hover_motion(HOVER_FADE, HOVER_FADE);

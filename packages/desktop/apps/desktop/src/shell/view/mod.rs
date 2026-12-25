@@ -137,6 +137,9 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     let reduced = s.effective_reduced_motion(system_reduced);
     crate::appearance::note_reduced_motion(reduced);
     let p = &sync_window_palette(s, cx);
+    let backdrop_dark = p.dark;
+    let backdrop_tinted = opencode_ui::excode_style::glass_tinted();
+    opencode_ui::excode_fx::sync_backdrop_fx_palette(backdrop_dark, backdrop_tinted);
     session_view::knobs::sync_tables(&s.diag.knobs);
     // Pages draw in the app's scheme; use `Pixels` on unsettled CPU frames and software OSR when settled.
     let browser_host = &rune::Tracked::untracked(&s.workspace_panes.browser).host;
@@ -185,6 +188,7 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     opencode_ui::style::set_keyboard_resizes_viewport(kb_resizes);
     let reserve_row = crate::plugin_host::ui::slots::pills::has_persistent_titlebar_items(s);
     set_chrome(cx.chrome_insets(), zoom, cx.env().scale, layout, narrow, s.settings.mobile_titlebar == crate::settings::TitlebarPosition::Bottom, safe[0] > 0.0, reserve_row);
+    opencode_ui::excode_fx::set_device_scale(cx.env().scale * zoom);
     if crate::plugin_host::has_running_slot(s, opencode_plugin_spec::SlotName::WindowTop)
         && let Some([_, h]) = cx.layout_size("plugin-window-top")
     {
@@ -280,13 +284,16 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
             if !changed { tx.live_only(); }
             false
         })
-        .on_pointer_move_local(|s: &mut App, ev: rune::PointerEvent, tx| {
+        .on_pointer_move_local(move |s: &mut App, ev: rune::PointerEvent, tx| {
             tx.live_only();
             opencode_ui::excode_fx::update_pointer(ev.window_x, ev.window_y, ev.w, ev.h, false);
+            opencode_ui::excode_fx::sync_backdrop_fx(ev.window_x, ev.window_y, 0.0, backdrop_dark, backdrop_tinted);
             crate::plugin_host::services::shaders::feed_pointer(s, ev.window_x, ev.window_y, ev.w, ev.h, false);
         })
-        .on_any_press(|s: &mut App, _, at, tx| {
+        .on_any_press(move |s: &mut App, _, at, tx| {
             opencode_ui::excode_fx::update_pointer(at.window_x, at.window_y, at.w, at.h, true);
+            opencode_ui::excode_fx::sync_backdrop_fx(at.window_x, at.window_y, 1.0, backdrop_dark, backdrop_tinted);
+            tx.wake_after(std::time::Duration::from_millis(16));
             crate::plugin_host::services::shaders::feed_pointer(s, at.window_x, at.window_y, at.w, at.h, true);
             crate::tabs::navigation::cancel(s);
             let changed = crate::panels::on_window_press(s, [at.window_x, at.window_y])
@@ -516,18 +523,22 @@ fn shell(s: &App, p: &Pal, cx: &mut Cx<App>, zoom: f32) -> El {
     // side insets the frame reaches the screen's edge and the page (`panel`) sits inside them.
     let sw = opencode_ui::style::settled_software();
     let surface = |frame: El| {
-        let frame = frame.grow(1.0).shrink().min_w(0.0).min_h(0.0).ml(sb.panel_inset_x).mt(chrome().top()).mr(sb.panel_inset_x).mb(sb.panel_mb)
-            .fill(p.bg_base).elevate(p.raised);
-        let frame = if sb.narrow_bleed_x { frame.corners([10.0, 10.0, 0.0, 0.0]) } else { frame.radius(10.0) };
+        let skinned_bg = opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::has_animated_backdrop();
+        let frame_fill = if skinned_bg { Color::TRANSPARENT } else { opencode_ui::excode_palette::chat_bg(p) };
+        let frame = frame.grow(1.0).shrink().min_w(0.0).min_h(0.0).ml(sb.panel_inset_x).mt(chrome().top()).mr(sb.panel_inset_x).mb(sb.panel_mb).fill(frame_fill);
+        let frame = if skinned_bg { frame } else { frame.box_shadow(p.raised[0]).box_shadow(p.raised[1]) };
+        let panel_r = opencode_ui::excode_style::radius::PANEL;
+        let frame = if sb.narrow_bleed_x { frame.corners([panel_r, panel_r, 0.0, 0.0]) } else { frame.radius(panel_r) };
         if sw {
             let frame = frame.motion(Spring::NONE).motion_snaps();
             if switching { frame.raise() } else { frame }
         } else if switching { frame.motion(GLIDE).raise() } else { frame.motion(crate::panels::view::SIDE_SPRING).motion_snaps() }
     };
-    let top_r = if !s.narrow() && !s.settings_open() && session::pose::timeline_owns_pose(s).is_some() { 0.0 } else { 10.0 };
+    let panel_r = opencode_ui::excode_style::radius::PANEL;
+    let top_r = if !s.narrow() && !s.settings_open() && session::pose::timeline_owns_pose(s).is_some() { 0.0 } else { panel_r };
     let bottom_switcher_shown = chrome().bottom && kb <= 0.0 && !kb_resizes;
-    let drop_bot_r = if sb.narrow_bleed_x { 0.0 } else { 10.0 };
-    let bot_r = if sb.narrow_bleed_x || (!bottom_switcher_shown && crate::surfaces::files::narrow_owns_pose(s)) { 0.0 } else { 10.0 };
+    let drop_bot_r = if sb.narrow_bleed_x { 0.0 } else { panel_r };
+    let bot_r = if sb.narrow_bleed_x || (!bottom_switcher_shown && crate::surfaces::files::narrow_owns_pose(s)) { 0.0 } else { panel_r };
     // On wide desktop `Route::Session` with no bottom panel/dock or debug bar touching the outer
     // 10 pt bottom corners, the centered composer dock sits inset on `p.bg_base` inside `surface`'s
     // rounded frame; using axis-aligned `clip_soft(0.0)` avoids a full-panel rounded-clip render pass.
@@ -713,11 +724,14 @@ fn shell(s: &App, p: &Pal, cx: &mut Cx<App>, zoom: f32) -> El {
     }
     // One unconditional shape whether `window.right` / `window.bottom` hold anything or not: a
     // plugin filling its slot mustn't move `window-main` under a new path and reset scroll views.
-    let window = col().key("window-column").w_full().h_full().child(body).children(bottom.elements).children(touch_bar).pb(foot_clear);
+    let mut window = col().key("window-column").w_full().h_full().child(body).children(bottom.elements).children(touch_bar).pb(foot_clear);
+    if let Some(underlay) = opencode_ui::excode_fx::ambient_backdrop_underlay(p) {
+        window.children.insert(0, underlay);
+    }
     // The subagent activity list and its full-window dismiss layer mount on this column,
     // outside the page. It also owns the side and bottom panes, so drops there reach the prompt.
     let window = crate::dropzone::screen(window, covered);
-    let window = if p.bg_deep.a < 1.0 { window.fill(p.bg_deep) } else { window };
+    let window = if p.bg_deep.a < 1.0 { window.fill(p.bg_deep) } else if opencode_ui::excode_style::is_liquid_glass() { window.fill(opencode_ui::excode_palette::chat_bg(p)) } else { window };
     crate::plugin_host::services::shaders::sync_statuses(s, cx);
     let window = crate::plugin_host::services::shaders::apply(s, opencode_plugin_spec::ShaderTarget::Window, window);
     // The web app's `#root` is `p-px` (`packages/app/index.html`; Desktop's renderer isn't): the

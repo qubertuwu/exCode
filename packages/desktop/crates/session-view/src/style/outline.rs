@@ -168,9 +168,11 @@ pub(super) fn reasoning_trigger_base(
         .w_full()
         .min_w(0.0)
         .h(28.0)
+        .px(10.0)
+        .py(6.0)
         .gap(0.0)
         .center_y()
-        .radius(4.0);
+        .radius(opencode_ui::excode_style::radius::CARD);
     if !quiet {
         trigger = trigger
             .animate_layout()
@@ -194,7 +196,9 @@ pub(super) fn reasoning_trigger_details_chrome(p: &Pal, trigger: El, open: bool)
         .width_leads()
         .center()
         .child(arrow(p, open));
+    let soft = if p.dark { 0.55 } else { 0.85 };
     trigger
+        .fill(p.layer1.alpha(p.layer1.a * soft))
         .role("button")
         .expanded(open)
         .focus_default(p)

@@ -689,7 +689,7 @@ mod ops {
 
     #[inline(never)]
     pub(super) fn tick_glyph(size: f32, color: rune::Color) -> El {
-        icon(&ic::CHECK, size).key("tick").color(color).transition(grow())
+        icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), size).key("tick").color(color).transition(grow())
     }
 
     fn grow() -> Transition {

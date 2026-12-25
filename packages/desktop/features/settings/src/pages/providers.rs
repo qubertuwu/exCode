@@ -396,7 +396,7 @@ fn console_toggle_face(p: &Pal, count: usize, expanded: bool) -> El {
     row().key("settings-provider-console-toggle").role("button").label(count_label.clone()).expanded(expanded)
         .h(28.0).px(4.0).gap(2.0).center_y().radius(4.0).cursor(Cursor::Pointer).focus_default(p).hover_group_focus().hover(p.hover)
         .child(text(count_label).font(super::NAME_REGULAR).color(p.muted).group_color(p.text))
-        .child(opencode_ui::style::turn_icon(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted), if expanded { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl())
+        .child(opencode_ui::style::turn_icon(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted), if expanded { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl())
 }
 
 #[inline(never)]
@@ -404,7 +404,7 @@ fn console_item_face(p: &Pal, prov: &ProviderRow) -> El {
     with_prefixed_key("settings-provider-console-item-", &prov.id, |k| row().key(k)).role("button").label(prov.name.clone())
         .w_full().min_h(24.0).px(10.0).gap(2.0).center_y().radius(4.0).cursor(Cursor::Pointer).focus_default(p).hover(p.hover).hover_group_focus()
         .child(text(prov.name.clone()).font(super::NAME_REGULAR).color(p.text).truncate())
-        .child(opencode_ui::style::turn_icon(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon), -std::f32::consts::FRAC_PI_2).mirror_in_rtl().group_opacity(0.0, 1.0))
+        .child(opencode_ui::style::turn_icon(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon), -std::f32::consts::FRAC_PI_2).mirror_in_rtl().group_opacity(0.0, 1.0))
 }
 
 #[inline(never)]
@@ -594,7 +594,7 @@ fn sorted_account_list(integration: Option<&Integration>) -> Vec<(String, String
 #[inline(never)]
 fn accounts_trigger_face(p: &Pal, key: &str, label: String, open: bool) -> El {
     button(label.clone(), ButtonVariant::GhostMuted)
-        .label_with(move |font, ink| row().gap(6.0).center_y().child(text(label.clone()).font(font).color(ink).truncate()).child(icon(&ic::CHEVRON_DOWN, 16.0).color(ink)))
+        .label_with(move |font, ink| row().gap(6.0).center_y().child(text(label.clone()).font(font).color(ink).truncate()).child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(ink)))
         .expanded(open)
         .build(&kit(p))
         .key(key)
@@ -604,7 +604,7 @@ fn accounts_trigger_face(p: &Pal, key: &str, label: String, open: bool) -> El {
 fn options_dots_face(p: &Pal, key: &str, label: String, open: bool) -> El {
     el().key(key).role("button").label(label).size(32.0, 32.0).radius(6.0).center().focus_default(p)
         .fill(if open { p.pressed } else { Color::TRANSPARENT }).hover(if open { p.pressed } else { p.hover }).press(p.pressed)
-        .child(icon(&ic::OUTLINE_DOTS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_DOTS), 16.0).color(p.icon_muted))
 }
 
 #[inline(never)]

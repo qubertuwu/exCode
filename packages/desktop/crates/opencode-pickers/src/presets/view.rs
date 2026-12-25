@@ -111,7 +111,7 @@ pub fn trigger<S: PickerHost>(s: &S, p: &Pal, chevron: bool) -> El {
     let has_trailing = variant.is_some() || speed.is_some() || (chevron && account.is_some());
     let mut current = name.trim().to_owned();
     let mut words = row().key("preset-trigger-words").shrink().min_w(0.0).gap(6.0).center_y();
-    let name_el = text(name).key("model-name").font(BUTTON).color(p.text).shrink().truncate_fade();
+    let name_el = text(name).key("model-name").font(BUTTON).color(p.text).shrink().truncate();
     // Wrap without a gap so `words`'s 6 pt gap does not double `go_badge::BEFORE`.
     let name_el = if show_go {
         row()
@@ -128,7 +128,11 @@ pub fn trigger<S: PickerHost>(s: &S, p: &Pal, chevron: bool) -> El {
     if let Some(variant) = variant {
         let label = effort_label(variant);
         crate::view::push_label_part(&mut current, &label);
-        words = words.child(text(label).key("preset-variant").font(BUTTON).color(effort_ink(p)));
+        words = words.child(
+            row().key("preset-variant").h(18.0).px(6.0).py(2.0)
+                .radius(opencode_ui::excode_style::radius::PILL).fill(p.layer2).border(0.5, p.border).center()
+                .child(text(label).font(TextStyle::new(10.5, 530.0).lh(14.0)).color(p.muted)),
+        );
     }
     if let Some((item, sp)) = speed {
         let offered = pk.speeds_for(&item.key);
@@ -140,7 +144,7 @@ pub fn trigger<S: PickerHost>(s: &S, p: &Pal, chevron: bool) -> El {
         crate::view::push_label_part(&mut current, account);
         words = words
             .child(text("·").key("preset-account-dot").font(BUTTON).color(p.faint))
-            .child(text(account).key("preset-account").font(BUTTON).color(p.faint).shrink().truncate_fade());
+            .child(text(account).key("preset-account").font(BUTTON).color(p.faint).shrink().truncate());
     }
     let button = crate::chrome::ghost_with(p, Kind::Model.key(), words, chevron, open);
     let mut button = crate::view::apply_trigger_label(button, Kind::Model.choose_label(), &current)
@@ -150,7 +154,7 @@ pub fn trigger<S: PickerHost>(s: &S, p: &Pal, chevron: bool) -> El {
             rune::HasPopup::Menu
         })
         .expanded(open)
-        .motion(Spring::NONE)
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) })
         .preserve_focus_on_press(true);
     if open {
         button = button.fill(p.pressed).hover(Color::TRANSPARENT);
@@ -355,33 +359,43 @@ fn layer_inner(
             open_submenu = Some((row.clone(), active_speeds));
         }
 
+        let panel_r = opencode_ui::excode_style::panel_radius(20.0);
         // The clip goes on a child: on the surface it would clip its own elevation shadows and ring.
         col()
             .w_full()
             .shrink()
             .min_h(0.0)
-            .clip_rounded(8.0)
+            .clip_rounded(panel_r)
             .child(search_bar)
             .child(list_body)
             .children(tune)
     });
 
-    let surface = ops
-        .wire_surface(
-            col()
-                .key("model-presets")
-                .role("menu")
-                .label_static(opencode_i18n::t!("model.presets.label"))
-                .w(menu_w)
-                .radius(8.0)
-                .fill(p.layer1)
-                .elevate(p.floating)
-                .transition(Transition::none())
-                .motion(Spring::NONE)
-                .instant_changes()
-                .preserve_focus_on_press(true),
-        )
-        .child(inner);
+    let panel_r = opencode_ui::excode_style::panel_radius(20.0);
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let surface = col()
+        .key("model-presets")
+        .role("menu")
+        .label_static(opencode_i18n::t!("model.presets.label"))
+        .w(menu_w)
+        .radius(panel_r)
+        .fill(if m3 { p.layer2 } else { p.layer1 })
+        .elevate(p.floating)
+        .transition(if opencode_ui::odometer::reduced_motion() {
+            Transition::none()
+        } else {
+            let sp = Spring::new(0.26, 0.78);
+            Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
+        })
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) })
+        .instant_changes()
+        .preserve_focus_on_press(true);
+    let surface = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(surface, panel_r, p.dark)
+    } else {
+        surface
+    };
+    let surface = ops.wire_surface(surface).child(inner);
 
     // One side for as long as it is open. Official's is Kobalte's `placement="top-start"` with
     // its default flip (`preset-menu.tsx:297`), which is plainly a bug here: on a new session
@@ -449,20 +463,22 @@ fn search_header<S: PickerHost>(s: &S, p: &Pal, active_desc: String) -> El {
         .preserve_focus_on_press(true)
     });
 
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let input = row()
         .key("model-presets-field")
         .grow(1.0)
         .min_w(0.0)
-        .h(32.0)
-        .pr(4.0)
-        .radius(6.0)
-        .fill(p.layer2)
-        .box_shadow(Pal::ring_in(p.border_muted))
+        .h(if m3 { 36.0 } else { 32.0 })
+        .pr(6.0)
+        .radius(if m3 || glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::radius::ROW })
+        .fill(if glass { rune::Color::WHITE.alpha(0.10) } else if m3 { p.layer3 } else { p.layer2 })
+        .box_shadow(if glass || m3 { rune::Shadow::default() } else { Pal::ring_in(p.border_muted) })
         .center_y()
         .preserve_focus_on_press(true)
         .child(field)
         .children(clear);
-    row().w_full().pt(7.0).px(7.0).center_y().child(input)
+    row().w_full().pt(if m3 || glass { 12.0 } else { 7.0 }).px(if m3 || glass { 12.0 } else { 7.0 }).pb(if m3 || glass { 6.0 } else { 0.0 }).center_y().child(input)
 }
 
 /// A heading's key, by what it says (a list never says one thing twice), so it is the same
@@ -474,7 +490,9 @@ pub(super) fn heading_key(label: &str) -> String {
 /// An offer as plain text in the theme's accent, beside the effort it shares a line with: a filled
 /// pill read as a button, and its fixed green ignored the theme.
 pub(super) fn offer_tag(p: &Pal, label: String) -> El {
-    text(label).key("preset-offer").font(ROW_TEXT).color(p.accent)
+    row().key("preset-offer").h(18.0).px(6.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+        .fill(p.layer2).center()
+        .child(text(label).font(TextStyle::new(10.5, 530.0).lh(14.0)).color(p.muted))
 }
 
 /// A free model's name without the "Free" its offer tag already says ("Flint 1.1 Free" beside

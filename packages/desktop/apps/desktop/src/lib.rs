@@ -428,7 +428,8 @@ pub(crate) const NATIVE_VIRTUAL_ROW_COLD_BUDGET: (u64, usize) = (4 << 20, 2048);
 pub(crate) fn rune_app(spec: AppSpec<App>) -> rune::App<App> {
     let app = rune::App::new(spec)
         .color_scheme(appearance::launch_color_scheme())
-        .cpu_first(appearance::launch_cpu_first());
+        .cpu_first(appearance::launch_cpu_first())
+        .transparent(true);
     // Office pages draw their Vello scenes into effect slots, and the new-session Easter egg its
     // pins and lodger; a window without one draws as Rune's default frame does.
     let app = app.compositor(compositor::AppCompositor::default());

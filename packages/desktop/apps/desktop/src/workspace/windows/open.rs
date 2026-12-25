@@ -783,6 +783,7 @@ fn window_with_boot(mut w: Window, frame: Option<Frame>, boot: BootHandoff) -> W
     // the front, so its window would open behind theirs, covered, and stop drawing. Above every
     // window instead, without taking the focus.
     spec.options.always_on_top = crate::flag("--launch-trace-on-top");
+    spec.options.transparent = true;
     if is_settings {
         spec.options.min_size = Some((420.0, 360.0));
     }

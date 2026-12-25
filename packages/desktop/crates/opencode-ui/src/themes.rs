@@ -391,6 +391,12 @@ pub fn generation() -> u64 {
     GENERATION.load(Ordering::Acquire)
 }
 
+/// Bumps the theme generation so cached palettes and kits rebuild immediately (e.g. when
+/// `excode_style` changes `m3_seed`, `skin`, or `glass_tinted`).
+pub fn bump_generation() {
+    GENERATION.fetch_add(1, Ordering::Release);
+}
+
 /// Ensures Desktop's bundled theme catalog (`themes.json`) is loaded (no-op natively; kicks off
 /// one async fetch on `wasm32` and wakes the UI once parsed).
 pub fn load() {

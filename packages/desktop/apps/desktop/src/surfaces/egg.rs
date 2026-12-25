@@ -172,24 +172,32 @@ pub fn wordmark(s: &crate::App, p: &opencode_ui::palette::Pal, width: f32, top: 
     let span = 0.8 * (width - 48.0).min(720.0);
     let bh = span * 42.0 / 234.0;
     let chars = brand.chars().count().max(1) as f32;
-    let size = (bh * 0.95)
+    let size = (bh * 0.84)
         .min(span / (f64::from(chars) * 0.64 + 0.25))
-        .clamp(12.0, 160.0) as f32;
+        .clamp(12.0, 140.0) as f32;
     let mut font = rune::TextStyle::new(size, 650.0).lh(bh as f32).tracking(if chars <= 6.0 { 2.0 } else { 0.6 });
     font = font.family(opencode_ui::excode_style::ui_font().map_or(rune::Family::Sans, |name| rune::Family::intern(&name)));
+    let wordmark_color = if opencode_ui::excode_style::is_material_you() {
+        p.accent.alpha(if p.dark { 0.30 } else { 0.26 })
+    } else if opencode_ui::excode_style::is_liquid_glass() {
+        if p.dark { rune::Color::WHITE.alpha(0.24) } else { rune::Color::srgb_u8(15, 23, 42).alpha(0.18) }
+    } else {
+        p.standard.icon.alpha(0.16)
+    };
     let boxed = rune::el()
         .key("wordmark-box")
         .w(span as f32)
         .h(bh as f32)
+        .mb(12.0)
         .instant_changes()
         .center()
         .child(
             rune::text(brand)
                 .key("wordmark")
                 .font(font)
-                .color(p.standard.icon.alpha(0.16))
+                .color(wordmark_color)
                 .align(rune::Align::Center)
                 .truncate(),
         );
-    rune::row().key("wordmark-row").w_full().justify_center().child(boxed)
+    rune::row().key("wordmark-row").w_full().justify_center().mb(-42.0).child(boxed)
 }

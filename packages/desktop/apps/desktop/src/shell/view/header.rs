@@ -739,7 +739,7 @@ fn header_title(s: &App, p: &Pal, info: &SessionInfo, launch: bool, beat: usize)
     // `icon-button.css`), dropping hover; the title takes none.
     let dots = el().key("header-more").role("button").label_static(t!("common.moreOptions")).expanded(marked).size(28.0, 28.0).radius(opencode_ui::excode_style::control_radius(6.0)).center().focus_default(p)
         .menu_button("header-more", move |s: &mut App, tx: &mut Tx| crate::session_menu::open(s, dots_target.clone(), "header-more", tx))
-        .child(crumb(icon(&ic::OUTLINE_DOTS, 16.0).color(if marked { p.icon } else { p.icon_muted }), launch, beat));
+        .child(crumb(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_DOTS), 16.0).color(if marked { p.icon } else { p.icon_muted }), launch, beat));
     let dots = if marked { dots.fill(p.row_active) } else { dots.hover(p.hover).press(p.pressed) };
     vec![title, dots]
 }

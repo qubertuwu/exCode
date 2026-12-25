@@ -464,7 +464,7 @@ fn mcps(s: &dyn SettingsHost, ops: &dyn ExtensionsOps, p: &Pal) -> Vec<El> {
 
 #[inline(never)]
 fn plugin_row(p: &Pal, label: String, trailing: Option<El>, last: bool) -> El {
-    extension_row(p, format!("settings-plugins-{label}"), icon(&ic::CUBE, 16.0).color(p.icon_muted), text(label).font(NAME).color(p.text).shrink().truncate(), None, trailing, last)
+    extension_row(p, format!("settings-plugins-{label}"), icon(opencode_ui::m3_icons::map_icon(&ic::CUBE), 16.0).color(p.icon_muted), text(label).font(NAME).color(p.text).shrink().truncate(), None, trailing, last)
 }
 
 #[inline(never)]
@@ -523,7 +523,7 @@ fn sorted_skills(st: &State) -> Vec<&SkillInfo> {
 
 #[inline(never)]
 fn skill_row(p: &Pal, name: &str, name_el: El, last: bool) -> El {
-    extension_row(p, format!("settings-skills-{name}"), icon(&ic::POST_SKILL, 16.0).color(p.icon_muted), name_el, None, None, last)
+    extension_row(p, format!("settings-skills-{name}"), icon(opencode_ui::m3_icons::map_icon(&ic::POST_SKILL), 16.0).color(p.icon_muted), name_el, None, None, last)
 }
 
 #[inline(never)]

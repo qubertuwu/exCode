@@ -488,7 +488,7 @@ fn section_header_trigger_face(p: &Pal, key: &str, icon_el: El, title: &str, bad
         .child(
             el().size(20.0, 20.0).center()
                 // `.settings-models-group-chevron` (`provider-group.tsx:100`): default 16 pt `<Icon name="chevron-down" />`.
-                .child(opencode_ui::style::turn_icon(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted), if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl()),
+                .child(opencode_ui::style::turn_icon(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted), if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl()),
         )
         .child(label)
 }
@@ -611,7 +611,7 @@ fn console_provider_trigger_face(p: &Pal, provider: &str, name: &str, open: bool
         .grow(1.0).shrink().min_w(0.0).min_h(48.0).px(16.0).py(12.0).gap(8.0).center_y().radius(8.0).focus_inset(p)
         .child(widgets::provider_mark(provider, p.icon))
         .child(text(name.to_owned()).font(NAME).color(p.text).truncate().shrink().min_w(0.0))
-        .child(opencode_ui::style::turn_icon(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted), if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl())
+        .child(opencode_ui::style::turn_icon(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted), if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl())
 }
 
 #[inline(never)]

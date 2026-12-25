@@ -65,7 +65,7 @@ pub(in crate::shell::view) fn bar(s: &App, p: &Pal) -> Option<El> {
             ("context", t!("ui.promptInput.context"), Item::Context, Some("@")),
             ("shell", t!("ui.promptInput.shell"), Item::Shell, Some("!")),
         ] {
-            let mark = symbol.map_or_else(|| icon(&ic::PLUS, 16.0).color(p.icon_muted), |glyph| text(glyph).font(SYMBOL).color(p.icon_muted));
+            let mark = symbol.map_or_else(|| icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), 16.0).color(p.icon_muted), |glyph| text(glyph).font(SYMBOL).color(p.icon_muted));
             bar = bar.child(control(p, key, label).w(44.0).on_press(move |s: &mut App, tx: &mut Tx| s.choose_add(item, tx)).child(mark));
         }
     }

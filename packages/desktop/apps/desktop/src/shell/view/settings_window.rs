@@ -66,6 +66,9 @@ pub(super) fn shell(s: &App, cx: &mut Cx<App>) -> El {
     let top_inset = if custom_titlebar { 0.0 } else { 8.0 };
     let (bottom, right) = super::resolve_window_slots(s, p, cx, false, top_inset, 0.0, bar_h);
     let settings_sz = cx.layout_size("panel").map_or((0.0, 0.0), |[w, h]| (w, h));
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let radius = opencode_ui::excode_style::radius::PANEL;
     let panel = col()
         .key("panel")
         .role("main")
@@ -73,11 +76,16 @@ pub(super) fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .grow(1.0)
         .shrink()
         .min_h(0.0)
-        .radius(10.0)
-        .fill(p.bg_base)
-        .elevate(p.raised)
-        .clip_soft(0.0)
-        .child(super::settings_region(s, p, settings_sz));
+        .radius(radius)
+        .clip_rounded(radius);
+    let panel = if glass {
+        opencode_ui::excode_fx::glass_popover_surface(panel, radius, p.dark)
+    } else if m3 {
+        panel.fill(p.bg_deep)
+    } else {
+        panel.fill(p.bg_base).elevate(p.raised)
+    };
+    let panel = panel.child(super::settings_region(s, p, settings_sz));
     // Same unconditional tree shape as `shell()`: toggling `window.right` or `window.bottom`
     // never moves `window-main` under a new element path or resets scroll positions.
     // `window-main` MUST omit `.w_full()` inside the flex row so `plugin-window-right` fits.
@@ -102,12 +110,15 @@ pub(super) fn shell(s: &App, cx: &mut Cx<App>) -> El {
         )
         .children(right.elements);
     // Opaque ground comes from `zoom` (`view::app`); translucent plugin themes blend over black here.
-    let window = col()
+    let mut window = col()
         .key("window-column")
         .w_full()
         .h_full()
         .children(titlebar)
         .child(body)
         .children(bottom.elements);
+    if let Some(underlay) = opencode_ui::excode_fx::ambient_backdrop_underlay(p) {
+        window.children.insert(0, underlay);
+    }
     if p.bg_deep.a < 1.0 { window.fill(p.bg_deep) } else { window }
 }

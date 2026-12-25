@@ -5,7 +5,7 @@ version = "0.8.0"
 contract = "1.22"
 description = "eXCode skins (Original, Material You M3 Expressive, Apple Liquid Glass Clear/Tinted), clean palette settings and the interactive Clawd mascot"
 entry = "init.js"
-capabilities = ["shaders"]
+capabilities = []
 
 [[stores]]
 name = "state"

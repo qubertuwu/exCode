@@ -29,9 +29,13 @@ const FOOTNOTE: TextStyle = TextStyle::new(11.0, 440.0).lh(14.0);
 
 #[inline(never)]
 fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let label = short_effort_label(level, crowded);
     let tip = effort_label(level);
     let key_name = format!("preset-level-{level}");
+    let active_fill = if m3 || glass { p.row_active } else { p.layer2 };
+    let active_ink = if m3 { p.on_secondary_container } else { p.text };
     let btn = row()
         .key(key_name)
         .role("button")
@@ -47,24 +51,27 @@ fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
         // speed chip while "Low" and "Max" had room to spare.
         .grow(label.chars().count() as f32 + LEVEL_PAD_CHARS)
         .min_w(0.0)
-        .h(24.0)
-        .px(4.0)
-        .radius(4.0)
+        .h(if m3 || glass { 28.0 } else { 24.0 })
+        .px(8.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center()
-        .fill(if on { p.layer2 } else { Color::TRANSPARENT })
+        .fill(if on { active_fill } else { Color::TRANSPARENT })
         .child(
             text(label)
                 .font(if on { SMALL_MED } else { SMALL })
-                .color(if on { p.text } else { p.muted })
-                .truncate_fade()
+                .color(if on { active_ink } else { p.muted })
+                .truncate()
                 .shrink()
                 .min_w(0.0),
         );
-    if !on { btn.hover(p.hover) } else { btn }
+    let btn = if !on { btn.hover(p.hover) } else { btn };
+    opencode_ui::excode_fx::interactive_pill(btn)
 }
 
 #[inline(never)]
 fn tune_bar_frame(p: &Pal, buttons: Vec<El>, speed: Option<El>) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let has_levels = !buttons.is_empty();
     let mut level_track = row()
         .key("model-presets-levels")
@@ -74,7 +81,13 @@ fn tune_bar_frame(p: &Pal, buttons: Vec<El>, speed: Option<El>) -> El {
         .shrink()
         .min_w(0.0)
         .gap(2.0)
-        .padding(2.0);
+        .padding(3.0);
+    if m3 || glass {
+        level_track = level_track
+            .radius(opencode_ui::excode_style::radius::PILL)
+            .fill(if m3 { p.layer1 } else { Color::WHITE.alpha(0.06) })
+            .border(1.0, p.border);
+    }
     for btn in buttons {
         level_track = level_track.child(btn);
     }
@@ -86,7 +99,8 @@ fn tune_bar_frame(p: &Pal, buttons: Vec<El>, speed: Option<El>) -> El {
             row()
                 .key("model-presets-tune")
                 .w_full()
-                .padding(8.0)
+                .px(if m3 || glass { 12.0 } else { 8.0 })
+                .py(if m3 || glass { 10.0 } else { 8.0 })
                 .gap(6.0)
                 .center_y()
                 .child(if has_levels { level_track } else { spacer() })
@@ -102,7 +116,7 @@ pub(super) fn tune_bar<S: PickerHost>(s: &S, p: &Pal, row_item: &Row<'_>, offere
         let on = row_item.preset.variant.as_deref() == Some(level.as_str());
         let face = level_button_face(p, &level, on, crowded);
         buttons.push(face.on_press(move |s: &mut S, tx: &mut Tx| {
-            tx.instant();
+            if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.28, 0.62)); }
             set_effort(s, level.clone(), true);
         }));
     }
@@ -132,7 +146,7 @@ fn speed_button<S: PickerHost>(
     }
     let open = s.pickers().preset_menu.speed_menu.is_open();
     let button = || row().role("button").tab_index(-1).preserve_focus_on_press(true)
-        .h(28.0).radius(5.0).center().hover(p.hover).help_above();
+        .h(28.0).radius(opencode_ui::excode_style::radius::PILL).center().hover(p.hover).help_above();
     let mark = speed_icon(p, bolts_of(&target, offered));
     let toggle = button()
         .key("model-presets-toggle-speed")
@@ -145,7 +159,7 @@ fn speed_button<S: PickerHost>(
         .w(32.0)
         .child(if current.is_some() { mark } else { mark.group_opacity(0.65, 1.0) })
         .on_press(|s: &mut S, tx: &mut Tx| {
-            tx.instant();
+            if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.28, 0.62)); }
             flip_speed(s, true);
         });
     let title = opencode_i18n::t!("model.presets.speeds");
@@ -156,15 +170,18 @@ fn speed_button<S: PickerHost>(
         .help(title)
         .help_keys(vec![alt_label().to_owned(), if cfg!(target_os = "macos") { "⇧" } else { "Shift" }.to_owned(), "F".to_owned()])
         .w(24.0)
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted)
-            .icon_rotation(if open { std::f32::consts::PI } else { 0.0 }).motion(Spring::NONE))
+        .child(opencode_ui::style::turn_icon_spring(
+            icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted),
+            if open { std::f32::consts::PI } else { 0.0 },
+            if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.24, 0.75) },
+        ))
         .on_press(|s: &mut S, tx: &mut Tx| {
-            tx.instant();
+            if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.26, 0.78)); }
             open_speeds(s, !s.pickers().preset_menu.speed_menu.is_open());
         });
     Some(row()
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .fill(if current.is_some() { p.layer2 } else { Color::TRANSPARENT })
         .box_shadow(Pal::ring_in(p.border))
         .child(toggle)
@@ -255,18 +272,28 @@ fn speed_submenu_layout(offered: &[Speed], menu_w: f32, win_w: f32) -> SpeedMenu
 
 #[inline(never)]
 fn speed_submenu_surface_face(p: &Pal, width: f32) -> El {
-    col()
+    let surface = col()
         .key("model-presets-speeds")
         .role("menu")
         .label_static(opencode_i18n::t!("model.presets.speeds"))
         .w(width)
         .padding(4.0)
-        .radius(8.0)
+        .radius(opencode_ui::excode_style::radius::CARD)
         .fill(p.layer2)
         .elevate(p.floating)
-        .transition(Transition::none())
-        .motion(Spring::NONE)
-        .preserve_focus_on_press(true)
+        .transition(if opencode_ui::odometer::reduced_motion() {
+            Transition::none()
+        } else {
+            let sp = Spring::new(0.26, 0.78);
+            Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
+        })
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) })
+        .preserve_focus_on_press(true);
+    if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(surface, opencode_ui::excode_style::radius::CARD, p.dark)
+    } else {
+        surface
+    }
 }
 
 #[inline(never)]
@@ -291,7 +318,7 @@ fn speed_option_face(
         .px(layout.pad)
         .gap(if layout.compact { 6.0 } else { 8.0 })
         .center_y()
-        .radius(5.0)
+        .radius(opencode_ui::excode_style::radius::ROW)
         .preserve_focus_on_press(true)
         .fill(if is_active {
             p.pressed
@@ -308,7 +335,7 @@ fn speed_option_face(
             text(speed_name(sp))
                 .font(ROW_TEXT)
                 .color(p.text)
-                .truncate_fade()
+                .truncate()
                 .shrink()
                 .min_w(0.0),
         )
@@ -319,7 +346,7 @@ fn speed_option_face(
                 text(speed_description(sp, offered))
                     .font(ROW_TEXT)
                     .color(p.faint)
-                    .truncate_fade()
+                    .truncate()
                     .grow(1.0)
                     .shrink()
                     .min_w(0.0)
@@ -341,7 +368,7 @@ fn speed_option_face(
             row()
                 .w(14.0)
                 .center()
-                .children(checked.then(|| icon(&ic::CHECK, 16.0).color(p.icon))),
+                .children(checked.then(|| icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 16.0).color(p.icon))),
         );
     if layout.compact
         && let Some(offer) = offer
@@ -375,7 +402,7 @@ fn finish_speed_submenu(
                 text(title)
                     .font(HEADING)
                     .color(p.faint)
-                    .truncate_fade()
+                    .truncate()
                     .shrink()
                     .min_w(0.0),
             ),
@@ -450,7 +477,7 @@ pub(super) fn speed_submenu<S: PickerHost>(
             &layout,
         );
         options.push(face.on_press(move |s: &mut S, tx: &mut Tx| {
-            tx.instant();
+            if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.28, 0.62)); }
             set_speed(s, sp.clone(), true);
         }));
     }

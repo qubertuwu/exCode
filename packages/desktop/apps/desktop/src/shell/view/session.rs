@@ -317,13 +317,36 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
     );
     // Keep the header first in Tab order and above the independently cached timeline.
     let header_overlay = with_header.then(|| {
+        let glass = opencode_ui::excode_style::is_liquid_glass();
+        let m3 = opencode_ui::excode_style::is_material_you();
+        let floating = glass || m3;
+        let animated = opencode_ui::excode_style::has_animated_backdrop();
+        let hdr_corners = if floating { [20.0; 4] } else { [10.0, 10.0, 0.0, 0.0] };
         let mut wrap = col()
             .key("session-header-overlay")
-            .pin(Some(0.0), Some(0.0), Some(0.0), None)
+            .pin(
+                Some(if floating { 12.0 } else { 0.0 }),
+                Some(if floating { 8.0 } else { 0.0 }),
+                Some(if floating { 12.0 } else { 0.0 }),
+                None,
+            )
             .h(session_view::style::HEADER_H)
             .paint_order(1)
-            .corners([10.0, 10.0, 0.0, 0.0])
-            .fill(p.bg_base);
+            .corners(hdr_corners)
+            .fill(if glass {
+                Color::TRANSPARENT
+            } else if m3 {
+                p.layer1
+            } else if animated {
+                Color::TRANSPARENT
+            } else {
+                opencode_ui::excode_palette::chat_bg(p)
+            });
+        if m3 {
+            wrap = wrap.border(1.0, p.border);
+        }
+        // Spec 1: floating session header overlay gets pass-1 blur + pass-2 SDF glass with all 4 corners rounded.
+        wrap = opencode_ui::excode_fx::glass_overlay(wrap, hdr_corners, p.dark, opencode_ui::excode_style::glass_tinted());
         if let Some(shown) = displayed {
             wrap = with_prefixed_key("scroll-", shown, |scroll_key| wrap.scroll_bar_hover(scroll_key));
         }

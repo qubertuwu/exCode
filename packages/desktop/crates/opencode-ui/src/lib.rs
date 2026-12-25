@@ -14,7 +14,10 @@ pub mod drum;
 pub mod excode_style;
 pub mod excode_palette;
 pub mod m3_hct;
+pub mod m3_icons;
 pub mod excode_fx;
+pub mod excode_physics;
+pub mod wallpaper_color;
 
 mod field_selection;
 pub use field_selection::{SystemAccentGuard, enter_system_accent};

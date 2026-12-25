@@ -42,27 +42,37 @@ pub(crate) fn card(p: &Pal, key: &'static str, label: &'static str, sketch: Sket
     let sketch_px = if narrow { 6.0 } else { 10.0 };
     let name_px = if narrow { 4.0 } else { 8.0 };
     let place = |e: El| e.pin(Some(sketch_px), Some(10.0), Some(sketch_px), None).h(WINDOW_H);
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     // `mask-image: linear-gradient(to bottom, #000 45%, transparent calc(100% - 12px))`, as the card's ground laid over the window: fully faded
-    // before the name's text starts. Outside the window, whose opacity it must not share.
+    // before the name's text starts. Omit opaque `bg_base` fade in Liquid Glass so it never paints a dark slab over translucent glass.
     let clear = c.bg_base.alpha(0.0);
-    let fade = place(el().key("fade")).linear_gradient(std::f32::consts::PI, [(0.0, clear), (0.45, clear), ((WINDOW_H - 12.0) / WINDOW_H, c.bg_base), (1.0, c.bg_base)]);
+    let fade = (!glass).then(|| {
+        place(el().key("fade")).linear_gradient(std::f32::consts::PI, [(0.0, clear), (0.45, clear), ((WINDOW_H - 12.0) / WINDOW_H, c.bg_base), (1.0, c.bg_base)])
+    });
     // `margin: 10px 10px 0` round the window, less the name's `margin-top: -14px`.
     let sketch_box = el().key("sketch-box").w_full().h(10.0 + WINDOW_H - 14.0).a11y_hidden()
-        .child(place(window(p, sketch, checked)).opacity(if checked { 1.0 } else { 0.45 })).child(fade);
+        .child(place(window(p, sketch, checked)).opacity(if checked { 1.0 } else { 0.45 })).children(fade);
     // overflow: hidden, here rather than on the card, which would clip its own focus ring.
     // Keep intrinsic auto height on `body` and `name` (no `grow(1.0)`, which sets `flex-basis: 0` and collapses the label row to `pb(8)`).
-    let body = col().key("body").w_full().shrink().min_w(0.0).border(1.0, Color::TRANSPARENT).border_layout().clip_rounded(8.0)
+    let card_r = if opencode_ui::excode_style::is_original() { 8.0 } else { opencode_ui::excode_style::card_radius(8.0) };
+    let body = col().key("body").w_full().shrink().min_w(0.0).border(1.0, Color::TRANSPARENT).border_layout().clip_rounded(card_r)
         .child(sketch_box).child(row().key("name").w_full().px(name_px).pb(8.0).center().child(name));
-    let ring = |key: &'static str, color: Color, w: f32| el().key(key).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).radius(8.0).border(w, color);
+    let ring = |key: &'static str, color: Color, w: f32| el().key(key).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).radius(card_r).border(w, color);
     // `:has(input:focus-visible)`: a 2pt `border-focus` outline 2pt out. `cursor: pointer` (`interface-mode.css:23`), which Desktop's cursor
     // reset does not name.
-    el().key(key).role("radio").label_static(label).focusable(true).focus_selected(checked).focus_default(p)
-        .w(CARD_W).items_stretch().shrink().min_w(0.0).radius(8.0).fill(c.bg_base).cursor(rune::Cursor::Pointer)
+    let card_el = el().key(key).role("radio").label_static(label).focusable(true).focus_selected(checked).focus_default(p)
+        .w(CARD_W).items_stretch().shrink().min_w(0.0).radius(card_r).fill(c.bg_base).cursor(rune::Cursor::Pointer)
         .hover_group().child(body)
         .children((!checked).then(|| ring("border", c.border_muted, 1.0).group_opacity(1.0, 0.0)))
         .children((!checked).then(|| ring("hover-border", c.border_strong, 1.0).group_opacity(0.0, 1.0)))
         .child(ring("checked-border", c.border_strong, 2.0).opacity(if checked { 1.0 } else { 0.0 }).opacity_motion(ease))
-        .children(checked.then(|| check_badge(p)))
+        .children(checked.then(|| check_badge(p)));
+    let card_el = opencode_ui::excode_fx::interactive_pill(card_el);
+    if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_surface(card_el, card_r, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+    } else {
+        card_el
+    }
 }
 
 /// `mode-option-check`: the chosen card's 16 pt check tucked inside its top end corner, the accent blue with `text-contrast` inked, in a 2 pt
@@ -70,8 +80,9 @@ pub(crate) fn card(p: &Pal, key: &'static str, label: &'static str, sketch: Sket
 fn check_badge(p: &Pal) -> El {
     let k = kit(p);
     let c = &k.c;
+    let halo = if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else { c.bg_base };
     el().key("check").pin(None, Some(6.0), Some(6.0), None).size(16.0, 16.0).radius(8.0).center().fill(c.bg_accent)
-        .box_shadow(rune::Shadow { spread: 2.0, color: c.bg_base, ..rune::Shadow::default() }).a11y_hidden()
+        .box_shadow(rune::Shadow { spread: 2.0, color: halo, ..rune::Shadow::default() }).a11y_hidden()
         .child(rune::icon(&rune_theme_opencode::icons::CHECK_SMALL, 16.0).color(c.text_contrast))
 }
 

@@ -29,7 +29,7 @@ fn group_button(p: &Pal, h: f32) -> El {
         .px(8.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .focus_inset(p)
         .fill(group_fill)
         .elevate(opencode_ui::toast::neutral_lift(p))
@@ -52,7 +52,7 @@ fn clear_button(p: &Pal) -> El {
         .help(t!("rune.sections.clearSelection"))
         .size(super::row::SLOT, super::row::SLOT)
         .center()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::control_radius(4.0))
         .focus_inset(p)
         .hover(p.hover)
         .press(p.pressed)
@@ -60,7 +60,7 @@ fn clear_button(p: &Pal) -> El {
             tx.instant();
             sec::clear_selection(s);
         })
-        .child(icon(&ic::XMARK_SMALL, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 14.0).color(p.icon_muted))
 }
 
 /// The bar's raised surface: lit from above in dark, where a shadow alone is lost on the
@@ -69,7 +69,15 @@ fn lift(p: &Pal, b: El) -> El {
     // Only apply `p.floating`'s drop shadows (`[0..2]`); `[2]` and `[3]` paint an outer 0.5 pt
     // ring + top lit edge that otherwise double up against the custom inner rim above.
     let [far, near, _, _] = p.floating;
-    let b = if p.dark { b.border_gradient(0.5, Color::WHITE.alpha(0.16), Color::WHITE.alpha(0.06)) } else { b.box_shadow(Pal::ring_in(p.border)) };
+    let b = if opencode_ui::excode_style::is_liquid_glass() {
+        // Liquid Glass draws its edge only with the WGSL 135° specular rim — no
+        // solid white hairline on the bar (spec 1.1).
+        b
+    } else if p.dark {
+        b.border_gradient(0.5, Color::WHITE.alpha(0.16), Color::WHITE.alpha(0.06))
+    } else {
+        b.box_shadow(Pal::ring_in(p.border))
+    };
     b.box_shadow(far).box_shadow(near)
 }
 
@@ -86,9 +94,9 @@ pub(super) fn bar(s: &App, p: &Pal) -> El {
         .pr(super::row::SLOT_END)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .fill(if p.dark { p.layer1 } else { p.layer2 })
-        .child(text(t!("rune.sections.selected", count = n)).key("count").font(COUNT).color(p.muted).grow(1.0).shrink().min_w(0.0).truncate_fade_width(super::super::section_head::FADE / COUNT.size))
+        .child(text(t!("rune.sections.selected", count = n)).key("count").font(COUNT).color(p.muted).grow(1.0).shrink().min_w(0.0).truncate())
         .child(group_button(p, BUTTON_H))
         .child(clear_button(p))
         .transition(rune::Transition::none())

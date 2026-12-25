@@ -63,6 +63,9 @@ pub fn draggable_sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f3
         .opacity_motion(fade)
         .transition(Transition::asymmetric(Transition::opacity().springs(SpringPair::new(Spring::new(SLIDE_IN, 0.0), Spring::NONE)), Transition::none()))
         .on_press(move |s: &mut S, tx: &mut Tx| dismiss(s, tx));
+    let top_r = crate::excode_style::panel_radius(16.0);
+    let corners = [top_r, top_r, 0.0, 0.0];
+    let glass = crate::excode_style::is_liquid_glass();
     let mut panel = col()
         .key(key.to_owned())
         .role("dialog")
@@ -71,9 +74,8 @@ pub fn draggable_sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f3
         .pl(PAD + left)
         .pr(PAD + right)
         .pb(PAD + bleed_bottom)
-        .corners([crate::excode_style::panel_radius(16.0), crate::excode_style::panel_radius(16.0), 0.0, 0.0])
-        .fill(if crate::excode_style::is_liquid_glass() { p.frost } else if crate::excode_style::is_material_you() { p.layer2 } else { p.bg_deep })
-        .elevate(p.overlay)
+        .corners(corners)
+        .fill(if glass { p.frost } else if crate::excode_style::is_material_you() { p.layer2 } else { p.bg_deep })
         .no_window_drag()
         .offset(0.0, if leaving { travel } else { drag.unwrap_or(0.0) })
         .offset_motion(Curve::tween(if leaving { SLIDE_OUT } else { SLIDE_IN }, SLIDE))
@@ -85,6 +87,11 @@ pub fn draggable_sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f3
         .on_press(|_: &mut S| {})
         .child(handle)
         .child(content);
+    panel = if glass {
+        crate::excode_fx::glass_overlay(panel, corners, p.dark, crate::excode_style::glass_tinted())
+    } else {
+        panel.elevate(p.overlay)
+    };
     if leaving {
         scrim = scrim.inert();
         panel = panel.inert();

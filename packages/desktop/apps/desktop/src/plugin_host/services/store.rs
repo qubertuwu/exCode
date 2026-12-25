@@ -346,15 +346,17 @@ fn sync_excode_style(plugin: &str, key: &str, json: &serde_json::Value) {
         return;
     }
     let mut changed = opencode_ui::excode_style::apply_from_json(json);
+    let mut synced_theme: Option<String> = None;
     if let Some(theme) = json.get("activeTheme").and_then(serde_json::Value::as_str).filter(|id| !id.is_empty()) {
         let target = [format!("excode:{theme}"), theme.to_owned()]
             .into_iter()
             .find(|id| opencode_ui::themes::index(id) != 0);
-        if let Some(id) = target
-            && opencode_ui::themes::all()[opencode_ui::themes::active()].id != id
-        {
-            opencode_ui::themes::set_active(&id);
-            changed = true;
+        if let Some(id) = target {
+            if opencode_ui::themes::all()[opencode_ui::themes::active()].id != id {
+                opencode_ui::themes::set_active(&id);
+                changed = true;
+            }
+            synced_theme = Some(id);
         }
     }
     if !changed {
@@ -363,7 +365,10 @@ fn sync_excode_style(plugin: &str, key: &str, json: &serde_json::Value) {
     crate::plugin_host::bump();
     let _ = with_app("Store", |app| {
         let deliver = app.deliverer();
-        deliver(Box::new(|s: &mut crate::App, tx: &mut rune::Tx| {
+        deliver(Box::new(move |s: &mut crate::App, tx: &mut rune::Tx| {
+            if let Some(id) = synced_theme {
+                s.settings.theme = id;
+            }
             let (sans, mono) = crate::appearance::families(&s.settings);
             tx.set_font_families(sans, mono);
         }));

@@ -586,6 +586,18 @@ pub(super) fn build_theme(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, obj: Val) -> JsR
         let family = arg_str(ctx, args, 0)?;
         Ok(ctx.new_str(if family == "mono" { "OpenMono" } else { "Inter" }))
     });
+    method(ctx, obj, "WallpaperSeed", |ctx, _args| {
+        match opencode_ui::wallpaper_color::detect_wallpaper_seed() {
+            Some(hex) => Ok(ctx.new_str(&hex)),
+            None => Ok(Val::NULL),
+        }
+    });
+    method(ctx, obj, "WallpaperAccent", |ctx, _args| {
+        match opencode_ui::wallpaper_color::detect_wallpaper_accent() {
+            Some(hex) => Ok(ctx.new_str(&hex)),
+            None => Ok(Val::NULL),
+        }
+    });
     lazy_signals(ctx, vmx, obj, theme_binding::SERVICE, theme_binding::SIGNALS)
 }
 

@@ -308,7 +308,7 @@ fn mcp_row<H: SettingsHost + 'static>(s: &H, p: &Pal, dir: &str, sources: &Conso
 
 fn skill_row<H: SettingsHost + 'static>(p: &Pal, sources: &ConsoleSources, signed_in: bool, key: &str, skill: &SkillInfo) -> El {
     let name_el = skill_name::<H>(p, sources, signed_in, format!("{key}-console"), skill, NAME);
-    line(key.to_owned(), 8.0).child(icon(&ic::POST_SKILL, 16.0).color(p.icon_muted)).child(name_el)
+    line(key.to_owned(), 8.0).child(icon(opencode_ui::m3_icons::map_icon(&ic::POST_SKILL), 16.0).color(p.icon_muted)).child(name_el)
 }
 
 /// A catalog row, 56 tall at least, with its items centred.
@@ -435,7 +435,7 @@ fn lsps<H: SettingsHost + 'static>(p: &Pal, read: Option<&Result<(bool, Vec<Lsp>
                         .children((!l.extensions.is_empty()).then(|| text(l.extensions.join(", ")).font(BODY).color(p.muted).wrap()));
                     let status = if l.disabled { t!("project.settings.extensions.lsp.status.disabled") } else { t!("project.settings.extensions.lsp.status.enabled") };
                     line(format!("settings-project-lsp-{}", l.name), 16.0)
-                        .child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y().child(icon(&ic::CODE, 16.0).color(p.icon_muted)).child(copy))
+                        .child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y().child(icon(opencode_ui::m3_icons::map_icon(&ic::CODE), 16.0).color(p.icon_muted)).child(copy))
                         .child(row().gap(6.0).center_y().child(text(status).font(STATUS).color(p.muted)))
                 })
                 .collect();

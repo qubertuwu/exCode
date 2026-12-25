@@ -88,7 +88,7 @@ fn render(s: &App, p: &Pal, from_settings: bool, dir: Option<&str>) -> Vec<El> {
                 .key("chevron")
                 .size(24.0, 24.0)
                 .center()
-                .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.faint).group_color(p.muted).icon_rotation(-std::f32::consts::FRAC_PI_2).mirror_in_rtl()),
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.faint).group_color(p.muted).icon_rotation(-std::f32::consts::FRAC_PI_2).mirror_in_rtl()),
         );
     let close = row()
         .key("home-tip-dismiss")
@@ -101,7 +101,7 @@ fn render(s: &App, p: &Pal, from_settings: bool, dir: Option<&str>) -> Vec<El> {
         .focus_inset(p)
         .hover(p.hover)
         .on_press(dismiss)
-        .child(icon(&ic::CLOSE, 16.0).color(p.icon_muted));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CLOSE), 16.0).color(p.icon_muted));
     let hint = row()
         .key("home-tip")
         .h(24.0)

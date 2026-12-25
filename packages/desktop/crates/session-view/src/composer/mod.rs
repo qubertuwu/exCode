@@ -403,21 +403,34 @@ pub fn is_stop_shortcut_tx(ev: &KeyEvent, tx: &Tx) -> bool { crate::keymap::Bind
 /// Default `+` attach button at the start of the toolbar (`⌘U`). The pickers start 4 after it
 /// (`ms-1`), the toolbar's 2 pt gap and its own 2.
 pub fn attach_button<S: ComposerHost>(p: &Pal) -> El {
-    el()
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let sz = if m3 { 34.0 } else { 28.0 };
+    let b = el()
         .key("add")
         .role("button")
         .label_static(opencode_i18n::t!("ui.promptInput.add"))
         .help(opencode_i18n::t!("ui.promptInput.add"))
         .help_keys(crate::keymap::Bind::Attach.keycaps())
-        .size(28.0, 28.0)
-        .mr(2.0)
-        .radius(6.0)
+        .size(sz, sz)
+        .mr(4.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center()
-        .hover(p.hover)
-        .press(p.pressed)
+        .hover(if m3 { rune::Color::TRANSPARENT } else { p.hover })
+        .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed })
         .focus_inset(p)
         .on_press(S::composer_pick_attachment)
-        .child(icon(&ic::PLUS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), if m3 { 20.0 } else { 16.0 }).color(if m3 { p.on_secondary_container } else { p.icon_muted }));
+    if m3 {
+        opencode_ui::excode_fx::m3_cookie_button(
+            opencode_ui::excode_fx::interactive_pill(b),
+            p.row_active,
+            p.accent,
+            p.dark,
+            10.0,
+        )
+    } else {
+        b
+    }
 }
 
 /// Per-window composer state (`ViewState::composer`) for hosts that manage multiple sessions by ID.

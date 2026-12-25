@@ -208,11 +208,12 @@ pub(super) fn rule(key: &'static str, hairline: f32, p: &Pal) -> El {
 /// The body's clip goes on this child: on the card it would clip the card's own shadow too.
 #[inline(never)]
 pub(super) fn body_frame(p: &Pal, sp: &SheetPal, d: &Details, hairline: f32, close_btn: El) -> El {
+    let radius = RADIUS;
     col()
         .w_full()
         .shrink()
         .min_h(0.0)
-        .clip_rounded(RADIUS)
+        .clip_rounded(radius)
         .child(header_frame(p, sp, d, close_btn))
         .child(rule("head-rule", hairline, p))
 }
@@ -226,7 +227,7 @@ pub(super) fn close_button_face(p: &Pal) -> El {
         .help(opencode_i18n::t!("ui.common.close"))
         .size(20.0, 20.0)
         .center()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .focus_default(p)
         .hover_group_focus()
         .hover(p.hover)
@@ -252,8 +253,8 @@ fn header_frame(p: &Pal, sp: &SheetPal, d: &Details, close_btn: El) -> El {
     });
 
     row()
-        .key("header").w_full().h(HEADER_H).pl(12.0).pr(9.0).gap(10.0).center_y().fill(sp.chrome)
-        .child(text(opencode_i18n::t!("ui.tool.execute")).key("title").font(TITLE_FONT).color(p.text))
+        .key("header").w_full().h(HEADER_H).pl(10.0).pr(9.0).gap(10.0).center_y().fill(sp.chrome)
+        .child(text(opencode_i18n::t!("ui.tool.execute")).key("title").font(TITLE_FONT).color(p.muted))
         .children(named)
         .children(running)
         .child(el().grow(1.0))
@@ -263,20 +264,28 @@ fn header_frame(p: &Pal, sp: &SheetPal, d: &Details, close_btn: El) -> El {
 /// A `Code` or `Calls` row: a chevron and its label. The caller attaches the toggle.
 #[inline(never)]
 pub(super) fn fold_face(p: &Pal, sp: &SheetPal, key: &'static str, label: &'static str, open: bool) -> El {
-    let glyph = if open { &rune_theme_opencode::icons::CHEVRON_DOWN } else { &rune_theme_opencode::icons::CHEVRON_RIGHT };
+    let glyph = icon(&rune_theme_opencode::icons::CHEVRON_DOWN, 12.0).color(p.icon_muted);
+    let angle = if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 };
+    let glyph = if opencode_ui::odometer::reduced_motion() {
+        opencode_ui::style::turn_icon(glyph, angle)
+    } else {
+        opencode_ui::style::turn_icon_spring(glyph, angle, rune::Spring::new(0.24, 0.75))
+    };
     row()
         .key(key).role("button").expanded(open).label_static(label)
-        .w_full().h(FOLD_H).px(12.0).gap(8.0).center_y().fill(sp.chrome)
+        .w_full().h(FOLD_H).px(12.0).py(6.0).radius(opencode_ui::excode_style::radius::CARD).gap(8.0).center_y().fill(sp.chrome)
         .focus_default(p).hover(p.hover).press(p.pressed)
-        .child(el().w(14.0).center().child(icon(glyph, 12.0).color(p.icon_muted)))
-        .child(text(label).font(STATUS_FONT).color(p.text))
+        .child(el().w(14.0).center().child(glyph))
+        .child(text(label).font(STATUS_FONT).color(p.muted))
 }
 
 /// The scrim and the sheet card. The caller makes the card modal.
 #[inline(never)]
-pub(super) fn sheet_frame(sp: &SheetPal, win_w: f32, size: &SheetSize, reduced_motion: bool, body: El) -> (El, El) {
+pub(super) fn sheet_frame(p: &Pal, sp: &SheetPal, win_w: f32, size: &SheetSize, reduced_motion: bool, body: El) -> (El, El) {
     let scrim_t = crate::dialog::scrim_transition();
     let sheet_t = if reduced_motion { scrim_t } else { crate::dialog::transition() };
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let radius = opencode_ui::excode_style::panel_radius(20.0);
     let sheet = col()
         .key("execute-dialog")
         .role("dialog")
@@ -284,13 +293,17 @@ pub(super) fn sheet_frame(sp: &SheetPal, win_w: f32, size: &SheetSize, reduced_m
         .absolute(((win_w - size.w) * 0.5).max(0.0), size.top)
         .w(size.w)
         .max_h(size.max_dialog_h)
-        .radius(RADIUS)
-        .fill(sp.chrome)
-        .elevate(sp.elevation)
-        .motion(Spring::NONE)
+        .radius(radius)
+        .fill(if glass { p.layer1 } else { sp.chrome })
+        .motion(if reduced_motion { Spring::NONE } else { Spring::new(0.28, 0.62) })
         .transition(sheet_t)
         .raise()
         .child(body);
+    let sheet = if glass {
+        opencode_ui::excode_fx::glass_popover_surface(sheet, radius, p.dark)
+    } else {
+        sheet.elevate(sp.elevation)
+    };
     let scrim = el().key("execute-scrim").absolute(0.0, 0.0).w_full().h_full().fill(sp.scrim).transition(scrim_t);
     (scrim, sheet)
 }

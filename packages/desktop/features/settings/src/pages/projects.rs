@@ -192,7 +192,7 @@ fn empty(p: &Pal, ops: &dyn ProjectsOps) -> El {
         .radius(8.0)
         .fill(p.layer1)
         .box_shadow(Pal::ring_in(p.border_muted))
-        .child(icon(&ic::FOLDER, 24.0).color(p.icon_muted).mb(8.0))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 24.0).color(p.icon_muted).mb(8.0))
         .child(text(t!("settings.projects.empty.title")).font(FOLD).color(p.text).wrap().align(Align::Center))
         .child(text(t!("settings.projects.empty.description")).font(super::NAME_REGULAR).color(p.muted).wrap().align(Align::Center))
         .child(el().mt(24.0).child(add))

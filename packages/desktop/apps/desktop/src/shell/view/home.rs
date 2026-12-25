@@ -274,10 +274,11 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     // Each row: `ps-3 pe-3`, the 16 pt avatar and `gap-1.5` before its labels.
     let labels_w = (width - 12.0 - 12.0 - 16.0 - row::ROW_GAP).max(0.0);
 
+    let skinned_bg = opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::has_animated_backdrop();
     // `sticky top-0 bg-base pb-1 pt-6 md:pb-3 md:pt-12`.
-    let mut header = col().key("home-sessions-header").w_full().pt(tier.pick(24.0, 48.0)).pb(tier.pick(4.0, 12.0)).fill(p.bg_base).sticky_top(0.0);
+    let mut header = col().key("home-sessions-header").w_full().pt(tier.pick(24.0, 48.0)).pb(tier.pick(4.0, 12.0)).fill(if skinned_bg { Color::TRANSPARENT } else { p.bg_base }).sticky_top(0.0);
     let home_main = crate::plugin_host::home_main_slots(s, p);
-    let show_new_btn = !groups.is_empty() && can_create;
+    let show_new_btn = false;
     header = header.child(search::field(s, p, selected, width, window_h, tier == Tier::Narrow, scoped));
     if show_new_btn && home_main.is_empty() {
         // `absolute right-0 top-[108px] z-20`: on the first group's line, staying while the list
@@ -322,10 +323,11 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     };
     for (n, group) in groups.iter().enumerate() {
         let title = group.title;
+        let m3 = opencode_ui::excode_style::is_material_you();
         // `sticky h-7 ps-1.5 md:ps-3`, the label `text-muted [font-weight:440]`.
         let mut head = with_prefixed_key("h-", title, |k| row().key(k)).w_full().h(28.0).pl(tier.pick(6.0, 12.0)).center_y()
-            .fill(p.bg_base).sticky_top(tier.header_top()).stuck_fade(16.0, 16.0).child(text(title).font(HOME).color(p.muted));
-        if n == 0 {
+            .fill(if skinned_bg { Color::TRANSPARENT } else { p.bg_base }).sticky_top(tier.header_top()).stuck_fade(16.0, 16.0).child(text(title).font(HOME).color(if m3 { p.accent } else { p.muted }));
+        if n == 0 && !skinned_bg {
             // Only the first header carries `.home-session-group-header::before` and `::after`
             // (`packages/app/src/home/sessions/view.tsx` `elevated={index === 0}`,
             // `index.css:208-245`): a 12 pt cover above and 16 pt eased gradient below. It stays
@@ -334,30 +336,67 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
                 .child(el().key("cover").absolute(0.0, -12.0).w_full().h(12.0).fill(p.bg_base))
                 .child(el().key("shade").absolute(0.0, 28.0).w_full().h(16.0).linear_gradient(std::f32::consts::PI, session_view::style::eased_fade(p.bg_base)));
         }
-        // `gap-px pt-2 md:pt-4`, `mb-6` but the last. Rows are the list's own children, so one
-        // that changes day glides to its new group rather than leaving one and entering another.
-        list = list.child(head).child(with_prefixed_key("pad-", title, |k| el().key(k)).w_full().h(tier.pick(8.0, 16.0)));
-        for ses in &group.rows {
-            note_stop(row::StopRef::Row(ses.id.as_str()));
-            list = list.child(row_of(ses, 1.0));
-        }
-        for f in &group.folds {
-            note_stop(row::StopRef::Fold(title, f.name));
-            let folded = if open {
-                f.sessions
-                    .iter()
-                    .map(|ses| {
-                        note_stop(row::StopRef::Row(ses.id.as_str()));
-                        row_of(ses, 0.0)
-                    })
-                    .collect()
-            } else {
-                vec![]
-            };
-            list = list.child(fold::view(p, title, f, open, folded, tier).role("listitem").mb(1.0));
-        }
-        if n + 1 < count {
-            list = list.child(with_prefixed_key("end-", title, |k| el().key(k)).w_full().h(23.0));
+        if m3 {
+            let mut card = col()
+                .key(format!("m3-home-grp-{n}"))
+                .w_full()
+                .px(10.0)
+                .py(10.0)
+                .gap(2.0)
+                .radius(24.0)
+                .fill(p.layer1.alpha(0.86))
+                .border(1.0, p.border.alpha(0.32))
+                .child(head)
+                .child(with_prefixed_key("pad-", title, |k| el().key(k)).w_full().h(6.0));
+            for ses in &group.rows {
+                note_stop(row::StopRef::Row(ses.id.as_str()));
+                card = card.child(row_of(ses, 1.0));
+            }
+            for f in &group.folds {
+                note_stop(row::StopRef::Fold(title, f.name));
+                let folded = if open {
+                    f.sessions
+                        .iter()
+                        .map(|ses| {
+                            note_stop(row::StopRef::Row(ses.id.as_str()));
+                            row_of(ses, 0.0)
+                        })
+                        .collect()
+                } else {
+                    vec![]
+                };
+                card = card.child(fold::view(p, title, f, open, folded, tier).role("listitem").mb(1.0));
+            }
+            list = list.child(card);
+            if n + 1 < count {
+                list = list.child(with_prefixed_key("end-", title, |k| el().key(k)).w_full().h(14.0));
+            }
+        } else {
+            // `gap-px pt-2 md:pt-4`, `mb-6` but the last. Rows are the list's own children, so one
+            // that changes day glides to its new group rather than leaving one and entering another.
+            list = list.child(head).child(with_prefixed_key("pad-", title, |k| el().key(k)).w_full().h(tier.pick(8.0, 16.0)));
+            for ses in &group.rows {
+                note_stop(row::StopRef::Row(ses.id.as_str()));
+                list = list.child(row_of(ses, 1.0));
+            }
+            for f in &group.folds {
+                note_stop(row::StopRef::Fold(title, f.name));
+                let folded = if open {
+                    f.sessions
+                        .iter()
+                        .map(|ses| {
+                            note_stop(row::StopRef::Row(ses.id.as_str()));
+                            row_of(ses, 0.0)
+                        })
+                        .collect()
+                } else {
+                    vec![]
+                };
+                list = list.child(fold::view(p, title, f, open, folded, tier).role("listitem").mb(1.0));
+            }
+            if n + 1 < count {
+                list = list.child(with_prefixed_key("end-", title, |k| el().key(k)).w_full().h(23.0));
+            }
         }
     }
     if let (Some(first), Some(last)) = (first_stop, last_stop) {
@@ -431,9 +470,9 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
 }
 
 fn new_session_row(p: &Pal, key: &'static str, px: f32, icon_color: Color, label_color: Color, label_font: TextStyle) -> El {
-    row().key(key).role("button").label_static(t!("command.session.new")).h(28.0).px(px).gap(6.0).center_y().radius(6.0)
+    row().key(key).role("button").label_static(t!("command.session.new")).h(28.0).px(px).gap(6.0).center_y().radius(opencode_ui::excode_style::radius::PILL)
         .hover(p.hover).press(p.pressed).preserve_focus_on_press(true).on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
-        .child(icon(&ic::EDIT, 16.0).color(icon_color))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::EDIT), 16.0).color(icon_color))
         .child(text(t!("command.session.new")).font(label_font).color(label_color))
 }
 
@@ -452,13 +491,7 @@ fn empty(p: &Pal, can_create: bool, loading: bool) -> El {
     let mut e = col().key("home-empty").w_full().pl(36.0).pr(24.0).pt(52.0).gap(16.0).items_center()
         .child(caption(text(t!("home.sessions.empty")).font(UI_MED).color(p.text)))
         .child(caption(text(t!("home.sessions.empty.description")).font(UI.lh(20.0)).color(p.muted).mb(4.0)));
-    if can_create {
-        e = e.child(
-            new_session_row(p, "home-empty-new", 11.0, p.text, p.text, UI_MED.lh(20.0))
-                .fill(p.q.neutral)
-                .elevate(opencode_ui::toast::neutral_lift(p)),
-        );
-    }
+    let _ = can_create;
     e
 }
 
@@ -590,7 +623,7 @@ fn no_server_home(s: &App, p: &Pal) -> El {
         .pr(6.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .child(text(SERVE_CMD).font(CODE).color(p.text).grow(1.0).shrink().truncate_fade())
@@ -622,7 +655,7 @@ fn no_server_home(s: &App, p: &Pal) -> El {
         .h(30.0)
         .px(12.0)
         .center()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .hover(if checking { p.bg_base } else { p.hover })

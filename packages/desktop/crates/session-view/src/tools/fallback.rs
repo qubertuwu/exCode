@@ -293,12 +293,13 @@ fn status_strip(p: &Pal, key: &'static str, msg: impl Into<String>, action: Opti
         .py(6.0)
         .gap(12.0)
         .center_y()
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.code_bg })
+        .fill(opencode_ui::excode_style::diff_surface_fill(p))
+        .radius(opencode_ui::excode_style::radius::CARD)
         .child(text(msg.into()).key("msg").font(UI.lh(19.5)).color(p.muted).shrink().min_w(0.0));
     if let Some(act) = action {
         r = r.child(rune::spacer()).child(act);
     }
-    opencode_ui::excode_fx::card_surface(r, p, 18.0)
+    r
 }
 
 fn bar_strip(
@@ -316,13 +317,14 @@ fn bar_strip(
         .py(6.0)
         .gap(12.0)
         .center_y()
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer1 } else { p.layer1 })
+        .fill(opencode_ui::excode_style::diff_surface_fill(p))
+        .radius(opencode_ui::excode_style::radius::CARD)
         .border_sides(sides, p.border)
         .child(text(msg.into()).key("msg").font(UI.lh(19.5)).color(p.muted).shrink().min_w(0.0));
     if let Some(act) = action {
         r = r.child(rune::spacer()).child(act);
     }
-    opencode_ui::excode_fx::card_surface(r, p, 18.0)
+    r
 }
 
 fn action_button<S: TimelineHost>(

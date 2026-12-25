@@ -66,33 +66,41 @@ fn sidebar_toggle_shell(p: &Pal, key: &'static str, open: bool, disabled: bool, 
             crate::palette::over(p.bg_base, crate::palette::flat(p.icon, flat_fill), 0.5),
         )
     };
+    let m3 = crate::excode_style::is_material_you();
+    let ink = if m3 && open { p.on_secondary_container } else { ink };
     let b = b
         .key(key)
-        .size(36.0, 28.0)
+        .size(36.0, if m3 { 32.0 } else { 28.0 })
         .radius(crate::excode_style::control_radius(6.0))
         .center()
-        .fill(fill)
+        .fill(if m3 { if open { p.row_active } else { Color::TRANSPARENT } } else { fill })
         .role("button")
         .label_static(opencode_i18n::t!("ui.sessionReviewV2.toggleSidebar"))
         .help(opencode_i18n::t!("ui.sessionReviewV2.toggleSidebar"))
         .help_keys(crate::keymap::Bind::TreeToggle.keycaps())
-        .child(icon(&FILETREE, 16.0).color(ink));
+        .child(icon(crate::m3_icons::map_icon(&FILETREE), if m3 { 20.0 } else { 16.0 }).color(ink));
     if disabled {
         return b.inert();
     }
-    let b = b.hover(if open { p.layer2 } else { p.hover }).press(p.pressed);
-    if crate::excode_style::is_material_you() {
-        crate::excode_fx::interactive_pill(crate::excode_fx::m3_surface(b, 999.0, p.accent, p.dark))
+    let b = b.hover(if open { if m3 { Color::TRANSPARENT } else { p.layer2 } } else { p.hover }).press(p.pressed);
+    if m3 {
+        let r = crate::excode_style::m3_button_radius();
+        crate::excode_fx::interactive_pill(crate::excode_fx::m3_surface(b.radius(r), r, p.accent, p.dark))
     } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(
-            crate::excode_fx::interactive_pill(b),
-            999.0,
-            p.dark,
-            crate::excode_style::glass_tinted(),
-            p.accent,
-        )
+        let b = crate::excode_fx::interactive_pill(b);
+        if open {
+            crate::excode_fx::glass_surface(
+                b,
+                999.0,
+                p.dark,
+                crate::excode_style::glass_tinted(),
+                p.accent,
+            )
+        } else {
+            b
+        }
     } else {
-        b
+        crate::excode_fx::interactive_pill(b)
     }
 }
 
@@ -144,41 +152,48 @@ fn filter_field_input(p: &Pal, key: &str, edit: &TextEdit, placeholder: &str, sp
 }
 
 fn filter_clear_shell(p: &Pal) -> El {
-    el().key("filter-clear")
-        .size(20.0, 20.0)
-        .radius(crate::excode_style::control_radius(4.0))
+    let m3 = crate::excode_style::is_material_you();
+    crate::excode_fx::interactive_pill(el().key("filter-clear")
+        .size(24.0, 24.0)
+        .radius(crate::excode_style::radius::PILL)
         .center()
         .hover(p.hover)
+        .press(p.pressed)
         .role("button")
         .label_static(opencode_i18n::t!("ui.list.clearFilter"))
-        .child(icon(&ic::CLOSE, 16.0).color(p.icon_muted))
+        .child(icon(crate::m3_icons::map_icon(&ic::CLOSE), if m3 { 16.0 } else { 14.0 }).color(p.icon_muted)))
 }
 
 fn filter_field_frame(p: &Pal, hovered_key: &str, focused: bool, input: El, clear: Option<El>) -> El {
+    let m3 = crate::excode_style::is_material_you();
+    let glass = crate::excode_style::is_liquid_glass();
+    let radius = crate::excode_style::control_radius(6.0);
+    let rest_fill = if m3 {
+        p.code_bg
+    } else if focused {
+        if glass { p.frost } else { p.hover }
+    } else {
+        Color::TRANSPARENT
+    };
     let field = row()
         .key(hovered_key.to_owned())
         .w_full()
-        .h(28.0)
+        .h(if m3 { 36.0 } else { 28.0 })
         .mt(3.0)
-        .pl(8.0)
-        .pr(4.0)
-        .gap(6.0)
+        .pl(if m3 { 12.0 } else { 8.0 })
+        .pr(if m3 { 6.0 } else { 4.0 })
+        .gap(if m3 { 8.0 } else { 6.0 })
         .center_y()
-        .radius(crate::excode_style::control_radius(6.0))
-        .fill(if focused {
-            if crate::excode_style::is_liquid_glass() { p.frost } else { p.hover }
-        } else { Color::TRANSPARENT })
+        .radius(radius)
+        .fill(rest_fill)
         .hover(p.hover)
-        .border(1.0, if focused { kit(p).c.border_focus } else { Color::TRANSPARENT })
-        .motion(rune::Spring::NONE)
-        .child(icon(&SEARCH, 14.0).color(p.icon_muted))
+        .border(if focused { if m3 { 2.0 } else { 1.5 } } else { 1.0 }, if focused { kit(p).c.border_focus } else { Color::TRANSPARENT })
+        .motion(if crate::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.28, 0.62) })
+        .child(icon(crate::m3_icons::map_icon(&SEARCH), if m3 { 18.0 } else { 14.0 }).color(p.icon_muted))
         .child(input)
         .children(clear);
-    let radius = crate::excode_style::control_radius(6.0);
-    let field = if crate::excode_style::is_material_you() {
-        crate::excode_fx::m3_surface(field, radius, p.accent, p.dark)
-    } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(field, radius, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    let field = if glass {
+        crate::excode_fx::glass_input_surface(field, radius, p.dark, crate::excode_style::glass_tinted())
     } else {
         field
     };
@@ -262,7 +277,7 @@ pub fn tree_row_in(p: &Pal, name: &str, depth: u32, expanded: Option<bool>, file
             p.accent,
         )
     } else {
-        row_el
+        crate::excode_fx::interactive_pill(row_el)
     }
 }
 

@@ -100,13 +100,13 @@ fn field_inner(s: &dyn SettingsHost, p: &Pal, narrow: bool, ops: &dyn field_ops:
                 .key("settings-search-clear")
                 .role("button")
                 .label_static(t!("common.clear"))
-                .size(20.0, 20.0)
+                .size(24.0, 24.0)
                 .center()
-                .radius(4.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
                 .focus_default(p)
                 .hover_group_focus(),
         )
-        .child(icon(&ic::XMARK_SMALL, 16.0).color(p.icon_faint).group_color(p.icon))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 16.0).color(p.icon_faint).group_color(p.icon))
     });
     let field = row()
         .key("settings-search")
@@ -115,7 +115,7 @@ fn field_inner(s: &dyn SettingsHost, p: &Pal, narrow: bool, ops: &dyn field_ops:
         .pr(8.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .fill(if lit { p.hover } else { rune::Color::TRANSPARENT })
         .hover(p.hover);
     let field = if q.focused { field.border(1.0, p.v2.border_focus) } else { field };
@@ -134,7 +134,7 @@ fn field_inner(s: &dyn SettingsHost, p: &Pal, narrow: bool, ops: &dyn field_ops:
     field
         // `search.css`: the page rows below inset their icons 6; the other 2 goes after the icon,
         // so the text still starts where it did.
-        .child(el().pl(6.0).pr(2.0).child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted)))
+        .child(el().pl(6.0).pr(2.0).child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted)))
         .child(ops.wire_input(input))
         .children(clear_button)
 }
@@ -225,7 +225,7 @@ fn results_with_inner(
                     .px(12.0)
                     .gap(8.0)
                     .center_y()
-                    .radius(6.0),
+                    .radius(opencode_ui::excode_style::row_radius(6.0)),
                 e.id.clone(),
                 e.clone(),
             );

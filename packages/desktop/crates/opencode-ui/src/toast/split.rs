@@ -152,7 +152,7 @@ fn fallback_button(p: &Pal, key: String, label: String, primary: bool) -> El {
         .px(9.0)
         .min_w(0.0)
         .max_w_full()
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .center();
     let styled = if primary {
         base.fill(p.layer2).border(0.5, p.border)
@@ -257,7 +257,7 @@ fn fallback_card<S: ToastHost>(
         .w_full()
         .padding(12.0)
         .gap(6.0)
-        .radius(8.0)
+        .radius(crate::excode_style::card_radius(8.0))
         .fill(p.layer1)
         .border(0.5, p.border_muted)
         .on_press(|_: &mut S| {})

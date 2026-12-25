@@ -104,7 +104,7 @@ fn remove_button(p: &Pal, id: &str) -> El {
         .hover(p.hover)
         .press(p.pressed)
         .on_press(move |s: &mut App, tx: &mut Tx| sec::remove_section(s, &id, tx))
-        .child(icon(&ic::XMARK_SMALL, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 14.0).color(p.icon_muted))
 }
 
 /// End slot for a removable section: swaps `status` for the remove ✕ on hover, or lays them
@@ -175,7 +175,7 @@ pub(super) fn group_project<'a>(s: &'a App, section: &Section, tabs: &[usize]) -
 /// A project's group's avatar (Group by Project): the project's badge, or a folder for no project.
 fn group_avatar(s: &App, p: &Pal, section: &Section, project: Option<&model::Project>) -> El {
     let inner = if section.id == sec::model::GROUP {
-        icon(&ic::FOLDER, 16.0).color(p.icon_muted)
+        icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(p.icon_muted)
     } else {
         crate::icons::badge(s, p, project, &section.name)
     };
@@ -320,7 +320,7 @@ fn name_field(p: &Pal, field: &rune::TextEdit, pad_x: f32, radius: f32) -> El {
         .spellcheck(false)
         .single_line()
         .dir(rune::Direction::Auto)
-        .truncate_fade()
+        .truncate()
         .w_full()
         .color(p.text)
         .caret(p.text, p.selection)

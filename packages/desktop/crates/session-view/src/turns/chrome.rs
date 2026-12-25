@@ -4,7 +4,7 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use opencode_kit::model::{Message, Transcript};
-use rune::{El, col, el, row};
+use rune::{Color, El, col, el, row};
 
 use super::super::blocks::with_key;
 use super::super::plan::GroupPlan;
@@ -19,6 +19,18 @@ pub(super) fn is_shutting_in(expanded: &Disclosures, key: &str) -> bool {
     matches!(expanded.get(key), Some(Disclosure::Shutting { .. }))
 }
 
+pub(super) fn group_backing(p: &Pal) -> Color {
+    if opencode_ui::excode_style::is_liquid_glass() {
+        if p.dark {
+            Color::srgb_u8(18, 20, 26).alpha(0.86)
+        } else {
+            Color::srgb_u8(248, 250, 253).alpha(0.90)
+        }
+    } else {
+        p.bg_base
+    }
+}
+
 #[inline(never)]
 pub(super) fn group_trigger_face(p: &Pal, words_text: String, open: bool, animate: bool) -> El {
     // Keep the trigger bounded by the timeline width so long multi-tool group labels truncate
@@ -31,12 +43,13 @@ pub(super) fn group_trigger_face(p: &Pal, words_text: String, open: bool, animat
         .w_full()
         .min_w(0.0)
         .h(28.0)
+        .px(12.0)
+        .py(6.0)
         .gap(4.0)
+        .radius(opencode_ui::excode_style::radius::CARD)
         .center_y()
-        // Keep the sticky `bg_base` backing square so scrolled diff borders and the 2 pt rail
-        // cannot peek through rounded corners above `"pad"`, while keeping the concentric focus ring.
         .focus_default(p)
-        .focus_ring_radius(4.0 + crate::focus::OFFSET + crate::focus::WIDTH)
+        .focus_ring_radius(opencode_ui::excode_style::radius::CARD + crate::focus::OFFSET + crate::focus::WIDTH)
         .hover_group_focus()
         // The arrow fades in under the pointer (`collapsible.css:26-29`).
         .hover_motion(HOVER_FADE, HOVER_FADE);
@@ -57,7 +70,8 @@ pub(super) fn apply_open_trigger_chrome(
     files: bool,
     open_thought: bool,
 ) -> El {
-    let trigger = trigger.fill(p.bg_base).sticky_top(sticky);
+    let backing = group_backing(p);
+    let trigger = trigger.fill(backing).sticky_top(sticky);
     if files || open_thought {
         // A solid strip under the label, which a stuck file or thought header meets; the soft
         // edge would wash over that header. Without files, stop at a nested thought trigger's
@@ -71,7 +85,7 @@ pub(super) fn apply_open_trigger_chrome(
             el().key("pad")
                 .pin(Some(0.0), Some(28.0), Some(0.0), None)
                 .h(pad_h)
-                .fill(p.bg_base),
+                .fill(backing),
         )
     } else {
         // Steps scroll under it and soften into its fill rather than meeting a hard edge, and
@@ -79,7 +93,7 @@ pub(super) fn apply_open_trigger_chrome(
         trigger.stuck_shadow(rune::Shadow {
             y: 10.0,
             blur: 20.0,
-            color: p.bg_base,
+            color: backing,
             ..Default::default()
         })
     }
@@ -541,7 +555,7 @@ pub(super) fn draw_group_inner(p: &Pal, a: DrawGroupArgs<'_>, h: &DrawGroupHooks
     let trigger = (h.attach_trigger_press)(group_trigger_face(p, heading.text(), open, animate));
     let (trigger_anchor, trigger) = super::build_group_header(p, key, trigger, open, shutting, plan, &|hk, sticky, el| {
         let spring = (h.springing)().then(|| crate::disclosure::fold((h.knobs)()));
-        (h.ends)().recall.marks(session).group_header(hk, sticky, el, p.bg_base, spring)
+        (h.ends)().recall.marks(session).group_header(hk, sticky, el, group_backing(p), spring)
     });
     let trigger = finish_group_trigger(p, trigger, (h.build_words)(), open);
     let mut c = super::wrap_group_root(trigger_anchor, trigger);

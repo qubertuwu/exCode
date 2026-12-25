@@ -25,8 +25,8 @@ fn presence_transition() -> Transition {
     Transition::move_edge(Edge::Bottom)
         .combined(Transition::opacity())
         .springs(SpringPair {
-            enter: Spring::new(0.3, 0.0),
-            exit: Spring::new(0.25, 0.0),
+            enter: Spring::new(0.34, 0.66),
+            exit: Spring::new(0.24, 0.85),
         })
 }
 
@@ -417,10 +417,11 @@ fn assemble_one_line_body(
     action_btn: El,
     close: El,
 ) -> El {
+    let fg = if crate::excode_style::is_material_you() { p.v2.text_inverse } else { p.text };
     let title = text(title.to_owned())
         .key("toast-title")
         .font(TITLE)
-        .color(p.text)
+        .color(fg)
         .help_when_truncated(title.to_owned())
         .truncate()
         .grow(1.0)
@@ -456,6 +457,9 @@ fn assemble_card_body(
 ) -> El {
     // Unlike toast.css's single-line title, a warning must keep its complete explanation.
     let desc_font = if has_progress { PROGRESS_DESC } else { DESC };
+    let m3 = crate::excode_style::is_material_you();
+    let fg = if m3 { p.v2.text_inverse } else { p.text };
+    let muted = if m3 { p.v2.text_inverse.alpha(0.78) } else { p.muted };
     let mut content = col()
         .key("toast-content")
         .grow(1.0)
@@ -466,7 +470,7 @@ fn assemble_card_body(
             text(title.to_owned())
                 .key("toast-title")
                 .font(TITLE)
-                .color(p.text)
+                .color(fg)
                 .wrap_anywhere()
                 .w_full(),
         )
@@ -474,7 +478,7 @@ fn assemble_card_body(
             text(desc.to_owned())
                 .key("toast-description")
                 .font(desc_font)
-                .color(p.muted)
+                .color(muted)
                 .wrap_anywhere()
                 .w_full()
         }))
@@ -485,14 +489,14 @@ fn assemble_card_body(
                 .w_full()
                 .pl(9.0)
                 .py(1.0)
-                .border_sides([0.0, 0.0, 0.0, 2.0], p.border)
-                .child(text(q.to_owned()).font(DESC).color(p.text).wrap_anywhere().w_full())
+                .border_sides([0.0, 0.0, 0.0, 2.0], if m3 { p.v2.text_inverse.alpha(0.32) } else { p.border })
+                .child(text(q.to_owned()).font(DESC).color(fg).wrap_anywhere().w_full())
         }))
         .children(next.map(|n| {
             text(n.to_owned())
                 .key("toast-next")
                 .font(DESC)
-                .color(p.muted)
+                .color(muted)
                 .wrap_anywhere()
                 .w_full()
                 .mt(4.0)
@@ -594,22 +598,26 @@ fn frame_base(p: &Pal, title: &str, body: El, progress: Option<f32>) -> El {
     let fill = if crate::excode_style::is_liquid_glass() {
         p.layer1
     } else if crate::excode_style::is_material_you() {
-        p.layer2
+        // M3 Snackbar uses inverseSurface + inverseOnSurface.
+        p.v2.bg_inverse
     } else {
         p.layer1
     };
-    let card = col()
+    let radius = crate::excode_style::panel_radius(8.0);
+    let mut card = col()
         .role("group")
         .label(title.to_owned())
-        .radius(crate::excode_style::panel_radius(8.0))
+        .radius(radius)
         .fill(fill)
-        .elevate(p.floating)
         .transition(Transition::none())
         .motion(Spring::NONE)
         .child(body)
         .children(progress.map(|fraction| progress_bar(p, title, fraction)));
+    if !crate::excode_style::is_liquid_glass() {
+        card = card.elevate(p.floating);
+    }
     if crate::excode_style::is_liquid_glass() {
-        card.border(1.25, p.border)
+        crate::excode_fx::glass_popover_surface(card, radius, p.dark)
     } else {
         card
     }

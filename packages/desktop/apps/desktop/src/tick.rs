@@ -616,10 +616,22 @@ pub(crate) fn poll_submit(s: &mut App, tx: &mut Tx) -> bool {
 pub(crate) fn poll(s: &mut App, now: f64, tx: &mut Tx) -> bool {
     #[cfg(feature = "frame-profile")]
     let _profile = crate::tab_profile::scope("poll");
+    let physics_active = opencode_ui::excode_fx::tick_physics(0.016);
+    let ambient_active = !s.effective_reduced_motion(false) && opencode_ui::excode_fx::tick_ambient();
+    if opencode_ui::wallpaper_color::poll_wallpaper_change() {
+        tx.instant();
+    }
+    if physics_active {
+        tx.wake_after(Duration::from_millis(16));
+    } else if ambient_active {
+        tx.wake_after(Duration::from_millis(33));
+    }
     let pre_init = if let Some(tf) = s.kernel.slots.try_untracked(&TICK_FRAME) {
         if let Some(hit) = try_fast_exit(s, now, tx, &tf.fast_exit, &tf.parked_wake_seq, &tf.host_inbox_mail_seq, &tf.cadence) {
-            *s.clock = now; *s.now_ms = hit.now_ms; session_view::scroller::set_device_scale(hit.device_scale);
-            return hit.redraw;
+            *s.clock = now; *s.now_ms = hit.now_ms;
+            session_view::scroller::set_device_scale(hit.device_scale);
+            opencode_ui::excode_fx::set_device_scale(hit.device_scale);
+            return hit.redraw || ambient_active || physics_active;
         }
         Some(tf.preamble.get())
     } else {
@@ -721,7 +733,7 @@ pub(crate) fn poll(s: &mut App, now: f64, tx: &mut Tx) -> bool {
             tf.fast_exit.set(try_certify_fast_exit(s, now, tx, tf.preamble.get(), &tf.cadence, pseq, bseq));
         }
         if let Some(b) = batch.as_mut() { b.finish(); }
-        return false;
+        return ambient_active || physics_active;
     }
     if let Some(b) = batch.as_mut() {
         let redraw = b.run_regular(tail_span, "perf.invalidate", || !crate::plugin_host::invalidate_perf_window_slots(s, tx));

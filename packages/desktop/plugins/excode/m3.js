@@ -122,9 +122,9 @@ function seedInfo(hex) {
 function palettes(hex) {
   const s = seedInfo(hex);
   return {
-    primary: { h: s.h, c: 36 },
-    secondary: { h: s.h, c: 16 },
-    tertiary: { h: (s.h + 60) % 360, c: 24 },
+    primary: { h: s.h, c: 42 },
+    secondary: { h: (s.h + 6) % 360, c: 16 },
+    tertiary: { h: (s.h + 60) % 360, c: 30 },
     neutral: { h: s.h, c: 6 },
     nv: { h: s.h, c: 8 },
     error: { h: 25, c: 84 }
@@ -157,10 +157,10 @@ const ROLES = {
   surfaceDim: ["neutral", 87, 6],
   surfaceBright: ["neutral", 98, 24],
   surfaceContainerLowest: ["neutral", 100, 4],
-  surfaceContainerLow: ["neutral", 96, 10],
-  surfaceContainer: ["neutral", 94, 12],
-  surfaceContainerHigh: ["neutral", 92, 17],
-  surfaceContainerHighest: ["neutral", 90, 22],
+  surfaceContainerLow: ["neutral", 95, 11],
+  surfaceContainer: ["neutral", 91, 15],
+  surfaceContainerHigh: ["neutral", 87, 20],
+  surfaceContainerHighest: ["neutral", 83, 26],
   inverseSurface: ["neutral", 20, 90],
   inverseOnSurface: ["neutral", 95, 20],
   inversePrimary: ["primary", 80, 40],
@@ -195,13 +195,13 @@ function roleColor(pal, spec, dark) {
  */
 function surfaces(seedHex, isDark) {
   const s = seedInfo(seedHex);
-  const levels = isDark ? [6, 10, 12, 17, 22] : [98, 96, 94, 92, 90];
+  const levels = isDark ? [6, 11, 15, 20, 26] : [98, 95, 91, 87, 83];
   return {
-    bgBase: tone(s.h, 6, levels[0]),
-    bgDeep: tone(s.h, 6, levels[1]),
-    layer1: tone(s.h, 6, levels[2]),
-    layer2: tone(s.h, 6, levels[3]),
-    layer3: tone(s.h, 6, levels[4])
+    bgBase: tone(s.h, 9, levels[0]),
+    bgDeep: tone(s.h, 9, levels[1]),
+    layer1: tone(s.h, 9, levels[2]),
+    layer2: tone(s.h, 9, levels[3]),
+    layer3: tone(s.h, 9, levels[4])
   };
 }
 

@@ -40,7 +40,9 @@ pub(super) fn wrap_timeline_scroll(
         );
     }
     scroll = scroll.scroll_bar_styled(crate::palette::scroll_bar(p).track_offset(top, 0.0).hover_target());
-    let top_fade = (fade_top && !landing).then(|| {
+    let transparent_bg = opencode_ui::excode_style::is_liquid_glass()
+        || opencode_ui::excode_style::has_animated_backdrop();
+    let top_fade = (fade_top && !landing && !transparent_bg).then(|| {
         el().key("timeline-top-fade")
             .transition(rune::Transition::none())
             .pin(Some(10.0), Some(top), Some(10.0), None)
@@ -49,7 +51,7 @@ pub(super) fn wrap_timeline_scroll(
             .inert()
             .a11y_hidden()
     });
-    let bottom_fade = (edge > 0.0).then(|| {
+    let bottom_fade = (edge > 0.0 && !transparent_bg).then(|| {
         let bg = p.bg_base;
         let stops = [
             (0.0, bg),
@@ -78,7 +80,7 @@ pub(super) fn wrap_timeline_scroll(
         .shrink()
         .min_h(0.0)
         .w_full()
-        .fill(p.bg_base)
+        .fill(if transparent_bg { rune::Color::TRANSPARENT } else { p.bg_base })
         .clip_soft(0.0);
     let fade = if top > 0.0 { fade.corners([10.0, 10.0, 0.0, 0.0]) } else { fade };
     fade.child(stage).children(top_fade).children(bottom_fade)
@@ -157,7 +159,16 @@ pub(super) fn controls_counted_inner(
     look.footer.sync(base_fade.max(if controls > 0.0 { controls + 8.0 } else { 0.0 }), quiet || landing);
     let build_button = || rune::region_with("jump-rise", btn_key, || {
         let (enter, leave) = (crate::knobs::jump(knobs, true), crate::knobs::jump(knobs, false));
-        let mut button = styles::face_styled(p, style, knobs, executing, quiet, shown, rim_attached)
+        let mut button = styles::face_styled(p, style, knobs, executing, quiet, shown, rim_attached);
+        let r = opencode_ui::excode_style::radius::PILL;
+        button = if opencode_ui::excode_style::is_material_you() {
+            opencode_ui::excode_fx::m3_cookie_button(button, p.q.submit, p.accent, p.dark, 7.0)
+        } else if opencode_ui::excode_style::is_liquid_glass() {
+            opencode_ui::excode_fx::glass_surface(button, r, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+        } else {
+            button
+        };
+        button = opencode_ui::excode_fx::interactive_pill(button)
             .live_offset(look.rise_out.smooth_with(leave));
         if shown {
             button = (hooks.attach_press)(button);

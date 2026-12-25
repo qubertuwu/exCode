@@ -40,40 +40,42 @@ pub fn step_button_shell(p: &Pal, prefix: &str, up: bool, enabled: bool) -> El {
     // Disabled step buttons have a transparent fill, so multiplying 0.4 directly into icon ink
     // matches container `.opacity(0.4)` with zero isolated `Disposition::Render` layer.
     let ink = if enabled { p.icon_muted } else { p.icon_muted.alpha(p.icon_muted.a * 0.4) };
-    let glyph = icon(&ic::CHEVRON_DOWN, 16.0).color(ink);
+    let glyph = icon(crate::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(ink);
     let glyph = if up { glyph.icon_rotation(std::f32::consts::PI) } else { glyph };
     let b = with_prefixed_key(prefix, suffix, |k| row().key(k))
         .role("button")
         .label_static(label)
         .help(label)
         .help_keys(bind.keycaps())
-        .size(20.0, 20.0)
+        .size(22.0, 22.0)
         .center()
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .preserve_focus_on_press(true)
         .child(glyph);
     if enabled {
-        b.focus_inset(p).hover(p.hover).press(p.pressed)
+        crate::excode_fx::interactive_pill(b.focus_inset(p).hover(p.hover).press(p.pressed))
     } else {
         b.disabled(true).focusable(false)
     }
 }
 
-/// Dismiss button (`20 × 20 r4`) with `Esc` shortcut hint.
+/// Dismiss button (`22 × 22`) with `Esc` shortcut hint.
 pub fn close_button_shell(p: &Pal, prefix: &str) -> El {
     let close_label = opencode_i18n::t!("ui.common.close");
-    with_prefixed_key(prefix, "-close", |k| row().key(k))
-        .role("button")
-        .label_static(close_label)
-        .help(close_label)
-        .help_keys([opencode_i18n::t!("common.key.esc")])
-        .size(20.0, 20.0)
-        .center()
-        .radius(4.0)
-        .focus_inset(p)
-        .hover(p.hover)
-        .press(p.pressed)
-        .child(icon(&ic::XMARK_SMALL, 16.0).color(p.icon_muted))
+    crate::excode_fx::interactive_pill(
+        with_prefixed_key(prefix, "-close", |k| row().key(k))
+            .role("button")
+            .label_static(close_label)
+            .help(close_label)
+            .help_keys([opencode_i18n::t!("common.key.esc")])
+            .size(22.0, 22.0)
+            .center()
+            .radius(crate::excode_style::control_radius(4.0))
+            .focus_inset(p)
+            .hover(p.hover)
+            .press(p.pressed)
+            .child(icon(crate::m3_icons::map_icon(&ic::XMARK_SMALL), 16.0).color(p.icon_muted)),
+    )
 }
 
 /// Assembles the `240 × 28 pt` Find bar surface. When `floating` is `Some(top)`, pins the bar
@@ -108,37 +110,53 @@ pub fn chrome_with_count(
     steps: [El; 2],
     close_btn: El,
 ) -> El {
+    let glass = crate::excode_style::is_liquid_glass();
+    let m3 = crate::excode_style::is_material_you();
+    let bar_radius = if m3 {
+        crate::excode_style::radius::PILL
+    } else if glass {
+        crate::excode_style::panel_radius(6.0)
+    } else {
+        6.0
+    };
     let bar = row().key(root_key);
-    let bar = match (kit(p).forced, floating.is_some(), focused) {
-        (Some(highlight), _, _) => {
-            let bar = bar.box_shadow(Shadow { spread: 1.0, color: p.text, ..Shadow::default() });
-            if focused { bar.outline(2.0, 2.0, highlight) } else { bar }
+    let bar = if glass {
+        if focused {
+            bar.border(1.5, p.v2.border_focus)
+        } else {
+            bar
         }
-        (None, true, true) => {
-            // Keep `p.floating`'s drop shadows while replacing its resting 0.5 pt outer ring and
-            // top lit edge with the 1 pt focus ring so the two rings do not double up.
-            let [far, near, _, _] = p.floating;
-            bar.box_shadow(far)
-                .box_shadow(near)
-                .box_shadow(Shadow { spread: 1.0, color: p.v2.border_focus, ..Shadow::default() })
+    } else {
+        match (kit(p).forced, floating.is_some(), focused) {
+            (Some(highlight), _, _) => {
+                let bar = bar.box_shadow(Shadow { spread: 1.0, color: p.text, ..Shadow::default() });
+                if focused { bar.outline(2.0, 2.0, highlight) } else { bar }
+            }
+            (None, true, true) => {
+                let [far, near, _, _] = p.floating;
+                bar.box_shadow(far)
+                    .box_shadow(near)
+                    .box_shadow(Shadow { spread: 1.0, color: p.v2.border_focus, ..Shadow::default() })
+            }
+            (None, true, false) => bar.elevate(p.floating),
+            (None, false, true) => bar.box_shadow(Shadow { spread: 1.0, color: p.v2.border_focus, ..Shadow::default() }),
+            (None, false, false) => bar.box_shadow(Pal::ring_out(p.border)),
         }
-        (None, true, false) => bar.elevate(p.floating),
-        (None, false, true) => bar.box_shadow(Shadow { spread: 1.0, color: p.v2.border_focus, ..Shadow::default() }),
-        (None, false, false) => bar.box_shadow(Pal::ring_out(p.border)),
     };
     let bar = match floating {
         Some(top) => bar.pin(None, Some(if top < 0.0 { 8.0 } else { top }), Some(8.0), None),
         None => bar,
     };
-    bar.transition(Transition::none())
-        .h(28.0)
-        .w(240.0)
-        .pl(8.0)
-        .pr(4.0)
+    let bar = bar
+        .transition(Transition::none())
+        .h(if m3 { 36.0 } else { 28.0 })
+        .w(if m3 { 268.0 } else { 240.0 })
+        .pl(if m3 { 12.0 } else { 8.0 })
+        .pr(if m3 { 6.0 } else { 4.0 })
         .gap(8.0)
         .center_y()
-        .radius(6.0)
-        .fill(p.bg_base)
+        .radius(bar_radius)
+        .fill(if m3 { p.layer2 } else { p.bg_base })
         .child(
             with_prefixed_key(prefix, "-value", |k| row().key(k))
                 .grow(1.0)
@@ -146,9 +164,14 @@ pub fn chrome_with_count(
                 .min_w(0.0)
                 .gap(6.0)
                 .center_y()
-                .child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
+                .child(icon(crate::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), if m3 { 18.0 } else { 16.0 }).color(p.icon_muted))
                 .child(field),
         )
         .children(count_el)
-        .child(with_prefixed_key(prefix, "-actions", |k| row().key(k)).center_y().children(steps).child(close_btn))
+        .child(with_prefixed_key(prefix, "-actions", |k| row().key(k)).center_y().children(steps).child(close_btn));
+    if glass {
+        crate::excode_fx::glass_popover_surface(bar, bar_radius, p.dark)
+    } else {
+        bar
+    }
 }

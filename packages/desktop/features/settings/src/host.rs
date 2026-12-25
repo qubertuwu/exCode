@@ -313,10 +313,10 @@ pub trait SettingsHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
     fn clear_project_notifications(&mut self, _project: &Project, _tx: &mut Tx) {}
     fn open_project_dialog(&mut self, _tx: &mut Tx) {}
     fn project_badge(&self, p: &Pal, _project: Option<&Project>, _label: &str) -> El {
-        icon(&ic::FOLDER, 16.0).color(p.icon_muted)
+        icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(p.icon_muted)
     }
     fn project_avatar_image(&self, p: &Pal, _project: &Project, size: f32) -> El {
-        el().size(size, size).center().child(icon(&ic::FOLDER, 16.0).color(p.icon_muted))
+        el().size(size, size).center().child(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(p.icon_muted))
     }
     fn reveal_label(&self) -> &'static str {
         if cfg!(target_os = "macos") {

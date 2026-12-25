@@ -218,7 +218,7 @@ fn trigger_shell(p: &Pal, open: bool, committed_id: &str, committed_name: &str) 
         .pr(4.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::control_radius(6.0))
         .cursor(Cursor::Pointer)
         .focus_default(p)
         .fill(if open { p.hover } else { Color::TRANSPARENT })
@@ -232,7 +232,7 @@ fn trigger_shell(p: &Pal, open: bool, committed_id: &str, committed_name: &str) 
                 .truncate(),
         )
         .child(opencode_ui::style::turn_icon(
-            icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted).ml(-2.0),
+            icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted).ml(-2.0),
             if open { std::f32::consts::PI } else { 0.0 },
         ))
 }
@@ -330,12 +330,12 @@ fn popover_portals_inner(
                 .label_static(t!("settings.appearance.theme.clear"))
                 .size(24.0, 24.0)
                 .center()
-                .radius(4.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
                 .cursor(Cursor::Pointer)
                 .focus_default(p)
                 .hover_group_focus()
                 .child(
-                    icon(&ic::CLOSE, 14.0)
+                    icon(opencode_ui::m3_icons::map_icon(&ic::CLOSE), 14.0)
                         .color(p.icon_faint)
                         .group_color(p.icon),
                 ),
@@ -350,7 +350,7 @@ fn popover_portals_inner(
         .pr(8.0)
         .gap(8.0)
         .center_y()
-        .child(icon(&ic::MAGNIFYING_GLASS, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 14.0).color(p.icon_muted))
         .child(input)
         .children(clear);
 
@@ -382,7 +382,7 @@ fn popover_portals_inner(
                     .gap(8.0)
                     .center_y()
                     .justify_between()
-                    .radius(4.0)
+                    .radius(opencode_ui::excode_style::row_radius(4.0))
                     .fill(if active { p.hover } else { Color::TRANSPARENT }),
                 theme.id.clone(),
             )
@@ -404,7 +404,7 @@ fn popover_portals_inner(
             .child(
                 el().size(16.0, 16.0)
                     .center()
-                    .children(selected.then(|| icon(&ic::CHECK, 14.0).color(p.icon_muted))),
+                    .children(selected.then(|| icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 14.0).color(p.icon_muted))),
             );
             list = list.child(opt);
         }
@@ -412,32 +412,40 @@ fn popover_portals_inner(
         (hooks.wrap_scroll)(col().w_full().max_h(312.0).shrink().min_h(0.0), list)
     };
 
+    let panel_r = if opencode_ui::excode_style::is_original() { 8.0 } else { opencode_ui::excode_style::panel_radius(8.0) };
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
     // The clip goes on a child: on the surface it would clip the popover's own `p.floating`
     // ring and drop shadows (`packages/app/src/settings/appearance/theme-picker.css`).
     let inner = col()
         .w_full()
         .shrink()
         .min_h(0.0)
-        .clip_rounded(8.0)
+        .clip_rounded(panel_r)
         .child(search_row)
         .child(rule(0.5, p.border))
         .child(body);
 
-    let surface = (hooks.wire_surface)(
-        col()
-            .key("settings-theme-picker-popover")
-            .role("listbox")
-            .label_static(t!("settings.general.row.theme.title"))
-            .w(304.0)
-            .radius(8.0)
-            .fill(p.layer1)
-            .elevate(p.floating)
-            .transition(Transition::none())
-            .motion(rune::Spring::NONE)
-            .instant_changes()
-            .escape_band(EscapeBand::POPOVER),
-    )
-    .child(inner);
+    let mut base_surface = col()
+        .key("settings-theme-picker-popover")
+        .role("listbox")
+        .label_static(t!("settings.general.row.theme.title"))
+        .w(304.0)
+        .radius(panel_r)
+        .fill(if m3 { p.layer2 } else { p.layer1 })
+        .transition(Transition::none())
+        .motion(rune::Spring::NONE)
+        .instant_changes()
+        .escape_band(EscapeBand::POPOVER);
+    if !glass {
+        base_surface = base_surface.elevate(p.floating);
+    }
+    let surface = (hooks.wire_surface)(base_surface).child(inner);
+    let surface = if glass {
+        opencode_ui::excode_fx::glass_popover_surface(surface, panel_r, p.dark)
+    } else {
+        surface
+    };
 
     let scrim = (hooks.make_scrim)();
     let placed = surface

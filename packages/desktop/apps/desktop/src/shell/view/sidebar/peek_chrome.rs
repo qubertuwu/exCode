@@ -162,22 +162,25 @@ pub(crate) fn toggle_button(s: &App, p: &Pal, open: bool, handoff: bool) -> El {
             .center()
             .child(el().size(7.0, 7.0).radius(3.5).fill(p.bg_accent))
     };
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let sz = if m3 { 32.0 } else { 28.0 };
+    let ioff = if m3 { 8.0 } else { 6.0 };
     let b = el()
         .key("sidebar-toggle")
         .role("button")
         .label(if unread { t!("command.sidebar.toggle.unread") } else { t!("command.sidebar.toggle") })
         .help(t!("command.sidebar.toggle"))
         .help_keys(crate::keymap::Bind::Sidebar.keycaps())
-        .size(28.0, 28.0)
-        .radius(opencode_ui::excode_style::control_radius(6.0))
+        .size(sz, sz)
+        .radius(if m3 { 999.0 } else { opencode_ui::excode_style::control_radius(6.0) })
         .focus_inset(p)
         .center()
-        .hover(p.hover)
-        .press(p.pressed)
+        .hover(if m3 { rune::Color::TRANSPARENT } else { p.hover })
+        .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed })
         .on_press(|s: &mut App, tx: &mut Tx| {
             s.toggle_sidebar(tx);
         });
-    if handoff {
+    let toggle = if handoff {
         let icon_fade: rune::Anim = if opencode_ui::style::settled_software() {
             INSTANT
         } else {
@@ -185,17 +188,17 @@ pub(crate) fn toggle_button(s: &App, p: &Pal, open: bool, handoff: bool) -> El {
         };
         let outline = el()
             .key("outline")
-            .absolute(6.0, 6.0)
+            .absolute(ioff, ioff)
             .size(16.0, 16.0)
             .opacity(if open { 0.0 } else { 1.0 })
             .opacity_motion(icon_fade)
-            .child(icon(&ic::LAYOUT_LEFT, 16.0).color(p.icon_muted).mirror_in_rtl())
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::LAYOUT_LEFT), 16.0).color(if m3 { p.on_secondary_container } else { p.icon_muted }).mirror_in_rtl())
             .children(unread.then(|| badge(16.0 - ring / 2.0 - 1.0, -ring / 2.0 + 1.0, p.bg_base)));
         b.child(
-            icon(&ic::LAYOUT_LEFT_FULL, 16.0)
-                .color(p.icon_muted)
+            icon(opencode_ui::m3_icons::map_icon(&ic::LAYOUT_LEFT_FULL), 16.0)
+                .color(if m3 { p.on_secondary_container } else { p.icon_muted })
                 .mirror_in_rtl()
-                .absolute(6.0, 6.0)
+                .absolute(ioff, ioff)
                 .opacity(if open { 1.0 } else { 0.0 })
                 .opacity_motion(icon_fade),
         )
@@ -203,16 +206,22 @@ pub(crate) fn toggle_button(s: &App, p: &Pal, open: bool, handoff: bool) -> El {
     } else {
         b.child(
             icon(if open { &ic::LAYOUT_LEFT_FULL } else { &ic::LAYOUT_LEFT }, 16.0)
-                .color(p.icon_muted)
+                .color(if m3 { p.on_secondary_container } else { p.icon_muted })
                 .mirror_in_rtl()
-                .absolute(6.0, 6.0),
+                .absolute(ioff, ioff),
         )
         .children(
             unread.then(|| {
-                badge(6.0 + 16.0 - ring / 2.0 - 1.0, 6.0 - ring / 2.0 + 1.0, p.bg_deep)
+                badge(ioff + 16.0 - ring / 2.0 - 1.0, ioff - ring / 2.0 + 1.0, p.bg_deep)
                     .transition(rune::Transition::none())
             }),
         )
+    };
+    let toggle = opencode_ui::excode_fx::interactive_pill(toggle);
+    if m3 {
+        opencode_ui::excode_fx::m3_cookie_button(toggle, p.row_active, p.accent, p.dark, 10.0)
+    } else {
+        toggle
     }
 }
 

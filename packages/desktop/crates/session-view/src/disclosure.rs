@@ -364,10 +364,17 @@ pub fn fold(k: &Knobs) -> Spring {
 }
 
 /// What a disclosure shows open (a tool's output, a thought, an event list, a question's
-/// answers): mounted and unmounted directly without a reveal transition, so toggling large
-/// sections never animates or scrolls the timeline.
+/// answers): a fast opacity and scale reveal that settles without shifting the timeline.
 pub fn reveal(_k: &Knobs, content: El) -> El {
-    content.transition(Transition::none())
+    if opencode_ui::odometer::reduced_motion() {
+        return content.transition(Transition::none());
+    }
+    let spring = Spring::new(0.26, 0.78);
+    content.transition(
+        Transition::opacity()
+            .combined(Transition::scale(0.98))
+            .springs(rune::SpringPair::new(spring, spring)),
+    )
 }
 
 /// How long a shut tool group keeps its steps mounted, for the row to fold shut over them:

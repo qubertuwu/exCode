@@ -99,7 +99,7 @@ pub fn compact_action_shell(p: &Pal, cfg: CompactAction<'_>) -> (El, bool) {
     let glyph = if cfg.sending {
         rune_kit::Loader::new().size(16.0).build(&kit(p))
     } else if cfg.alternate {
-        icon(&ic::ARROW_UP, 16.0).color(p.q.submit_text)
+        icon(crate::m3_icons::map_icon(&ic::ARROW_UP), 16.0).color(p.q.submit_text)
     } else {
         icon(&CHECK, 16.0).color(if cfg.empty { p.icon_muted } else { p.text })
     };

@@ -151,12 +151,8 @@ impl<'a> PinDetails<'a> {
                 };
                 if end_clear > 0.0 {
                     let layer = |key: &'static str, clear: f32| {
-                        let lane = row().key(key).pin(Some(0.0), Some(0.0), Some(clear), Some(0.0)).center_y();
-                        if clear > 0.0 {
-                            lane.clip_fade_x_linear(0.0, FADE).child(make_label().truncate_fade_width(0.0).mr(-clear))
-                        } else {
-                            lane.child(fade(make_label(), font))
-                        }
+                        row().key(key).pin(Some(0.0), Some(0.0), Some(clear), Some(0.0)).center_y()
+                            .child(make_label().truncate())
                     };
                     let space = el().key("space").grow(1.0).shrink().min_w(0.0).h(16.0);
                     if always_show {

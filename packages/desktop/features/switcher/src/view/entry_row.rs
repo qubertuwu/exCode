@@ -126,16 +126,20 @@ fn entry_row_shell(
 /// A row's own parts (`PaletteRow`): an option 6 pt round, 8 and 6 in, with the hover overlay
 /// while highlighted.
 fn option_shell(p: &Pal, e: &Entry, active: bool, shell: El) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let row_r = if m3 || glass { opencode_ui::excode_style::row_radius(6.0) } else { 6.0 };
+    let active_fill = if m3 { p.row_active } else { p.hover };
     shell
         .role("option")
         .label(e.title.clone())
         // Selected while highlighted, as official's `aria-selected` option is.
         .focus_selected(active)
         .w_full()
-        .pl(8.0)
-        .pr(6.0)
-        .radius(6.0)
-        .fill(if active { p.hover } else { Color::TRANSPARENT })
+        .pl(if m3 || glass { 12.0 } else { 8.0 })
+        .pr(if m3 || glass { 10.0 } else { 6.0 })
+        .radius(row_r)
+        .fill(if active { active_fill } else { Color::TRANSPARENT })
         // A contrast theme's highlight is an edge, not only a wash it may lose.
         .border(if active && p.forced { 2.0 } else { 0.0 }, p.text)
         // Each row is a `<button>`, so Tab goes from the search field down the rows and wraps in

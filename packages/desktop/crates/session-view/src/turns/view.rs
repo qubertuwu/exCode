@@ -335,7 +335,7 @@ fn build_group_header(
     } else {
         // Match the open header's backing before the first rows slide under it.
         // Starting transparent lets them show through the heading mid-fold.
-        (None, trigger.fill(p.bg_base))
+        (None, trigger.fill(chrome::group_backing(p)))
     }
 }
 

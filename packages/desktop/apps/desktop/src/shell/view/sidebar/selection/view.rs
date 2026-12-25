@@ -74,7 +74,7 @@ pub(crate) fn bar(s: &App, p: &Pal) -> Option<El> {
         .pr(4.0)
         .gap(4.0)
         .center_y()
-        .radius(8.0)
+        .radius(opencode_ui::excode_style::radius::ROW)
         .fill(p.layer1)
         .border(1.0, p.border)
         .no_window_drag()
@@ -86,7 +86,7 @@ pub(crate) fn bar(s: &App, p: &Pal) -> Option<El> {
                 .grow(1.0)
                 .shrink()
                 .min_w(0.0)
-                .truncate_fade_width(super::super::section_head::FADE / COUNT_FONT.size),
+                .truncate(),
         );
 
     if !info.hideable.is_empty() {

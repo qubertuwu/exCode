@@ -256,7 +256,7 @@ pub(super) fn search_row(p: &Pal, field: El) -> El {
                 .pr(8.0)
                 .gap(8.0)
                 .center_y()
-                .child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted))
                 .child(field),
         )
         .child(rune::hairline(p.border).key("manage-models-rule").mx(-8.0))
@@ -341,7 +341,7 @@ pub(super) fn section_frame(p: &Pal, category: &str, header_el: El, rows_el: Opt
 
 #[inline(never)]
 pub(super) fn dialog_shell(p: &Pal, search_el: El, body: El, connect_btn: Option<El>) -> El {
-    col()
+    let surface = col()
         .elevate(p.overlay)
         .key("manage-models")
         .role("dialog")
@@ -355,9 +355,20 @@ pub(super) fn dialog_shell(p: &Pal, search_el: El, body: El, connect_btn: Option
         .min_h(0.0)
         .radius(12.0)
         .fill(p.bg_base)
-        .transition(Transition::none())
-        .motion(rune::Spring::NONE)
-        .escape_band(EscapeBand::MODAL)
+        .transition(if opencode_ui::odometer::reduced_motion() {
+            Transition::none()
+        } else {
+            let sp = rune::Spring::new(0.26, 0.78);
+            Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
+        })
+        .motion(if opencode_ui::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.28, 0.62) })
+        .escape_band(EscapeBand::MODAL);
+    let surface = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(surface, 12.0, p.dark)
+    } else {
+        surface
+    };
+    surface
         .child(
             col()
                 .w_full()
@@ -470,8 +481,8 @@ pub(super) fn header_trigger_face(p: &Pal, sec: &ManageSection<'_>, open: bool) 
                         .min_w(0.0),
                 )
                 .child(
-                    opencode_ui::style::turn_icon(
-                        icon(&ic::CHEVRON_DOWN, 14.0)
+                    opencode_ui::style::turn_icon_spring(
+                        icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0)
                             .key("chevron")
                             .color(p.icon_muted)
                             .ml(-2.0),
@@ -480,6 +491,7 @@ pub(super) fn header_trigger_face(p: &Pal, sec: &ManageSection<'_>, open: bool) 
                         } else {
                             -std::f32::consts::FRAC_PI_2
                         },
+                        if opencode_ui::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.24, 0.75) },
                     )
                     .mirror_in_rtl(),
                 ),
@@ -509,7 +521,7 @@ pub(super) fn more_button_face(p: &Pal, category: &str, menu_open: bool) -> El {
         .press(p.pressed)
         .pin(None, Some(12.0), Some(16.0), None)
         .press_on_down()
-        .child(icon(&ic::OUTLINE_DOTS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_DOTS), 16.0).color(p.icon_muted))
 }
 
 #[inline(never)]

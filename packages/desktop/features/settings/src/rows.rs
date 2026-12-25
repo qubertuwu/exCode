@@ -2,12 +2,11 @@
 
 use opencode_i18n::t;
 use opencode_ui::focus::FocusExt;
-use opencode_ui::palette::{Pal, kit};
+use opencode_ui::palette::Pal;
 use opencode_ui::popup::{MenuButton as _, PopupHost};
 use opencode_ui::virtual_key::{with_prefixed_key, with_stack_key_parts};
 use opencode_ui::widgets;
-use rune::{Color, Direction, El, Shadow, TextStyle, Tx, col, el, icon, row, rule, text};
-use rune_kit::Switch;
+use rune::{Color, Direction, El, Shadow, Spring, TextStyle, Tx, col, el, icon, row, rule, text};
 use rune_theme_opencode::icons as ic;
 
 use crate::host::SettingsHost;
@@ -39,10 +38,24 @@ pub fn settings_card<'a, K: AsRef<str>, D: AsRef<str>>(p: &Pal, key: &str, items
 #[inline(never)]
 pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
     let n = rows.len();
-    rows.into_iter().enumerate().fold(
-        col().key(key).w_full().px(20.0).radius(8.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)),
-        |l, (i, r)| l.child(r).children((i + 1 < n).then(|| rule(0.5, p.border))),
-    )
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let panel_r = opencode_ui::excode_style::panel_radius(20.0);
+    let mut card = col().key(key).w_full().px(20.0);
+    card = if glass {
+        opencode_ui::excode_fx::glass_surface(
+            card.radius(panel_r).clip_rounded(panel_r),
+            panel_r,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+            p.accent,
+        )
+    } else if m3 {
+        card.radius(panel_r).fill(p.layer2)
+    } else {
+        card.radius(panel_r).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
+    };
+    rows.into_iter().enumerate().fold(card, |l, (i, r)| l.child(r).children((i + 1 < n).then(|| rule(0.5, p.border))))
 }
 
 /// `SettingsRow`: its title and description beside its control, the control centred on them.
@@ -141,10 +154,95 @@ pub(crate) fn open_external(host: &mut dyn SettingsHost, url: &str, tx: &mut Tx)
     host.open_external(url, tx);
 }
 
-/// Desktop's switch in a settings row (`switch.css`, compact, as the web draws it), with the 4 pt
-/// padding a row gives it, named by the row's `title` and described by `about`.
+/// Desktop's switch in a settings row, drawn as a full capsule with a round thumb that slides
+/// on a smooth spring (reduced motion snaps). In Material You, uses authentic M3 Expressive
+/// sizing (48×28 track, expanding thumb 16→22 pt with check icon when ON, 2 pt outline when OFF).
 pub fn switch(p: &Pal, key: &str, on: bool) -> El {
-    Switch::new(on).web().build(&kit(p)).key(key).padding(4.0).labelled_by("title").described_by("about")
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    // M3 spec: 52×32 track, 16px OFF thumb (outline) -> 24px ON thumb (onPrimary) with check icon,
+    // 2px outline border when OFF, circular state layer on thumb instead of rectangular outer box.
+    // Glass spec: optical 42×24 capsule track with accent refraction when ON and crisp white thumb.
+    let (track_w, track_h, knob, inset) = if m3 {
+        (52.0, 32.0, if on { 24.0 } else { 16.0 }, if on { 4.0 } else { 8.0 })
+    } else if glass {
+        (42.0, 24.0, 18.0, 3.0)
+    } else {
+        (36.0, 20.0, 16.0, 2.0)
+    };
+    let spring = if opencode_ui::odometer::reduced_motion() {
+        Spring::NONE
+    } else if m3 {
+        Spring::new(0.32, 0.54)
+    } else {
+        Spring::new(0.28, 0.62)
+    };
+    let x = if on { track_w - inset - knob } else { inset };
+    let thumb_fill = if m3 {
+        if on { p.on_fill } else { p.faint }
+    } else if glass {
+        Color::WHITE
+    } else {
+        p.switch_thumb
+    };
+    let mut thumb = el()
+        .key("thumb")
+        .size(knob, knob)
+        .absolute(x, (track_h - knob) * 0.5)
+        .center()
+        .radius(opencode_ui::excode_style::radius::PILL)
+        .fill(thumb_fill)
+        .motion(spring);
+    if m3 && on {
+        thumb = thumb.child(icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 14.0).color(p.accent));
+    }
+    if m3 {
+        // Circular 40px M3 state-layer halo around the thumb on hover/press.
+        thumb = thumb.hover(p.hover).press(p.pressed);
+    }
+    let mut track = el()
+        .key("track")
+        .size(track_w, track_h)
+        .radius(opencode_ui::excode_style::radius::PILL)
+        .fill(if on { p.accent } else if m3 { p.layer3 } else { p.layer2 })
+        .motion(spring)
+        .child(thumb);
+    if m3 && !on {
+        track = track.border(2.0, p.faint);
+    } else if glass {
+        track = if on {
+            opencode_ui::excode_fx::glass_accent_surface(
+                track,
+                opencode_ui::excode_style::radius::PILL,
+                p.dark,
+                opencode_ui::excode_style::glass_tinted(),
+                p.accent,
+            )
+        } else {
+            opencode_ui::excode_fx::glass_surface(
+                track,
+                opencode_ui::excode_style::radius::PILL,
+                p.dark,
+                opencode_ui::excode_style::glass_tinted(),
+                p.accent,
+            )
+        };
+    }
+    let mut host = el()
+        .key(key)
+        .role("switch")
+        .checked(on)
+        .focusable(true)
+        .radius(opencode_ui::excode_style::radius::PILL)
+        .focus_default(p)
+        .padding(4.0)
+        .labelled_by("title")
+        .described_by("about")
+        .child(track);
+    if !m3 {
+        host = host.hover(p.hover).press(p.pressed);
+    }
+    opencode_ui::excode_fx::interactive_pill(host)
 }
 
 /// `--v2-elevation-button-neutral`: a drop and the 0.5px ring outside the button, and in dark the
@@ -178,18 +276,18 @@ pub(crate) fn ui_direction() -> Direction {
 
 #[inline(never)]
 fn dialog_close_button_face(p: &Pal, key: &'static str) -> El {
-    el().key(key)
+    opencode_ui::excode_fx::interactive_pill(el().key(key)
         .role("button")
         .label_static(t!("common.close"))
         .size(20.0, 20.0)
         .mt(-2.0)
         .mr(-2.0)
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center()
         .focus_default(p)
         .hover(p.hover)
         .press(p.pressed)
-        .child(icon(&widgets::DIALOG_CLOSE, 16.0).color(p.icon_muted))
+        .child(icon(&widgets::DIALOG_CLOSE, 16.0).color(p.icon_muted)))
 }
 
 /// Top-end 20×20 dialog close button shared by Settings modal dialogs.
@@ -201,25 +299,31 @@ pub(crate) fn dialog_close_button<H: SettingsHost + 'static>(p: &Pal, key: &'sta
 fn count_fold_trigger_face(p: &Pal, key: &'static str, title: &'static str, count: usize, open: bool) -> El {
     const COUNT: TextStyle = TextStyle::new(11.0, 530.0).lh(16.0);
     let turn = if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 };
-    let triangle = el().size(20.0, 20.0).center().child(opencode_ui::style::turn_icon(icon(&ic::FILL_TRIANGLE_DOWN, 16.0).color(p.icon_muted), turn).mirror_in_rtl());
+    let tri = icon(opencode_ui::m3_icons::map_icon(&ic::FILL_TRIANGLE_DOWN), 16.0).color(p.icon_muted);
+    let tri = if opencode_ui::odometer::reduced_motion() {
+        opencode_ui::style::turn_icon(tri, turn)
+    } else {
+        opencode_ui::style::turn_icon_spring(tri, turn, Spring::new(0.24, 0.75))
+    };
+    let triangle = el().size(20.0, 20.0).center().child(tri.mirror_in_rtl());
     let pill = row().h(16.0).min_w(16.0).px(4.0).center().radius(3.0).fill(p.layer2).child(text(count.to_string()).font(COUNT).color(p.muted));
     let name = row().gap(6.0).center_y().child(text(title).font(crate::pages::NAME).color(p.text)).child(pill);
-    row()
+    opencode_ui::excode_fx::interactive_pill(row()
         .key(key)
         .role("button")
         .label_static(title)
         .expanded(open)
         .h(28.0)
-        .pl(4.0)
-        .pr(8.0)
+        .px(12.0)
+        .py(6.0)
         .gap(4.0)
         .center_y()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::CARD)
         .self_start()
         .focus_default(p)
         .hover(p.layer2)
         .child(triangle)
-        .child(name)
+        .child(name))
 }
 
 /// Collapsible section trigger with leading filled triangle, title, and count pill
@@ -232,19 +336,19 @@ pub(crate) fn count_fold_trigger<H: SettingsHost + 'static>(
 
 #[inline(never)]
 fn dots_menu_button_face(p: &Pal, anchor: &str, size: f32, open: bool) -> El {
-    row()
+    opencode_ui::excode_fx::interactive_pill(row()
         .key(anchor)
         .role("button")
         .label_static(t!("common.moreOptions"))
         .expanded(open)
         .size(size, size)
         .center()
-        .radius(if size > 24.0 { 6.0 } else { 4.0 })
+        .radius(opencode_ui::excode_style::radius::PILL)
         .focus_default(p)
         .fill(if open { p.pressed } else { Color::TRANSPARENT })
         .hover(if open { p.pressed } else { p.hover })
         .press(p.pressed)
-        .child(icon(&ic::OUTLINE_DOTS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_DOTS), 16.0).color(p.icon_muted)))
 }
 
 /// Square `⋯` ("More options") popup menu trigger button (`size × size`).

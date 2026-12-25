@@ -123,8 +123,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
     // fall back to the already-laid-out `panel` height (minus 28 pt debug status bar when visible)
     // on Frame 1 so there is zero vertical jump.
     let fallback_h = (panel_h > 0.0).then(|| if *s.diag.debug { (panel_h - 28.0).max(0.0) } else { panel_h });
-    let draft_h = rune::memo::layout_with("draft", |r| r[3]).or(fallback_h);
-    let above_h = draft_h.map(|h| (0.25375 * h - 48.0).max(0.0));
+    let _draft_h = rune::memo::layout_with("draft", |r| r[3]).or(fallback_h);
     // Isolate `draft-composer` from raw `panel_sz`: only the folder path visibility
     // (`width > 560.0`) depends on panel width, so wide-window sidebar toggles still update
     // `egg::view::wordmark` with exact `width` (preserving `#3720` splash alignment and egg
@@ -175,7 +174,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
             let wrap = col()
                 .key("draft-composer")
                 .w_full()
-                .mt(32.0)
+                .mt(24.0)
                 .gap(4.0)
                 .child(composer)
                 .child(tray)
@@ -186,7 +185,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
         col()
             .key("draft-composer")
             .w_full()
-            .mt(32.0)
+            .mt(24.0)
             .gap(4.0)
             .child(primary)
             .child(location)
@@ -200,20 +199,17 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
         .key("draft-content")
         .w_full()
         .max_w(880.0)
-        .child(crate::egg::wordmark(s, p, width, above_h.map(|a| 48.0 + a), p.dark))
+        .child(crate::egg::wordmark(s, p, width, None, p.dark))
         .children((!draft_pills.is_empty()).then(|| {
             row().key("activity-lane").w_full().mt(16.0).mb(-24.0).gap(6.0).center_y().children(draft_pills)
         }))
         .children({
             let before = crate::plugin_host::composer_before_slots(s, p, true);
-            (!before.is_empty()).then(|| col().key("plugin-composer-before").w_full().mt(16.0).mb(-20.0).gap(6.0).children(before))
+            (!before.is_empty()).then(|| col().key("plugin-composer-before").w_full().mt(16.0).mb(-29.0).paint_order(10).gap(0.0).children(before))
         })
         .child(wrap)
         .children((!after.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after)));
-    let above = match above_h {
-        Some(h) => el().key("above").h(h).shrink(),
-        None => el().key("above").grow(0.3),
-    };
+    let above = el().key("above").grow(1.0);
     let root = col()
         .key("draft")
         .paint_order(-1)
@@ -229,7 +225,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
         .child(header)
         .child(above)
         .child(col().key("draft-column").w_full().px(24.0).center().child(content))
-        .child(el().key("below").grow(0.7))
+        .child(el().key("below").grow(1.0))
         .children(super::home::tip::new_session(s, p));
     #[cfg(not(target_arch = "wasm32"))]
     let root = root.children(crate::egg::view::over(s, p));

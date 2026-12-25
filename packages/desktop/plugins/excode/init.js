@@ -1,12 +1,11 @@
 // eXCode v0.8.0 — skins (Original / Material You / Apple Liquid Glass),
-// Tahoe procedural wallpaper, refraction shader, interactive Clawd mascot and skin switcher.
+// HCT studio-canvas mesh shader, refraction underlay, interactive Clawd mascot and skin switcher.
 "use strict";
 const plugin = require("@opencode/plugin");
 const themes = require("./themes.js");
 const panel = require("./panel.js");
 const mascot = require("./mascot.js");
 const common = require("./common.js");
-const shadersSrc = require("./shaders_src.js");
 
 const VERSION = "0.8.0";
 const DEFAULT_STATE = {
@@ -14,12 +13,20 @@ const DEFAULT_STATE = {
     version: VERSION,
     skin: "original",
     glassMode: "clear",
+    glassBlur: 14,
+    glassIor: 1.52,
+    glassDispersion: 22,
+    opticalShader: true,
+    animationsEnabled: true,
+    quickActionsEnabled: true,
     radiusScale: 1.0,
     brandName: "eXCode",
     uiFont: "",
     activeTheme: "excode-antigravity",
     m3Seed: "#6750A4",
-    customColors: { accent: "#4d6bfe", bg: "#13161d", text: "#f4f9ff", border: "#2c3038", mode: "dark" },
+    m3ButtonStyle: "cookie",
+    wallpaperColor: false,
+    customColors: { accent: "#4d6bfe", bg: "#0e1117", text: "#F3F4F6", border: "#252b38", mode: "dark" },
     mascotEnabled: true,
     mascotOffset: { x: 0, y: 0 },
 };
@@ -31,16 +38,27 @@ function normalize(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const custom = src.customColors && typeof src.customColors === "object" ? src.customColors : {};
     const scale = Number(src.radiusScale);
+    const glassBlur = Number(src.glassBlur);
+    const glassIor = Number(src.glassIor);
+    const glassDispersion = Number(src.glassDispersion);
     return {
         enabled: src.enabled !== false,
         version: VERSION,
         skin: typeof src.skin === "string" && src.skin ? src.skin : "original",
         glassMode: src.glassMode === "tinted" ? "tinted" : "clear",
-        radiusScale: Number.isFinite(scale) ? Math.min(2.2, Math.max(0.5, scale)) : 1.0,
+        glassBlur: Number.isFinite(glassBlur) ? Math.min(36, Math.max(0, Math.round(glassBlur))) : 14,
+        glassIor: Number.isFinite(glassIor) ? Math.min(2.2, Math.max(1.0, Math.round(glassIor * 100) / 100)) : 1.52,
+        glassDispersion: Number.isFinite(glassDispersion) ? Math.min(100, Math.max(0, Math.round(glassDispersion))) : 22,
+        opticalShader: src.opticalShader !== false,
+        animationsEnabled: src.animationsEnabled !== false,
+        quickActionsEnabled: src.quickActionsEnabled !== false,
+        radiusScale: Number.isFinite(scale) ? Math.min(2.0, Math.max(0.5, scale)) : 1.0,
         brandName: typeof src.brandName === "string" && src.brandName.trim() ? src.brandName.trim().slice(0, 64) : "eXCode",
         uiFont: typeof src.uiFont === "string" ? src.uiFont : "",
         activeTheme: typeof src.activeTheme === "string" && src.activeTheme ? src.activeTheme : "excode-antigravity",
         m3Seed: isHex(src.m3Seed) ? src.m3Seed : "#6750A4",
+        m3ButtonStyle: ["pill", "cookie", "squircle", "clover"].indexOf(src.m3ButtonStyle) >= 0 ? src.m3ButtonStyle : "cookie",
+        wallpaperColor: Boolean(src.wallpaperColor),
         customColors: {
             accent: isHex(custom.accent) ? custom.accent : "#4d6bfe",
             bg: isHex(custom.bg) ? custom.bg : "#13161d",
@@ -50,17 +68,11 @@ function normalize(raw) {
         },
         mascotEnabled: src.mascotEnabled !== false,
         mascotOffset: {
-            x: Math.max(-320, Math.min(40, Number(src.mascotOffset && src.mascotOffset.x) || 0)),
-            y: Math.max(-90, Math.min(20, Number(src.mascotOffset && src.mascotOffset.y) || 0)),
+            x: Math.max(-600, Math.min(60, Number(src.mascotOffset && src.mascotOffset.x) || 0)),
+            y: Math.max(-320, Math.min(0, Number(src.mascotOffset && src.mascotOffset.y) || 0)),
         },
     };
 }
-function hexRgb(hex) {
-    const m = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})/.exec(String(hex || ""));
-    if (!m) return [0, 0, 0];
-    return [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255];
-}
-
 module.exports = plugin.defineWindow((ctx) => {
     function svc(name) { return common.service(ctx, name); }
     const Store = svc("Store");
@@ -79,7 +91,12 @@ module.exports = plugin.defineWindow((ctx) => {
     let themeContribs = [];
     let themeSig = "";
     function syncThemes(snapshot) {
-        const sig = snapshot.m3Seed + "|" + JSON.stringify(snapshot.customColors || {});
+        const Theme = svc("Theme");
+        const wpSeed = (snapshot.wallpaperColor && Theme && typeof Theme.WallpaperSeed === "function")
+            ? (function () { try { return Theme.WallpaperSeed(); } catch (_e) { return null; } })()
+            : null;
+        const effectiveSeed = isHex(wpSeed) ? wpSeed : snapshot.m3Seed;
+        const sig = effectiveSeed + "|" + JSON.stringify(snapshot.customColors || {});
         if (sig === themeSig) return;
         themeSig = sig;
         for (let i = 0; i < themeContribs.length; i++) {
@@ -88,104 +105,33 @@ module.exports = plugin.defineWindow((ctx) => {
                 try { c.Withdraw(); } catch (_e) { /* ignore */ }
             }
         }
-        themeContribs = themes.registerAllThemes(ctx, snapshot) || [];
-    }
-
-    function currentDark() {
-        const Theme = svc("Theme");
-        if (Theme && typeof Theme.IsDark === "function") {
-            try { return Boolean(Theme.IsDark()); } catch (_e) { /* ignore */ }
-        }
-        return true;
-    }
-
-    // ---- Apple Liquid Glass velvet mesh backdrop (attached only for Glass) ----
-    const Shaders = svc("Shaders");
-    let meshShaderId = null;
-    let meshUniformId = null;
-    let meshContrib = null;
-    function meshUniforms(snapshot, dark) {
-        const mode = common.skinMode(snapshot, ctx);
-        const glass = mode >= 2;
-        let bgHex = dark ? "#13161d" : "#fbfcff";
-        if (glass) bgHex = dark ? "#253775" : "#dce8fc";
-        else {
-            const tok = common.surfaceTokens(snapshot, dark, ctx);
-            if (isHex(tok && tok.well)) bgHex = tok.well;
-        }
-        const bg = hexRgb(bgHex);
-        const wave = hexRgb(glass ? "#38f2ff" : (dark ? "#d97757" : "#c85e3c"));
-        return [
-            0, 0, 0,
-            bg[0], bg[1], bg[2],
-            0, 0, 0,
-            wave[0], wave[1], wave[2],
-            mode, 0, dark ? 1 : 0, 0,
-            0.52, 0.56, 0.0, 0.0,
-            0.52, 0.56, 0.0, 1.5,
-        ];
-    }
-    function syncShader(snapshot, dark) {
-        if (!Shaders) return;
-        const isGlass = common.skinId(snapshot, ctx) === "liquid-glass";
-        if (!isGlass) {
-            if (meshContrib && typeof meshContrib.Withdraw === "function") {
-                try { meshContrib.Withdraw(); } catch (_e) { /* ignore */ }
-                meshContrib = null;
-            }
-            return;
-        }
-        const values = meshUniforms(snapshot, dark);
-        if (meshContrib) {
-            if (meshUniformId && typeof Shaders.SetUniforms === "function") {
-                try { Shaders.SetUniforms(meshUniformId, values); } catch (_e) { /* ignore */ }
-            }
-            return;
-        }
-        try {
-            if (!meshShaderId && typeof Shaders.Create === "function") {
-                meshShaderId = Shaders.Create(shadersSrc.GLASS_MESH_WGSL);
-            }
-            if (!meshShaderId) return;
-            if (!meshUniformId && typeof Shaders.Uniforms === "function") {
-                meshUniformId = Shaders.Uniforms(values);
-            }
-            if (meshUniformId) {
-                meshContrib = Shaders.SetWindowShader("content", {
-                    shader: meshShaderId,
-                    uniformId: meshUniformId,
-                    clock: true,
-                    order: 10,
-                    pending: "unshaded",
-                });
-            } else {
-                meshContrib = Shaders.SetWindowShader("content", {
-                    shader: meshShaderId,
-                    uniforms: values,
-                    clock: true,
-                    order: 10,
-                    pending: "unshaded",
-                });
-            }
-        } catch (_e) { /* ignore */ }
+        const effectiveSnapshot = Object.assign({}, snapshot, { m3Seed: effectiveSeed });
+        themeContribs = themes.registerAllThemes(ctx, effectiveSnapshot) || [];
     }
 
     const initial = normalize(state.Get());
     syncThemes(initial);
     try { state.Set(initial); } catch (_e) { /* ignore */ }
-    syncShader(initial, currentDark());
 
+    let stateConn = null;
     if (state.Changed && typeof state.Changed.Connect === "function") {
-        state.Changed.Connect((value) => {
+        stateConn = state.Changed.Connect((value) => {
+            if (disposed) return;
             const next = normalize(value);
             syncThemes(next);
-            syncShader(next, currentDark());
             touch();
         });
     }
+    let themeConn = null;
     const ThemeSvc = svc("Theme");
     if (ThemeSvc && ThemeSvc.Changed && typeof ThemeSvc.Changed.Connect === "function") {
-        try { ThemeSvc.Changed.Connect(() => { syncShader(normalize(state.Get()), currentDark()); touch(); }); } catch (_e) { /* ignore */ }
+        try {
+            themeConn = ThemeSvc.Changed.Connect(() => {
+                if (disposed) return;
+                syncThemes(normalize(state.Get()));
+                touch();
+            });
+        } catch (_e) { /* ignore */ }
     }
 
     function update(patch) {
@@ -195,7 +141,6 @@ module.exports = plugin.defineWindow((ctx) => {
         if (delta.customColors) next.customColors = Object.assign({}, before.customColors, delta.customColors);
         try { state.Set(next); } catch (_e) { /* ignore */ }
         syncThemes(next);
-        syncShader(next, currentDark());
         touch();
         return next;
     }
@@ -217,7 +162,12 @@ module.exports = plugin.defineWindow((ctx) => {
         if (redraw && typeof redraw.Version === "function") {
             try { signalVersion = redraw.Version(); } catch (_e) { /* ignore */ }
         }
-        return [VERSION, revision, storeVersion, signalVersion, locale, view && view.dark === false ? "light" : "dark"].join("|");
+        let scheme = "";
+        const Theme = svc("Theme");
+        if (Theme && typeof Theme.Scheme === "function") {
+            try { scheme = String(Theme.Scheme() || ""); } catch (_e) { /* ignore */ }
+        }
+        return [VERSION, revision, storeVersion, signalVersion, locale, scheme, view && view.dark === false ? "light" : "dark"].join("|");
     }
     function memo(view, key, extra, build) {
         if (view && typeof view.Memo === "function") {
@@ -252,22 +202,94 @@ module.exports = plugin.defineWindow((ctx) => {
         },
     });
 
-    // Minimal skin switcher in the sidebar: Orig | M3 | Glass (+ Clear | Tinted).
+    // Compact appearance trigger in the sidebar header, opening the skin switcher popover.
     ctx.AddSlot({
-        id: "sidebar-entry",
-        at: "sidebar.section",
+        id: "skin-button",
+        at: "sidebar.header",
         order: 10,
         render: (view) => {
             const ui = require("@opencode/ui");
             const snapshot = normalize(state.Get());
-            return panel.renderSidebar(ui, ctx, view, snapshot, { update: update, redraw: touch });
+            return panel.renderSidebar(ui, ctx, view, snapshot, {
+                update: update,
+                redraw: touch,
+                openSkinMenu: () => {
+                    const Popover = svc("Popover");
+                    if (!Popover) return;
+                    const spec = { id: "skin-menu", anchorKey: "plugin-sidebar-header", side: "bottom", align: "start", gap: 8 };
+                    try {
+                        if (typeof Popover.Toggle === "function") Popover.Toggle(spec);
+                        else if (typeof Popover.Open === "function") Popover.Open(spec);
+                    } catch (_e) { /* ignore */ }
+                },
+                openSettings: () => {
+                    const Popover = svc("Popover");
+                    if (Popover && typeof Popover.Close === "function") {
+                        try { Popover.Close(); } catch (_e) { /* ignore */ }
+                    }
+                    const Layout = svc("Layout");
+                    if (Layout && typeof Layout.OpenSettings === "function") {
+                        try { Layout.OpenSettings("excode"); return; } catch (_e) { /* ignore */ }
+                    }
+                    if (Layout && typeof Layout.OpenPanel === "function") {
+                        try { Layout.OpenPanel("excode-hub"); } catch (_e) { /* ignore */ }
+                    }
+                },
+            });
+        },
+    });
+
+    ctx.AddPopover({
+        id: "skin-menu",
+        title: "eXCode",
+        width: 264,
+        render: (view) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            return panel.renderSkinMenu(ui, ctx, view, snapshot, {
+                update: update,
+                redraw: touch,
+                openSettings: () => {
+                    const Popover = svc("Popover");
+                    if (Popover && typeof Popover.Close === "function") {
+                        try { Popover.Close(); } catch (_e) { /* ignore */ }
+                    }
+                    const Layout = svc("Layout");
+                    if (Layout && typeof Layout.OpenSettings === "function") {
+                        try { Layout.OpenSettings("excode"); return; } catch (_e) { /* ignore */ }
+                    }
+                    if (Layout && typeof Layout.OpenPanel === "function") {
+                        try { Layout.OpenPanel("excode-hub"); } catch (_e) { /* ignore */ }
+                    }
+                },
+            });
+        },
+    });
+
+    // Quick-action chips under the new-session composer.
+    ctx.AddSlot({
+        id: "quick-actions",
+        at: "new-session.composer.after",
+        order: 20,
+        render: (view) => {
+            const ui = require("@opencode/ui");
+            const snapshot = normalize(state.Get());
+            if (snapshot.quickActionsEnabled === false) return null;
+            return panel.renderQuickActions(ui, ctx, view, snapshot, {
+                setPrompt: (prompt) => {
+                    const Composer = svc("Composer");
+                    if (Composer && typeof Composer.SetText === "function") {
+                        try { Composer.SetText(prompt); } catch (_e) { /* ignore */ }
+                    }
+                },
+            });
         },
     });
 
     ctx.AddPanel({
         id: "excode-hub",
         title: "eXCode",
-        description: common.t(ctx, "description", "Скины, палитра и маскот eXCode", "eXCode skins, palette and mascot"),
+        description: common.t(ctx, "description", "Настройка eXCode", "eXCode Settings"),
         icon: "appearance",
         order: 45,
         wide: true,
@@ -277,7 +299,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ctx.AddSettingsPage({
         id: "excode",
         title: common.t(ctx, "title", "eXCode", "eXCode"),
-        description: common.t(ctx, "description", "Скины, палитра и маскот eXCode", "eXCode skins, palette and mascot"),
+        description: common.t(ctx, "description", "Настройка eXCode", "eXCode Settings"),
         icon: "appearance",
         entries: [
             {
@@ -313,7 +335,12 @@ module.exports = plugin.defineWindow((ctx) => {
             const current = normalize(state.Get());
             const index = panel.SKINS.findIndex((skin) => skin.id === current.skin);
             const next = panel.SKINS[(index + 1) % panel.SKINS.length];
-            update({ skin: next.id, radiusScale: next.radius, activeTheme: next.theme });
+            update({
+                skin: next.id,
+                radiusScale: next.radius,
+                activeTheme: next.theme,
+                wallpaperColor: next.id === "material-you" ? Boolean(current.wallpaperColor) : false,
+            });
             return null;
         },
     });
@@ -332,16 +359,10 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.Disposing.Connect(() => {
         disposed = true;
+        if (stateConn && typeof stateConn.Disconnect === "function") { try { stateConn.Disconnect(); } catch (_e) { /* ignore */ } stateConn = null; }
+        if (themeConn && typeof themeConn.Disconnect === "function") { try { themeConn.Disconnect(); } catch (_e) { /* ignore */ } themeConn = null; }
+        if (typeof mascot.dispose === "function") { try { mascot.dispose(ctx); } catch (_e) { /* ignore */ } }
         for (const c of themeContribs) if (c && typeof c.Withdraw === "function") { try { c.Withdraw(); } catch (_e) { /* ignore */ } }
         themeContribs = [];
-        if (meshContrib && typeof meshContrib.Withdraw === "function") { try { meshContrib.Withdraw(); } catch (_e) { /* ignore */ } }
-        meshContrib = null;
-        if (Shaders) {
-            if (meshUniformId && typeof Shaders.ReleaseUniforms === "function") { try { Shaders.ReleaseUniforms(meshUniformId); } catch (_e) { /* ignore */ } }
-            meshUniformId = null;
-            if (meshShaderId && typeof Shaders.Release === "function") { try { Shaders.Release(meshShaderId); } catch (_e) { /* ignore */ } }
-            meshShaderId = null;
-        }
-        if (disposed) return;
     });
 });

@@ -11,7 +11,7 @@ use super::script_notice;
 use super::tiles::{self, RightWord, TileKind, TileOpts, TileState};
 use crate::TimelineHost;
 use crate::palette::Pal;
-use crate::style::{UI, UI_MED};
+use crate::style::UI_SMALL;
 
 /// The one answer both renderers ask for a notice's icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -164,11 +164,11 @@ impl NoticeHeading {
             HeadingStyle::FailedJob => p.text,
             HeadingStyle::Plain => p.muted,
         };
-        let title = text(self.title.to_string()).key("title").font(UI).color(ink).truncate_fade().shrink().min_w(0.0);
+        let title = text(self.title.to_string()).key("title").font(UI_SMALL).color(ink).truncate_fade().shrink().min_w(0.0);
         let words = row().key("words").gap(tiles::TILE_GAP).center_y().shrink().min_w(0.0).child(mark).child(title);
         if matches!(self.style, HeadingStyle::FailedJob) {
             let failed = opencode_i18n::t!("ui.toolErrorCard.failed");
-            return words.child(text(failed).key("failed").font(UI).color(p.danger));
+            return words.child(text(failed).key("failed").font(UI_SMALL).color(p.danger));
         }
         words
     }
@@ -220,15 +220,15 @@ fn tile_plain(p: &Pal, opts: TileOpts, n: &Notice) -> El {
                 .center_y()
                 .shrink()
                 .min_w(0.0)
-                .child(text(label).key("label").font(UI).color(p.muted).truncate_fade().shrink().min_w(0.0));
+                .child(text(label).key("label").font(UI_SMALL).color(p.muted).truncate_fade().shrink().min_w(0.0));
             if !sources.is_empty() {
-                left = left.child(text(sources.join(", ")).key("sources").font(UI).color(p.faint).truncate_fade().shrink().min_w(0.0));
+                left = left.child(text(sources.join(", ")).key("sources").font(UI_SMALL).color(p.faint).truncate_fade().shrink().min_w(0.0));
             }
             notice_row(TileState::Done, left, None, label.to_owned())
         }
         NoticeKind::Restart => {
             let label = restart();
-            let left = text(label).key("label").font(UI).color(p.muted).truncate_fade().shrink().min_w(0.0);
+            let left = text(label).key("label").font(UI_SMALL).color(p.muted).truncate_fade().shrink().min_w(0.0);
             notice_row(TileState::Done, left, None, label.to_owned())
         }
         NoticeKind::Job { description: t, script: None, required, .. } => {
@@ -238,11 +238,11 @@ fn tile_plain(p: &Pal, opts: TileOpts, n: &Notice) -> El {
             } else {
                 (TileState::Done, None, p.muted, t.clone())
             };
-            let left = text(t.clone()).key("label").font(UI).color(ink).truncate_fade().shrink().min_w(0.0);
+            let left = text(t.clone()).key("label").font(UI_SMALL).color(ink).truncate_fade().shrink().min_w(0.0);
             notice_row(st, left, tiles::right_meta(p, word, None, None), said)
         }
         NoticeKind::Text(t) => {
-            let left = text(t.clone()).key("label").font(UI).color(p.muted).truncate_fade().shrink().min_w(0.0);
+            let left = text(t.clone()).key("label").font(UI_SMALL).color(p.muted).truncate_fade().shrink().min_w(0.0);
             notice_row(TileState::Done, left, None, t.clone())
         }
         _ => col(),
@@ -272,8 +272,8 @@ pub(super) fn classic_impl<S: TimelineHost>(s: &S, p: &Pal, session: &str, n: &N
 
 #[inline(never)]
 fn classic_plain(p: &Pal, n: &Notice) -> El {
-    let faint_med = |key: &'static str, words: String| text(words).key(key).font(UI_MED).color(p.faint).truncate_fade().shrink().min_w(0.0);
-    let faint = |key: &'static str, words: String| text(words).key(key).font(UI).color(p.faint).truncate_fade().shrink().min_w(0.0);
+    let faint_med = |key: &'static str, words: String| text(words).key(key).font(UI_SMALL).color(p.faint).truncate_fade().shrink().min_w(0.0);
+    let faint = |key: &'static str, words: String| text(words).key(key).font(UI_SMALL).color(p.faint).truncate_fade().shrink().min_w(0.0);
     // A notice that only tells leads with a faint bare mark, as the timeline's events do (t1582);
     // its words stay its name. The mark is the glyph its `22 pt` tile shows, tinted `p.danger`
     // with a trailing `Failed` label when the job failed, so grouping a notice into a tool group
@@ -309,8 +309,8 @@ fn classic_plain(p: &Pal, n: &Notice) -> El {
         NoticeKind::Job { description: t, script: None, required: true, .. } => {
             let (failed, said) = failed_job(t);
             let kids = vec![
-                text(t.clone()).key("label").help(t.clone()).font(UI_MED).color(p.text).truncate_fade().shrink().min_w(0.0),
-                text(failed).key("failed").font(UI_MED).color(p.danger),
+                text(t.clone()).key("label").help(t.clone()).font(UI_SMALL).color(p.text).truncate_fade().shrink().min_w(0.0),
+                text(failed).key("failed").font(UI_SMALL).color(p.danger),
             ];
             line(true, said, kids)
         }

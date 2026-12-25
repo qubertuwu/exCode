@@ -71,7 +71,7 @@ fn search_clear_button(p: &Pal) -> El {
         .center()
         .focus_inset(p)
         .hover_group()
-        .child(rune::icon(&ic::CIRCLE_XMARK, 16.0).color(p.icon_faint).group_color(p.icon))
+        .child(rune::icon(crate::m3_icons::map_icon(&ic::CIRCLE_XMARK), 16.0).color(p.icon_faint).group_color(p.icon))
 }
 
 #[inline(never)]
@@ -84,30 +84,34 @@ fn search_field_frame(
     clear: Option<El>,
 ) -> El {
     let k = kit(p);
+    let m3 = crate::excode_style::is_material_you();
     let mut field = row()
         .key("popup-search")
         .role("search")
         .label(search_label(placeholder).to_owned())
         .w_full()
-        .h(28.0)
-        .pl(8.0)
-        .pr(8.0)
-        .gap(6.0)
+        .h(if m3 { 36.0 } else { 28.0 })
+        .pl(if m3 { 12.0 } else { 8.0 })
+        .pr(if m3 { 12.0 } else { 8.0 })
+        .gap(if m3 { 8.0 } else { 6.0 })
         .center_y()
-        .radius(crate::excode_style::control_radius(6.0))
-        .hover(if typed || focused { rune::Color::TRANSPARENT } else { p.hover })
-        .child(rune::icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
+        .radius(if m3 { 999.0 } else { crate::excode_style::control_radius(6.0) })
+        .fill(if m3 { p.layer2 } else if typed || focused { p.hover } else { rune::Color::TRANSPARENT })
+        .hover(if m3 || typed || focused { rune::Color::TRANSPARENT } else { p.hover })
+        .child(rune::icon(crate::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), if m3 { 18.0 } else { 16.0 }).color(if m3 { p.accent } else { p.icon_muted }))
         .child(input);
-    if typed || focused {
+    if !m3 && (typed || focused) {
         field = field.fill(p.hover);
     }
     if focused {
-        field = field.border(1.0, k.c.border_focus);
+        field = field.border(if m3 { 1.5 } else { 1.0 }, if m3 { p.accent } else { k.c.border_focus });
+    } else if m3 {
+        field = field.border(1.0, p.border.alpha(0.5));
     }
     if let Some(clear) = clear {
         field = field.child(clear);
     }
-    row().key("popup-search-wrap").w_full().padding(4.0).child(field)
+    row().key("popup-search-wrap").w_full().padding(if m3 { 6.0 } else { 4.0 }).child(field)
 }
 
 #[inline(never)]

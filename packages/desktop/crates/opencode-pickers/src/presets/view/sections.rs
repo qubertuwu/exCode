@@ -62,13 +62,15 @@ fn list_section_inner(
     } else {
         speed_rest.as_str()
     };
+    let skinned = opencode_ui::excode_style::is_material_you() || opencode_ui::excode_style::is_liquid_glass();
     let mut body = col()
         .key("model-presets-list")
         .role("listbox")
         .label_static(opencode_i18n::t!("model.presets.label"))
         .w_full()
-        .py(4.0)
-        .px(7.0);
+        .pt(4.0)
+        .pb(if skinned { 10.0 } else { 4.0 })
+        .px(if skinned { 10.0 } else { 7.0 });
 
     let windowed = if entry_list.is_empty() {
         body = body.child(
@@ -178,7 +180,7 @@ fn list_section_inner(
                                 text(label.clone())
                                     .font(HEADING)
                                     .color(p.muted)
-                                    .truncate_fade()
+                                    .truncate()
                                     .shrink()
                                     .min_w(0.0),
                             ),
@@ -298,7 +300,7 @@ fn note_banner(p: &Pal, key: &'static str, glyph: El, msg: String) -> El {
         .py(6.0)
         .gap(8.0)
         .center_y()
-        .radius(5.0)
+        .radius(opencode_ui::excode_style::radius::ROW)
         .fill(p.hover)
         .child(glyph)
         .child(

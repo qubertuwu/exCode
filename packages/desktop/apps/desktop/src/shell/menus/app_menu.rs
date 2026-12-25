@@ -157,22 +157,39 @@ pub fn button(s: &App, p: &Pal) -> El {
 
 fn glyph_button(s: &App, p: &Pal) -> El {
     let open = s.popup.open_at(KEY);
-    rune::el()
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let sz = if m3 { 32.0 } else { 28.0 };
+    let b = rune::el()
         .key(KEY)
         .role("button")
         .label_static(opencode_i18n::t!("desktop.menu.ariaLabel"))
         .expanded(open)
-        .size(28.0, 28.0)
-        .radius(6.0)
+        .size(sz, sz)
+        .radius(if m3 { 999.0 } else { 6.0 })
         .focus_inset(p)
         .center()
-        .fill(if open { p.pressed } else { rune::Color::TRANSPARENT })
-        .hover(if open { rune::Color::TRANSPARENT } else { p.hover })
-        .press(p.pressed)
+        .fill(if open && !m3 { p.pressed } else { rune::Color::TRANSPARENT })
+        .hover(if open || m3 { rune::Color::TRANSPARENT } else { p.hover })
+        .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed })
         // Desktop remembers the focused field and puts it back for the Edit items.
         .keeps_text_selection()
         .menu_button(KEY, open_menu)
-        .child(icon(&ic::MENU, 16.0).color(if open { p.icon } else { p.icon_muted }))
+        .child(
+            icon(opencode_ui::m3_icons::map_icon(&ic::MENU), if m3 { 18.0 } else { 16.0 })
+                .color(if open && m3 { p.on_secondary_container } else if open { p.icon } else if m3 { p.on_secondary_container } else { p.icon_muted }),
+        );
+    if m3 {
+        let fill = if open { p.bg_accent } else { p.row_active };
+        opencode_ui::excode_fx::m3_cookie_button(
+            opencode_ui::excode_fx::interactive_pill(b),
+            fill,
+            p.accent,
+            p.dark,
+            10.0,
+        )
+    } else {
+        b
+    }
 }
 
 /// Opens the menu under its button.

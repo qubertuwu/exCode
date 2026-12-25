@@ -197,22 +197,31 @@ fn dialog_inner(s: &dyn dialog_ops::DialogOps, p: &Pal, has_flyout: bool) -> El 
         );
     }
     let trailing: Vec<El> = s.model_actions().into_iter().map(|a| s.model_action(p, a)).collect();
-    s.wire_dialog(
-        col()
-            .key("picker-model")
-            .role("dialog")
-            .a11y_modal()
-            .label_static(opencode_i18n::t!("dialog.model.select.title"))
-            .w_full()
-            .shrink()
-            .min_h(0.0)
-            .radius(LIST.radius())
-            .fill(p.bg_base)
-            .elevate(p.overlay)
-            .transition(Transition::none())
-            .motion(Spring::NONE)
-            .instant_changes(),
-    )
+    let surface = col()
+        .key("picker-model")
+        .role("dialog")
+        .a11y_modal()
+        .label_static(opencode_i18n::t!("dialog.model.select.title"))
+        .w_full()
+        .shrink()
+        .min_h(0.0)
+        .radius(LIST.radius())
+        .fill(p.bg_base)
+        .elevate(p.overlay)
+        .transition(if opencode_ui::odometer::reduced_motion() {
+            Transition::none()
+        } else {
+            let sp = Spring::new(0.26, 0.78);
+            Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
+        })
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) })
+        .instant_changes();
+    let surface = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(surface, LIST.radius(), p.dark)
+    } else {
+        surface
+    };
+    s.wire_dialog(surface)
     .child(
         col()
             .w_full()
@@ -358,15 +367,18 @@ fn model_row_inner(s: &dyn dialog_ops::DialogOps, p: &Pal, item: &Item, inputs: 
     // The Free group's header already says so (`select-dialog.tsx:1136`).
     let show_free_badge = item.free && item.group != FREE;
     let words = row().key("name").grow(1.0).shrink().min_w(0.0).gap(6.0).center_y()
-        .child(name.key("label").font(UI).color(p.text).shrink().truncate())
-        .children(starred.then(|| favorite_star(p)))
-        .children((!item.note.is_empty()).then(|| text(item.note.clone()).key("note").font(UI).color(p.faint).shrink().truncate()))
-        .children(show_free_badge.then(|| pop::badge(p, opencode_i18n::t!("model.tag.free"))))
-        .children(item.latest.then(|| pop::badge(p, opencode_i18n::t!("model.tag.latest"))));
+        .child(name.key("label").font(UI).color(p.text).shrink().min_w(0.0).truncate());
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let note_badge = (!item.note.is_empty()).then(|| {
+        row().key("note-badge").h(if m3 { 20.0 } else { 18.0 }).px(if m3 { 8.0 } else { 6.0 }).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+            .fill(if m3 { p.row_active } else { p.layer2 }).border(if m3 { 0.0 } else { 0.5 }, p.border).shrink().max_w(140.0).center()
+            .child(text(item.note.clone()).key("note").font(opencode_ui::style::UI_SMALL.lh(14.0)).color(if m3 { p.on_secondary_container } else { p.muted }).shrink().min_w(0.0).truncate())
+    });
     let variant = effort.as_ref().map(|label| {
-        row().key("variant").shrink().min_w(0.0).max_w(VARIANT_W).center_y()
-            .child(text(label.clone()).font(UI).color(p.muted).shrink().truncate())
-            .child(icon(&ic::CHEVRON_RIGHT, pop::SLOT).mirror_in_rtl().color(p.icon_muted).offset(0.0, 0.5))
+        row().key("variant").h(if m3 { 22.0 } else { 18.0 }).px(if m3 { 9.0 } else { 6.0 }).py(2.0).shrink().min_w(0.0).max_w(VARIANT_W).center_y()
+            .radius(opencode_ui::excode_style::radius::PILL).fill(if m3 { p.row_active } else { p.layer2 }).border(if m3 { 0.0 } else { 0.5 }, p.border)
+            .child(text(label.clone()).font(opencode_ui::style::UI_SMALL.lh(14.0)).color(if m3 { p.on_secondary_container } else { p.muted }).shrink().min_w(0.0).truncate())
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_RIGHT), 12.0).mirror_in_rtl().color(if m3 { p.on_secondary_container } else { p.icon_muted }))
     });
     // `Role::ListBoxOption` is a leaf in Rune's accessibility tree, so include budget, provider
     // note, tags, and current effort in the row's accessible description.
@@ -400,11 +412,24 @@ fn model_row_inner(s: &dyn dialog_ops::DialogOps, p: &Pal, item: &Item, inputs: 
         .pr(LIST.pad_r)
         .gap(LIST.gap)
         .center_y()
-        .radius(LIST.row_radius)
-        .child(row().key("check").size(pop::SLOT, pop::SLOT).center().children(selected.then(|| icon(&ic::CHECK, pop::SLOT).color(p.icon))))
+        .radius(if m3 { opencode_ui::excode_style::m3_button_radius().min(16.0) } else { LIST.row_radius })
+        .child(row().key("check").size(pop::SLOT, pop::SLOT).center().children(selected.then(|| {
+            let ck = icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), pop::SLOT).color(if m3 { p.on_fill } else { p.icon });
+            if m3 {
+                opencode_ui::excode_fx::m3_rotating_badge(18.0, p.accent, p.on_fill, 8.0, ck)
+            } else {
+                ck
+            }
+        })))
         .child(words)
+        .children(starred.then(|| favorite_star(p)))
+        .children(show_free_badge.then(|| pop::badge(p, opencode_i18n::t!("model.tag.free"))))
+        .children(item.latest.then(|| pop::badge(p, opencode_i18n::t!("model.tag.latest"))))
+        .children(note_badge)
         .children((!lit).then_some(budget.as_ref()).flatten().map(|(label, reached)|
-            text(label.clone()).font(UI).color(if *reached { p.v2.danger.fg } else { p.faint })))
+            row().key("budget-badge").h(18.0).px(6.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+                .fill(p.layer2).shrink().center()
+                .child(text(label.clone()).font(opencode_ui::style::UI_SMALL.lh(14.0)).color(if *reached { p.v2.danger.fg } else { p.muted }).truncate())))
         .children(variant);
     if !desc_parts.is_empty() {
         r = r.description(desc_parts.join(", "));

@@ -35,7 +35,7 @@ pub(super) fn column(s: &App, p: &Pal, selected: Option<&model::Project>, wide: 
     if s.kernel.slots.get(&crate::projects::HOME_STATE).servers.len() <= 1 {
         let add = el().key("home-add-project").role("button").label_static(t!("home.project.add")).help(t!("home.project.add")).size(28.0, 28.0).radius(opencode_ui::excode_style::control_radius(6.0)).focus_inset(p).center();
         let add = if failed { add.opacity(0.5).disabled(true).hit().cursor(rune::Cursor::NotAllowed) } else { add.hover(p.hover).press(p.pressed).on_press(|s: &mut App, tx: &mut Tx| add_project(s, tx)) };
-        header = header.child(add.child(icon(&ic::FOLDER_ADD_LEFT, 16.0).color(p.icon_muted)));
+        header = header.child(add.child(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER_ADD_LEFT), 16.0).color(p.icon_muted)));
     }
     // `pr-3`, rows `gap-1`; a row is as wide as the list leaves it, less the scroll bar's gutter
     // while the rows overflow.
@@ -406,7 +406,7 @@ pub(super) fn dropdown_trigger(s: &App, p: &Pal, selected: Option<&model::Projec
         })
         .child(lead)
         .child(labels)
-        .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted))
 }
 
 /// Consolidated navigation's compact project picker at the end of Home's search field
@@ -418,7 +418,7 @@ pub(super) fn scope_trigger(s: &App, p: &Pal, selected: Option<&model::Project>)
     let label = picker_label(selected, scoped.as_deref());
     let lead = match selected {
         Some(proj) => Some(crate::icons::badge(s, p, Some(proj), &proj.name)),
-        None => scoped.is_some().then(|| icon(&ic::SERVER, 16.0).color(p.icon_muted)),
+        None => scoped.is_some().then(|| icon(opencode_ui::m3_icons::map_icon(&ic::SERVER), 16.0).color(p.icon_muted)),
     };
     row()
         .key("home-projects-trigger")
@@ -446,7 +446,7 @@ pub(super) fn scope_trigger(s: &App, p: &Pal, selected: Option<&model::Project>)
         })
         .children(lead)
         .child(text(label).key("name").font(UI).color(if open { p.text } else { p.muted }).group_color(p.text).truncate().dir(rune::Direction::Auto))
-        .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted))
 }
 
 /// The dropdown's popover: as wide as its trigger and 6 below it, `rounded-[10px] bg-base p-1.5`,

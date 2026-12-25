@@ -14,7 +14,7 @@
 
 use std::cell::Cell;
 
-use rune::{Color, El, Icon, Span, Spring, TextEdit, TextStyle, Transition, col, el, icon, row, text};
+use rune::{Color, El, Icon, Span, Spring, SpringPair, TextEdit, TextStyle, Transition, col, el, icon, row, text};
 use rune_kit::search::Fold;
 use rune_theme_opencode::icons as ic;
 
@@ -74,7 +74,7 @@ pub fn transition() -> Transition {
     if crate::style::settled_software() {
         return Transition::none();
     }
-    Transition::scale(0.96).springs(rune::SpringPair::new(Spring::new(0.2, 0.0), Spring::new(0.15, 0.0)))
+    Transition::scale(0.92).springs(SpringPair::new(Spring::new(0.30, 0.70), Spring::new(0.20, 0.85)))
 }
 
 /// The backdrop uses the card's timing without scaling the window-sized scrim.
@@ -167,7 +167,7 @@ pub fn highlight_folded(s: &str, q: &str, style: TextStyle, color: Color, accent
 }
 
 /// Muted 16 pt magnifying-glass glyph for compact search headers.
-pub fn compact_search_icon(p: &Pal) -> El { icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted) }
+pub fn compact_search_icon(p: &Pal) -> El { icon(crate::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted) }
 
 /// Single-line transparent search input (`text-input-v2` base) with explicit placeholder ink.
 pub fn compact_search_field_colored(edit: &TextEdit, p: &Pal, key: &'static str, placeholder: &'static str, placeholder_ink: Color) -> El {
@@ -194,7 +194,7 @@ pub fn compact_search_row(key: &'static str, m: SearchRowMetrics, leading: El, i
 pub fn compact_icon_button(p: &Pal, key: &'static str, label: &'static str, glyph: El) -> El {
     let touch = crate::style::touch_controls();
     let side = if touch { 36.0 } else { 20.0 };
-    let radius = if touch { 6.0 } else { 4.0 };
+    let radius = crate::excode_style::radius::PILL;
     el().key(key).role("button").label_static(label).size(side, side).radius(radius).center().hover(p.hover).child(glyph)
 }
 
@@ -210,7 +210,7 @@ pub fn dialog_close_button(p: &Pal, key: &'static str) -> El {
 
 /// Shared 20×20 dialog back button (`common.goBack`, mirrored 14 pt `ARROW_LEFT` glyph).
 pub fn dialog_back_button(p: &Pal, key: &'static str) -> El {
-    compact_icon_button(p, key, opencode_i18n::t!("common.goBack"), icon(&ic::ARROW_LEFT, 14.0).mirror_in_rtl().color(p.icon_muted)).press(p.pressed)
+    compact_icon_button(p, key, opencode_i18n::t!("common.goBack"), icon(crate::m3_icons::map_icon(&ic::ARROW_LEFT), 14.0).mirror_in_rtl().color(p.icon_muted)).press(p.pressed)
 }
 
 /// Compact list group heading (`30 pt` tall, `8 pt` horizontal padding, `10 pt` above / `2 pt` below).
@@ -264,20 +264,22 @@ pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: E
     let fill = if crate::excode_style::is_liquid_glass() {
         p.layer1
     } else if crate::excode_style::is_material_you() {
-        p.layer3
+        p.layer2
     } else {
         p.bg_base
     };
-    let card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) })
-        .fill(fill).elevate(p.overlay).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
+    let radius = crate::excode_style::panel_radius(12.0);
+    let mut card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(radius)
+        .fill(fill).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
         .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))
         .children(section)
         .child(scroll.shrink().min_h(0.0));
-    if crate::excode_style::is_material_you() {
-        crate::excode_fx::m3_surface(card_el, 20.0, p.accent, p.dark)
-    } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(card_el, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    if !crate::excode_style::is_liquid_glass() {
+        card_el = card_el.elevate(p.overlay);
+    }
+    if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_popover_surface(card_el, radius, p.dark)
     } else {
         card_el
     }

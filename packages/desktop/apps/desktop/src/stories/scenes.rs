@@ -224,8 +224,7 @@ rune_register::slice!(pub(crate) SCENE_LIST: Scene);
 #[cfg(not(target_arch = "wasm32"))]
 rune_register::register!(SCENE_LIST: Scene = [
     ("home", |s| {
-        *s.route = crate::Route::Home;
-        *s.gestures.home_open = true;
+        s.open_draft_tab();
     }),
     ("session", open_settled),
     // The settled session with Experimental › Unified search off: the separate dialogs.

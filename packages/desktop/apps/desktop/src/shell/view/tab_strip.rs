@@ -156,7 +156,8 @@ fn compute_tab_meta<'a>(
     let mark = match marks_snap {
         Some(snap) => status_with(s, t, snap),
         None => status(s, t),
-    };
+    }
+    .filter(|m| *m == TabItemStatus::Busy);
     let muted = !draft
         && crate::session_menu::preferences::muted(&t.server, &t.id)
         && mark != Some(TabItemStatus::Busy);
@@ -710,13 +711,13 @@ fn status_pair_for_session(
     snap: &crate::session::meta::status::MarksSnapshot<'_>,
 ) -> (Option<TabItemStatus>, Option<TabItemStatus>) {
     if t.server != *here {
-        let m = s.checkout.snap(&t.server, &t.id).map(map_tab_status);
+        let m = s.checkout.snap(&t.server, &t.id).map(map_tab_status).filter(|m| *m == TabItemStatus::Busy);
         return (m, m);
     }
     let marks = snap.marks_for_root(&t.id);
     (
-        s.status_from_marks_as(&t.id, marks, false).map(map_tab_status),
-        s.status_from_marks_as(&t.id, marks, true).map(map_tab_status),
+        s.status_from_marks_as(&t.id, marks, false).map(map_tab_status).filter(|m| *m == TabItemStatus::Busy),
+        s.status_from_marks_as(&t.id, marks, true).map(map_tab_status).filter(|m| *m == TabItemStatus::Busy),
     )
 }
 
@@ -734,8 +735,8 @@ pub(super) fn status_pair_with(
             _ => {
                 let marks = snap.marks_for_root(&t.id);
                 (
-                    s.status_from_marks_as(&t.id, marks, false).map(map_tab_status),
-                    s.status_from_marks_as(&t.id, marks, true).map(map_tab_status),
+                    s.status_from_marks_as(&t.id, marks, false).map(map_tab_status).filter(|m| *m == TabItemStatus::Busy),
+                    s.status_from_marks_as(&t.id, marks, true).map(map_tab_status).filter(|m| *m == TabItemStatus::Busy),
                 )
             }
         };
@@ -749,13 +750,13 @@ fn status_with(
     snap: &crate::session::meta::status::MarksSnapshot<'_>,
 ) -> Option<TabItemStatus> {
     let mark = if t.is_draft() { s.tab_status_with(&t.id, snap) } else { s.tab_status_of_with(t, snap) };
-    mark.map(map_tab_status)
+    mark.map(map_tab_status).filter(|m| *m == TabItemStatus::Busy)
 }
 
 /// Desktop's tab mark (`tab-nav.tsx`'s `status`): busy while the family runs, then nothing on
 /// the open tab, then attention, then the unread dot, red when the run failed.
 pub(crate) fn status(s: &App, t: &crate::tabs::Tab) -> Option<TabItemStatus> {
     let mark = if t.is_draft() { s.tab_status(&t.id) } else { s.tab_status_of(t) };
-    mark.map(map_tab_status)
+    mark.map(map_tab_status).filter(|m| *m == TabItemStatus::Busy)
 }
 

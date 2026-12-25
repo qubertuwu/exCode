@@ -288,11 +288,10 @@ fn items_inner(
     });
     let hidden = |el: El| crate::add_menu::shell_hidden(s, el);
     let mut out = vec![crate::add_menu::trigger(s, p)];
-    out.extend(agent.map(hidden));
-    if meta.presets {
-        out.push(hidden(opencode_pickers::presets::view::trigger(s, p, fold.chevrons).shrink().min_w(0.0)));
+    let model_el = if meta.presets {
+        hidden(opencode_pickers::presets::view::trigger(s, p, fold.chevrons).shrink().min_w(0.0))
     } else {
-        out.push(hidden(
+        hidden(
             opencode_pickers::view::model_trigger(
                 s,
                 p,
@@ -304,7 +303,21 @@ fn items_inner(
             )
             .shrink()
             .min_w(0.0),
-        ));
+        )
+    };
+    if opencode_ui::excode_style::is_material_you() {
+        // M3 Expressive Connected Button Group: tight 2 pt seam joining Agent + Model segments.
+        let mut grp = row().key("m3-picker-group").gap(2.0).center_y().shrink().min_w(0.0);
+        if let Some(a) = agent.map(hidden) {
+            grp = grp.child(a);
+        }
+        grp = grp.child(model_el);
+        out.push(grp);
+    } else {
+        out.extend(agent.map(hidden));
+        out.push(model_el);
+    }
+    if !meta.presets {
         if effort_shows {
             out.push(hidden(opencode_pickers::view::effort_trigger(s, p, &model.variant, fold.chevrons)));
         }

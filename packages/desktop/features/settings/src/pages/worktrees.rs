@@ -204,7 +204,7 @@ fn toolbar(s: &dyn SettingsHost, ops: &dyn WorktreesOps, p: &Pal, list: &[Worktr
         .center()
         .radius(4.0)
         .focus_default(p)
-        .child(icon(&ic::OUTLINE_DOTS, 16.0).color(p.icon_muted));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_DOTS), 16.0).color(p.icon_muted));
     let dots = if busy {
         dots.disabled(true).opacity(0.5).hit().cursor(rune::Cursor::NotAllowed)
     } else {
@@ -276,7 +276,7 @@ fn worktree_row_inner(
         .center()
         .radius(4.0)
         .focus_default(p)
-        .child(icon(&ic::OUTLINE_TRASH, 16.0).color(p.icon_muted));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_TRASH), 16.0).color(p.icon_muted));
     let target = w.target(s);
     let active_dir = active.map(str::to_owned);
     let delete = if busy {

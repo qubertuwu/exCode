@@ -17,7 +17,7 @@ use crate::shell::navigation::row::{PinActions, PinDetails, PinTitle};
 use opencode_feature_settings::new_navigation::RowAction;
 use crate::tabs::pins::{self, HiddenMark, PinColor, PinGroup, PinItem, PinRef};
 use opencode_i18n::t;
-use session_view::style::{DOT, DOT_BADGE, Dot, dot_color, status_dot};
+
 
 /// `sessions-stack` (`packages/ui/src/icons/catalog.ts:393`): Home's glyph in every layout
 /// (`packages/app/src/shell/titlebar/titlebar.tsx:427,438`, `opencode#66594`).
@@ -58,16 +58,9 @@ pub(crate) fn group_square(c: PinColor, dark: bool) -> El {
         .a11y_hidden()
 }
 
-fn hidden_dot(p: &Pal, mark: HiddenMark) -> El {
-    let dot = match mark {
-        HiddenMark::Attention => Dot::Attention,
-        HiddenMark::Failed => Dot::Failed,
-        HiddenMark::Unread => Dot::Unread,
-    };
-    // Centered on the 10×10 marker's top-end corner (auto-mirrored in RTL by `El::pin`).
-    // Vertical rows apply `.mx(3.0)` on the marker itself, so `-3.0` lands on the square's corner
-    // in both orientations.
-    el().key("group-mark").pin(None, Some(-3.0), Some(-3.0), None).child(status_dot(p, dot, DOT_BADGE))
+fn hidden_dot(_p: &Pal, _mark: HiddenMark) -> El {
+    // Status is shown only while actively busy; group corners stay quiet.
+    el().key("group-mark").size(0.0, 0.0)
 }
 
 /// Maximum number of keyboard-shortcut badges (`⌘1–9`) resolved for pinned sessions.
@@ -364,9 +357,6 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
         let mark = match d.status {
             Some(TabItemStatus::Busy) => Some(session_view::style::tab_busy_glyph(&crate::palette::kit(p), 14.0)),
             _ if d.muted => Some(super::pins::muted_mark(p)),
-            Some(TabItemStatus::Attention) => Some(status_dot(p, Dot::Attention, DOT)),
-            Some(TabItemStatus::Unread) if !d.active => Some(status_dot(p, Dot::Unread, DOT)),
-            Some(TabItemStatus::Failed) if !d.active => Some(status_dot(p, Dot::Failed, DOT)),
             _ => None,
         };
         let highlighted = d.active || multi_selected;
@@ -466,23 +456,7 @@ fn horizontal_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], show_hin
     } else {
         crate::icons::tab_badge(s, p, d.project, &d.title, d.shortcut, show_hints)
     };
-    let dot = match d.status {
-        Some(TabItemStatus::Attention) => Some(Dot::Attention),
-        Some(TabItemStatus::Unread) if !d.active && !d.muted => Some(Dot::Unread),
-        Some(TabItemStatus::Failed) if !d.active && !d.muted => Some(Dot::Failed),
-        _ => None,
-    };
-    let mut lead = if let Some(dot) = dot {
-        // `El::cutout_circle` is physical (not mirrored in RTL), while `.pin(..., Some(-3.0), ...)`
-        // mirrors to the start edge in RTL, so place the hole at physical `[0.0, 0.0]` in RTL.
-        let cut_x = if opencode_i18n::direction() == opencode_i18n::Direction::Rtl { 0.0 } else { 16.0 };
-        let mark = el().key("mark").size(16.0, 16.0).center().cutout_circle([cut_x, 0.0], 4.0, 5.0).child(avatar);
-        el().size(16.0, 16.0).center().child(mark).child(
-            el().key("dot").pin(None, Some(-3.0), Some(-3.0), None).size(DOT_BADGE, DOT_BADGE).radius(DOT_BADGE / 2.0).fill(dot_color(p, dot)).a11y_hidden(),
-        )
-    } else {
-        el().size(16.0, 16.0).center().child(avatar)
-    };
+    let mut lead = el().size(16.0, 16.0).center().child(avatar);
     if has_draft {
         lead = lead.child(super::pins::corner_draft_badge(p).pin(None, None, Some(-4.0), Some(-3.0)));
     }
@@ -523,7 +497,7 @@ fn horizontal_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], show_hin
 /// cannot hover (`pinned-area.tsx:376`, `recent-sessions.tsx:1222-1225`, opencode#66265).
 /// It rotates over 150 ms when toggled.
 pub(super) fn group_chevron(p: &Pal, open: bool, toggle: &str) -> El {
-    let chevron = icon(&ic::FILL_TRIANGLE_DOWN, 14.0)
+    let chevron = icon(opencode_ui::m3_icons::map_icon(&ic::FILL_TRIANGLE_DOWN), 14.0)
         .color(p.icon_muted)
         .icon_rotation(if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 })
         .mirror_in_rtl()

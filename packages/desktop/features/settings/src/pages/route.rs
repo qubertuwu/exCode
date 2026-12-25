@@ -116,7 +116,7 @@ impl Page {
 
     /// Its rail icon (`pageIcons`).
     pub fn icon(&self) -> &'static Icon {
-        match self {
+        let base = match self {
             Page::Providers => &ic::PROVIDERS,
             Page::Models => &ic::MODELS,
             Page::Roles => &ic::OUTLINE_BRAIN,
@@ -131,7 +131,8 @@ impl Page {
             Page::Experimental => &ic::FLASK,
             Page::About => &ic::INFO,
             Page::Project(_, tab) => tab.icon(),
-        }
+        };
+        opencode_ui::m3_icons::map_icon(base)
     }
 }
 

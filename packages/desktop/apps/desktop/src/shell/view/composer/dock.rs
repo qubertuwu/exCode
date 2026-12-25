@@ -698,7 +698,7 @@ pub(in crate::shell::view) fn composer_dock_with(
         rune::region_with("plugin-composer-before", before_hash, || {
             let before = crate::plugin_host::composer_before_slots(s, p, false);
             if before.is_empty() { return col().transition(Transition::none()); }
-            col().w_full().max_w(session_view::style::dock_w()).mb(8.0).gap(6.0).children(before)
+            col().w_full().max_w(session_view::style::dock_w()).mb(2.0).paint_order(10).gap(0.0).children(before)
         })
     });
     let body = if missing {

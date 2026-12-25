@@ -165,7 +165,7 @@ fn view_inner(s: &dyn flyout_ops::FlyoutOps, p: &Pal) -> Option<El> {
         flyout_w = flyout_w.max(row_chrome + measure(&label, UI) + pop::SLOT);
         let id = format!("effort-{}", if default { "default" } else { effort.as_str() });
         let is_checked = if default { is_default_effort(&now) } else { effort == now };
-        let check = icon(&ic::CHECK, pop::SLOT).color(p.icon);
+        let check = icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), pop::SLOT).color(p.icon);
         let indicator = row().key("indicator").size(pop::SLOT, pop::SLOT).center().children(is_checked.then_some(check));
         let key = flyout.to_owned();
         let spec = flyout_ops::ItemSpec { lit, id: &id, role: "menuitemradio", checked: Some(is_checked), label: &label, end: indicator };

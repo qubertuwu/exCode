@@ -233,12 +233,13 @@ pub fn body(content: El, rail: bool, gap: f32) -> El {
 }
 
 fn chevron(p: &Pal, open: bool) -> El {
-    let glyph = if open {
-        &icons::CHEVRON_DOWN
+    let glyph = icon(&icons::CHEVRON_DOWN, 12.0).color(p.icon_muted).group_color(p.text);
+    let angle = if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 };
+    if opencode_ui::odometer::reduced_motion() {
+        opencode_ui::style::turn_icon(glyph, angle)
     } else {
-        &icons::CHEVRON_RIGHT
-    };
-    icon(glyph, 12.0).color(p.icon_muted).group_color(p.text)
+        opencode_ui::style::turn_icon_spring(glyph, angle, rune::Spring::new(0.24, 0.75))
+    }
 }
 
 #[inline(never)]

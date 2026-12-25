@@ -166,6 +166,9 @@ url = "2"
 # to what `mimalloc` asks for.
 libmimalloc-sys = { path = "vendor/libmimalloc-sys" }
 
+[patch."https://github.com/anomalyco/rune"]
+rune-render-fx = { path = "vendor/rune-render-fx" }
+
 # Keep workspace dev debuginfo to line tables: preserves file:line backtraces while cutting
 # DWARF/CodeView size and linker RAM across all workspace crates.
 [profile.dev]

@@ -746,6 +746,7 @@ fn resolve_fresh(plugin: &str, name: &str) -> IconSource {
     IconSource::Static(
         crate::native_icons::named(name)
             .or_else(|| theme::theme_icon(name))
+            .or_else(|| opencode_ui::m3_icons::by_name(name))
             .unwrap_or_else(|| panel_icon(name)),
     )
 }

@@ -12,14 +12,10 @@ pub(super) const SUB_META: TextStyle = TextStyle::new(11.0, 440.0).lh(16.0);
 
 /// The sidebar's status dots (`status_dot`), so switching layouts keeps them.
 pub(super) fn status_mark(p: &Pal, st: Status) -> Option<El> {
-    use session_view::style::{DOT, Dot, status_dot};
     match st {
-        // `ActivityRing`'s 14 (`navigation/row.tsx`).
+        // Keep a working indicator only; static/unread/completed states stay quiet.
         Status::Working => Some(session_view::style::activity_ring_sized(p, 14.0)),
-        Status::Approval | Status::Question => Some(status_dot(p, Dot::Attention, DOT)),
-        Status::Failed => Some(status_dot(p, Dot::Failed, DOT)),
-        Status::Unread => Some(status_dot(p, Dot::Unread, DOT)),
-        Status::Idle => None,
+        _ => None,
     }
 }
 

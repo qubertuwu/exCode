@@ -1,6 +1,13 @@
 // Shared helpers for the eXCode v0.4.0 plugin modules.
 "use strict";
 const m3 = require("./m3.js");
+const AI_IDE_ACCENTS = {
+    "excode-antigravity": { dark: "#6c8eff", light: "#4a63ef" },
+    "excode-claude-code": { dark: "#d97757", light: "#c85e3c" },
+    "excode-codex": { dark: "#10b981", light: "#059669" },
+    "excode-cursor": { dark: "#38bdf8", light: "#0284c7" },
+    "excode-windsurf": { dark: "#2dd4bf", light: "#0d9488" },
+};
 
 function service(ctx, name) {
     try { return ctx && typeof ctx.GetService === "function" ? ctx.GetService(name) : null; } catch (err) {
@@ -193,90 +200,76 @@ function surfaceTokens(snapshot, dark, ctx) {
         };
     }
     if (skin === "liquid-glass") {
+        // Achromatic crystal: neutral ink, white lenses and translucent smoke backdrop.
         const tinted = glassMode(snapshot, ctx) === "tinted";
-        const accent = dark ? "#38bdf8" : "#0ea5e9";
+        const windowBg = dark
+            ? withAlpha("#0c0d11", tinted ? 0.58 : 0.38)
+            : withAlpha("#f8f9fc", tinted ? 0.82 : 0.68);
+        const glassTint = dark
+            ? (tinted ? withAlpha("#262930", 0.54) : withAlpha("#ffffff", 0.04))
+            : (tinted ? withAlpha("#fcfdff", 0.76) : withAlpha("#ffffff", 0.44));
         const clear = "#00000000";
-        if (dark) {
-            if (tinted) {
-                const cardBg = withAlpha("#12223e", 0.64);
-                const tileBg = withAlpha("#12223e", 0.56);
-                const layer3 = withAlpha("#12223e", 0.50);
-                return {
-                    cardBg: cardBg, cardBorder: clear, cardBorderWidth: 0,
-                    tileBg: tileBg, tileBorder: clear,
-                    layer3: layer3,
-                    headerPill: withAlpha("#aae1ff", 0.18), activeText: "#ffffff",
-                    text: "#ffffff", muted: "#d5e5ff", subtle: "#b4c9e6",
-                    well: clear, canvas: clear, divider: withAlpha("#aae1ff", 0.18),
-                    chipBg: layer3, chipBorder: clear,
-                    popoverBg: cardBg, popoverBorder: clear,
-                    accent: accent, accentContainer: withAlpha(accent, 0.22), onAccentContainer: "#ffffff",
-                    hover: withAlpha("#ffffff", 0.10), pressed: withAlpha("#ffffff", 0.16),
-                    stateHover: withAlpha("#ffffff", 0.08), statePressed: withAlpha("#ffffff", 0.12),
-                    stateFocus: withAlpha("#ffffff", 0.10), stateDragged: withAlpha("#ffffff", 0.16),
-                };
-            }
-            const cardBg = withAlpha("#ffffff", 0.15);
-            const tileBg = withAlpha("#ffffff", 0.12);
-            const layer3 = withAlpha("#ffffff", 0.10);
-            return {
-                cardBg: cardBg, cardBorder: clear, cardBorderWidth: 0,
-                tileBg: tileBg, tileBorder: clear,
-                layer3: layer3,
-                headerPill: withAlpha("#ffffff", 0.24), activeText: "#ffffff",
-                text: "#ffffff", muted: "#e2ecff", subtle: "#b9cbe8",
-                well: clear, canvas: clear, divider: withAlpha("#ffffff", 0.22),
-                chipBg: layer3, chipBorder: clear,
-                popoverBg: cardBg, popoverBorder: clear,
-                accent: accent, accentContainer: withAlpha(accent, 0.22), onAccentContainer: "#ffffff",
-                hover: withAlpha("#ffffff", 0.10), pressed: withAlpha("#ffffff", 0.16),
-                stateHover: withAlpha("#ffffff", 0.08), statePressed: withAlpha("#ffffff", 0.12),
-                stateFocus: withAlpha("#ffffff", 0.10), stateDragged: withAlpha("#ffffff", 0.16),
-            };
-        }
-        const cardBg = tinted ? withAlpha("#ebf4ff", 0.78) : withAlpha("#ffffff", 0.56);
-        const tileBg = tinted ? withAlpha("#ebf4ff", 0.72) : withAlpha("#ffffff", 0.50);
-        const layer3 = tinted ? withAlpha("#ebf4ff", 0.66) : withAlpha("#ffffff", 0.44);
+        const text = dark ? "#F5F7FA" : "#14161A";
+        const muted = dark ? "#B8BCC6" : "#565A63";
+        const faint = dark ? "#8E929C" : "#70757F";
+        const lens = withAlpha("#ffffff", dark ? 0.05 : 0.38);
+        const pillActive = withAlpha("#ffffff", dark ? 0.11 : 0.62);
+        const crystalRim = withAlpha("#ffffff", dark ? 0.24 : 0.72);
+        const codeBg = dark
+            ? withAlpha("#36383c", tinted ? 0.82 : 0.65)
+            : withAlpha("#e6e8ec", tinted ? 0.82 : 0.65);
         return {
-            cardBg: cardBg, cardBorder: clear, cardBorderWidth: 0,
-            tileBg: tileBg, tileBorder: clear,
-            layer3: layer3,
-            headerPill: tinted ? withAlpha("#a5d7ff", 0.24) : withAlpha("#ffffff", 0.55), activeText: "#0f172a",
-            text: "#0f172a", muted: "#475569", subtle: "#64748b",
-            well: clear, canvas: clear, divider: withAlpha("#ffffff", 0.45),
-            chipBg: layer3, chipBorder: clear,
-            popoverBg: cardBg, popoverBorder: clear,
-            accent: accent, accentContainer: withAlpha(accent, 0.16), onAccentContainer: "#1e293b",
-            hover: withAlpha(accent, 0.10), pressed: withAlpha(accent, 0.16),
-            stateHover: withAlpha(accent, 0.08), statePressed: withAlpha(accent, 0.12),
-            stateFocus: withAlpha(accent, 0.10), stateDragged: withAlpha(accent, 0.16),
+            layer1: glassTint, layer2: glassTint, layer3: glassTint,
+            bgBase: windowBg, bgDeep: windowBg,
+            cardBg: glassTint, cardBorder: clear, cardBorderWidth: 0,
+            tileBg: glassTint, tileBorder: clear,
+            headerPill: lens,
+            activeText: text,
+            text: text, muted: muted, subtle: faint,
+            well: clear, canvas: clear,
+            codeBg: codeBg,
+            divider: withAlpha(dark ? "#ffffff" : "#14161a", dark ? 0.16 : 0.10),
+            chipBg: glassTint, chipBorder: crystalRim, crystalRim: crystalRim,
+            popoverBg: glassTint, popoverBorder: clear,
+            accent: text,
+            accentContainer: pillActive,
+            onAccentContainer: text,
+            hover: dark ? withAlpha("#ffffff", 0.12) : withAlpha("#14161a", 0.08),
+            pressed: dark ? withAlpha("#ffffff", 0.18) : withAlpha("#14161a", 0.12),
+            stateHover: withAlpha(dark ? "#ffffff" : "#14161a", dark ? 0.12 : 0.06),
+            statePressed: withAlpha(dark ? "#ffffff" : "#14161a", dark ? 0.18 : 0.10),
+            stateFocus: withAlpha(dark ? "#ffffff" : "#14161a", dark ? 0.60 : 0.55),
+            stateDragged: withAlpha(dark ? "#ffffff" : "#14161a", dark ? 0.24 : 0.14),
         };
     }
+    const activeId = String((snapshot && snapshot.activeTheme) || "").replace(/^excode:/, "");
+    const customAccent = (activeId === "excode-custom" && snapshot && snapshot.customColors && snapshot.customColors.accent)
+        ? snapshot.customColors.accent
+        : (AI_IDE_ACCENTS[activeId] ? (dark ? AI_IDE_ACCENTS[activeId].dark : AI_IDE_ACCENTS[activeId].light) : (dark ? "#6c8eff" : "#4a63ef"));
     return dark ? {
-        cardBg: "#1f2128", cardBorder: "#30343e", cardBorderWidth: 1,
-        tileBg: "#2a2d36", tileBorder: "#383c48", headerPill: "#353842",
-        text: "#f4f9ff", muted: "#949aa6", subtle: "#88929f", activeText: "#f4f9ff",
-        well: "#181a20", divider: "#252832", chipBg: "#242731", chipBorder: "#3a3f4d",
-        popoverBg: "#1b1b24", popoverBorder: "#3a384c",
-        accent: "#d97757", accentContainer: "#d9775726", onAccentContainer: "#f4f9ff",
-        hover: "#2a2e38", pressed: "#333846",
+        bgBase: "#0e1117", bgDeep: "#141821", layer1: "#1a1f2a", layer2: "#212633", layer3: "#2a3040",
+        cardBg: "#212633", cardBorder: "#252b38", cardBorderWidth: 1,
+        tileBg: "#1a1f2a", tileBorder: "#32394a", headerPill: "#2a3040",
+        text: "#F3F4F6", muted: "#A6B0BE", subtle: "#8690A0", activeText: "#F3F4F6",
+        well: "#0e1117", canvas: "#0e1117", divider: "#252b38", chipBg: "#1a1f2a", chipBorder: "#32394a", crystalRim: "#ffffff3d",
+        popoverBg: "#1a1f2a", popoverBorder: "#32394a",
+        accent: customAccent, accentContainer: withAlpha(customAccent, 0.22), onAccentContainer: "#F3F4F6",
+        hover: "#2a3040", pressed: "#32394a",
         stateHover: "#ffffff14", statePressed: "#ffffff1f", stateFocus: "#ffffff1a", stateDragged: "#ffffff29",
     } : {
+        bgBase: "#fbfcff", bgDeep: "#f7f9ff", layer1: "#f0f2f7", layer2: "#e6eaf2", layer3: "#dde2ec",
         cardBg: "#ffffff", cardBorder: "#d4d8e3", cardBorderWidth: 1,
         tileBg: "#f3f5fa", tileBorder: "#dfe3ec", headerPill: "#e7ebf3",
         text: "#131416", muted: "#646871", subtle: "#6c727c", activeText: "#131416",
-        well: "#f7f9ff", divider: "#e3e6ef", chipBg: "#ffffff", chipBorder: "#d4d8e3",
+        well: "#f7f9ff", canvas: "#fbfcff", divider: "#e3e6ef", chipBg: "#ffffff", chipBorder: "#d4d8e3", crystalRim: "#ffffffcc",
         popoverBg: "#ffffff", popoverBorder: "#d4d8e3",
-        accent: "#c85e3c", accentContainer: "#d9775720", onAccentContainer: "#1f130e",
+        accent: customAccent, accentContainer: withAlpha(customAccent, 0.16), onAccentContainer: "#131416",
         hover: "#eef1f7", pressed: "#e4e8f1",
         stateHover: "#0000000a", statePressed: "#00000012", stateFocus: "#00000010", stateDragged: "#0000001c",
     };
 }
-function cardRadius(snapshot, ctx) {
-    const id = skinId(snapshot, ctx);
-    if (id === "material-you") return 20;
-    if (id === "liquid-glass") return 20;
-    return 12;
+function cardRadius(_snapshot, _ctx) {
+    return 14;
 }
 
 function tokensOf(usage) {

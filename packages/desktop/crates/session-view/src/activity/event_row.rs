@@ -20,7 +20,7 @@ use super::tiles::{self, SubagentStage, SubagentTimer, TileKind, TileOpts, TileS
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{ROW_GAP, UI, UI_MED, arrow};
+use crate::style::{UI_SMALL, ROW_GAP, arrow};
 
 const GLYPH_IN: f32 = 0.12;
 const GLYPH_OUT: f32 = 0.07;
@@ -47,7 +47,7 @@ fn counted_detail(odo_key: &str, phrase: &str, count: usize, color: Color, anima
     let plain = || {
         text(phrase.to_owned())
             .key("detail")
-            .font(UI)
+            .font(UI_SMALL)
             .color(color)
             .shrink()
             .min_w(0.0)
@@ -63,10 +63,10 @@ fn counted_detail(odo_key: &str, phrase: &str, count: usize, color: Color, anima
     };
     let before = &phrase[..at];
     let after = &phrase[at + digits.len()..];
-    let num = crate::odometer::odometer(odo_key, digits, count as f64, UI, color);
+    let num = crate::odometer::odometer(odo_key, digits, count as f64, UI_SMALL, color);
     let part_el = |slot: &'static str, part: &str| {
         (!part.is_empty()).then(|| {
-            InlineSwap::new(format!("{slot}-{odo_key}"), part, UI, color)
+            InlineSwap::new(format!("{slot}-{odo_key}"), part, UI_SMALL, color)
                 .extend(true)
                 .build()
         })
@@ -192,7 +192,7 @@ fn build_grouped_words<'a>(
         let m = if all_failed { Mark::Failed } else { Mark::of_verb(b.verb) };
         let bucket_key = format_index_key(b"bucket-", k, &mut key_buf);
         let mut bucket = row().key(&*bucket_key).gap(6.0).center_y().shrink().min_w(0.0);
-        if k > 0 { bucket = bucket.child(text("\u{00b7}").key("sep").font(UI).color(p.muted)); }
+        if k > 0 { bucket = bucket.child(text("\u{00b7}").key("sep").font(UI_SMALL).color(p.muted)); }
         let odo_suffix = format_index_key(b"-b", k, &mut key_buf);
         let detail_el = with_stack_key_parts(&["odo-ev-", session, "-", id_key, odo_suffix.as_ref()], |odo_key| {
             counted_detail(odo_key, &detail, b.count, p.text, animate)
@@ -206,7 +206,7 @@ fn build_grouped_words<'a>(
     // so without counting them again.
     if let Some((words_failed, all)) = fail {
         let count_el = if all {
-            let el = text(words_failed).key("count").font(UI).color(p.danger);
+            let el = text(words_failed).key("count").font(UI_SMALL).color(p.danger);
             if animate { el.transition_motion(Spring::new(WORD_IN, 0.0), Spring::new(GLYPH_OUT, 0.0)) } else { el.transition(Transition::none()) }
         } else {
             with_stack_key_parts(&["odo-ev-", session, "-", id_key, "-failed"], |odo_key| {
@@ -342,7 +342,7 @@ fn mark_frame(word: &str) -> El {
 /// An interactive event row's hover: a quiet fill that comes and goes at once, 6 past its words
 /// each side with a 4 radius, and the shared ring 2 outside it while the keyboard has it. No underline.
 pub(super) fn hoverable(p: &Pal, row: El) -> El {
-    row.ml(-6.0).mr(-6.0).px(6.0).radius(4.0).hover(p.hover).hover_group_focus()
+    row.ml(-6.0).mr(-6.0).px(12.0).py(6.0).radius(opencode_ui::excode_style::radius::CARD).hover(p.hover).hover_group_focus()
         .focus_default(p)
 }
 
@@ -481,18 +481,18 @@ fn build_view_tiles<'a>(
     for (k, (verb, detail)) in phrases.into_iter().enumerate() {
         if k > 0 {
             let sep_key = format_index_key(b"sep-", k, &mut key_buf);
-            words = words.child(text("·").key(&*sep_key).font(UI).color(p.faint));
+            words = words.child(text("·").key(&*sep_key).font(UI_SMALL).color(p.faint));
         }
         let bucket_key = format_index_key(b"bucket-", k, &mut key_buf);
         words = words.child(
             row().key(&*bucket_key).gap(4.0).center_y().shrink().min_w(0.0)
-                .child(text(verb).key("verb").font(UI).color(p.muted))
-                .child(text(detail).key("detail").font(UI.features("'tnum' 1")).color(p.text).shrink().min_w(0.0).truncate_fade()),
+                .child(text(verb).key("verb").font(UI_SMALL).color(p.muted))
+                .child(text(detail).key("detail").font(UI_SMALL.features("'tnum' 1")).color(p.text).shrink().min_w(0.0).truncate_fade()),
         );
     }
     let mut left = row().key("left").gap(tiles::TILE_GAP).center_y().shrink().min_w(0.0).child(words);
     if let Some((fw, _)) = fail {
-        left = left.child(text(fw).key("failed").font(UI.features("'tnum' 1")).color(p.danger).transition(Transition::none()));
+        left = left.child(text(fw).key("failed").font(UI_SMALL.features("'tnum' 1")).color(p.danger).transition(Transition::none()));
     }
     let trigger = if items.is_empty() {
         tiles::row_line("trigger", slot_el, left, None).role("group").label(label)
@@ -625,10 +625,10 @@ fn subagent_tile_inner(
         (subagent_title_el(shown_title, p.text), (!name.is_empty()).then_some(name.as_str()))
     } else {
         let fallback = if !name.is_empty() { name.clone() } else { opencode_i18n::t!("ui.tool.agent.default").to_owned() };
-        (text(fallback).key("title").font(UI).color(p.muted).truncate_fade().shrink().min_w(0.0), None)
+        (text(fallback).key("title").font(UI_SMALL).color(p.muted).truncate_fade().shrink().min_w(0.0), None)
     };
     let left = row().key("left").gap(6.0).center_y().shrink().min_w(0.0)
-        .children(pres.inline_verb.map(|v| text(v).key("verb").font(UI).color(p.muted)))
+        .children(pres.inline_verb.map(|v| text(v).key("verb").font(UI_SMALL).color(p.muted)))
         .child(title_el)
         .children(crate::tools::codemode::repeat_badge(p, e.count));
     let odo_key = match (call_id, raw_time.as_ref()) {
@@ -701,7 +701,7 @@ fn subagent_said(status: &str, name: &str, title: &str, error: Option<&str>) -> 
 }
 
 fn subagent_title_el(shown: String, color: Color) -> El {
-    text(shown).key("title").dir(rune::Direction::Auto).font(UI).color(color).truncate_fade().shrink().min_w(0.0)
+    text(shown).key("title").dir(rune::Direction::Auto).font(UI_SMALL).color(color).truncate_fade().shrink().min_w(0.0)
 }
 
 fn open_subagent_press<S: TimelineHost>(parent: &str, child: String, title: String, agent: Option<&str>) -> impl Fn(&mut S, &mut Tx) + 'static {
@@ -749,7 +749,7 @@ fn subagent_classic_inner(
             .and_then(|err| events::clean_error(Some(&err)))
     });
     let said = subagent_said(status, &name, &title, err.as_deref());
-    let word = text(status).key(m.word_key()).font(UI_MED).color(ink);
+    let word = text(status).key(m.word_key()).font(UI_SMALL).color(ink);
     let word = if animate { word.transition_motion(Spring::new(WORD_IN, 0.0), Spring::new(GLYPH_OUT, 0.0)) } else { word.transition(Transition::none()) };
     let badge = row().key("status").gap(6.0).center_y().child(el().key("bar").size(3.0, 10.0).radius(1.5).fill(ink)).child(word);
     let shown_title = crate::tools::plain::one_line(&title);
@@ -760,11 +760,11 @@ fn subagent_classic_inner(
     }
     let line = line
         .child(badge)
-        .children((!name.is_empty()).then(|| text(name.clone()).key("subagent-agent").font(UI).color(p.muted)))
+        .children((!name.is_empty()).then(|| text(name.clone()).key("subagent-agent").font(UI_SMALL).color(p.muted)))
         .children((!shown_title.is_empty()).then(|| subagent_title_el(shown_title, p.text)))
         .children(crate::tools::codemode::repeat_badge(p, e.count));
     match child {
-        Some(child) => (line.role("link").radius(4.0).focus_default(p), Some((child, title))),
+        Some(child) => (line.role("link").radius(opencode_ui::excode_style::radius::PILL).focus_default(p), Some((child, title))),
         None => (line.role("group"), None),
     }
 }

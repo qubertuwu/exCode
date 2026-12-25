@@ -41,13 +41,16 @@ pub(crate) fn panel(s: &App, p: &Pal) -> El {
             (t!("home.project.missing.title"), t!("home.project.missing.description", name = name))
         }
     };
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let card_r = opencode_ui::excode_style::card_radius(10.0);
     let status = row()
         .key("location-status")
         .w_full()
         .items_start()
         .gap(8.0)
         .padding(4.0)
-        .child(icon(&ic::WARNING, 16.0).color(yellow))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), if m3 { 20.0 } else { 16.0 }).color(yellow))
         .child(
             col()
                 .key("location-details")
@@ -59,7 +62,20 @@ pub(crate) fn panel(s: &App, p: &Pal) -> El {
                 .child(text(subject.directory.clone()).key("location-missing-path").font(PATH).color(p.faint).wrap_anywhere().selectable(true).selection_style(p.field_selection))
                 .child(text(description.clone()).key("location-description").font(COPY).color(p.muted).wrap()),
         );
-    let body = col().key("location-body").w_full().padding(8.0).radius(10.0).fill(p.bg_base).elevate(p.raised).child(status);
+    let mut body = col()
+        .key("location-body")
+        .w_full()
+        .padding(if m3 || glass { 12.0 } else { 8.0 })
+        .radius(card_r)
+        .fill(if m3 { p.layer2 } else { p.bg_base });
+    if glass {
+        body = opencode_ui::excode_fx::glass_surface(body, card_r, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent);
+    } else if m3 {
+        body = body.border(1.0, p.border);
+    } else {
+        body = body.elevate(p.raised);
+    }
+    let body = body.child(status);
 
     // The tray (`location-footer`): `layer-01` with a 0.5 border, under the body's bottom edge so
     // the body's shadow falls on it.
@@ -68,13 +84,13 @@ pub(crate) fn panel(s: &App, p: &Pal) -> El {
         .w_full()
         .mt(-TUCK)
         .pt(16.0)
-        .pb(8.0)
+        .pb(if m3 || glass { 10.0 } else { 8.0 })
         .px(12.0)
         .gap(8.0)
         .flex_wrap()
         .center_y()
         .justify_end()
-        .corners([0.0, 0.0, 10.0, 10.0])
+        .corners([0.0, 0.0, card_r, card_r])
         .fill(p.layer1)
         .border_sides([0.5, 0.5, 0.5, 0.5], p.border)
         .border_layout()

@@ -202,12 +202,12 @@ fn record_keys_button_face(p: &Pal, active: bool) -> El {
         btn = btn
             .w(24.0)
             .justify_center()
-            .child(icon(&ic::KEYBOARD, 16.0).color(if active { p.text } else { p.icon_muted }));
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::KEYBOARD), 16.0).color(if active { p.text } else { p.icon_muted }));
     } else {
         btn = btn
             .px(8.0)
             .gap(5.0)
-            .child(icon(&ic::KEYBOARD, 14.0).color(if active { p.text } else { p.icon_muted }))
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::KEYBOARD), 14.0).color(if active { p.text } else { p.icon_muted }))
             .child(
                 text(caption.to_owned())
                     .font(if active { KEYS_BUTTON } else { TITLE })

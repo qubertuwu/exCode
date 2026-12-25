@@ -538,18 +538,20 @@ pub fn trigger(s: &App, p: &Pal) -> El {
     #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
     split::observe_trigger(s);
     let open = s.kernel.slots.get(&ADD_MENU).open();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let sz = if m3 { 32.0 } else { 28.0 };
     let mut b = el()
         .key("add")
         .role("button")
         .label_static(t!("ui.promptInput.add"))
         .has_popup(rune::HasPopup::Menu)
         .expanded(open)
-        .size(28.0, 28.0)
-        .mr(2.0)
-        .radius(6.0)
+        .size(sz, sz)
+        .mr(if m3 { 4.0 } else { 2.0 })
+        .radius(if m3 { 999.0 } else { 6.0 })
         .center()
         .focus_inset(p)
-        .child(icon(&icons::PLUS, 16.0).color(if open { p.icon } else { p.icon_muted }))
+        .child(icon(opencode_ui::m3_icons::map_icon(&icons::PLUS), if m3 { 18.0 } else { 16.0 }).color(if m3 { p.on_secondary_container } else if open { p.icon } else { p.icon_muted }))
         .on_press(|s: &mut App, tx: &mut Tx| {
             if s.kernel.slots.get(&ADD_MENU).open() { s.close_add_menu(Close::Outside, tx) } else { s.open_add_menu(tx) }
             #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
@@ -561,17 +563,29 @@ pub fn trigger(s: &App, p: &Pal) -> El {
     if crate::popup::PRESS_ON_DOWN {
         b = b.press_on_down();
     }
-    if open {
+    if open && !m3 {
         b = b.fill(p.pressed);
-    } else {
+    } else if !open {
         // Tooltip hides while menu is open (`editor.tsx:1011`).
         b = b
             .help(t!("ui.promptInput.add"))
             .help_keys(crate::keymap::Bind::Attach.keycaps())
             .help_above()
-            .hover(p.hover)
-            .press(p.pressed);
+            .hover(if m3 { rune::Color::TRANSPARENT } else { p.hover })
+            .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed });
     }
+    let b = if m3 {
+        let fill = if open { p.bg_accent } else { p.row_active };
+        opencode_ui::excode_fx::m3_cookie_button(
+            opencode_ui::excode_fx::interactive_pill(b),
+            fill,
+            p.accent,
+            p.dark,
+            10.0,
+        )
+    } else {
+        b
+    };
     shell_hidden(s, b)
 }
 
@@ -631,14 +645,23 @@ fn menu_impl(s: &App, p: &Pal) -> Option<[El; 2]> {
     }
     let plugin_add = crate::plugin_host::commands::composer_add_menu_items(s);
     let active_plugin = s.kernel.slots.get(&ADD_MENU).active_plugin.as_deref().filter(|&pk| plugin_add.iter().any(|(k, _, en, _)| *en && k.as_str() == pk));
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let active_fill = if glass { p.row_active } else { p.hover };
+    let row_radius = if glass { opencode_ui::excode_style::radius::PILL } else { 4.0 };
+    let sep_mx = if glass { -6.0 } else { -2.0 };
     // `menu-v2-content` (`menu.css:6-21`): layer 1, 2 pt inset, 6 pt corners, floating elevation.
     // `on_key` runs before `focus_key` so `web_focus` Enter does not hit the backdrop-guard `on_press`.
-    let mut menu = col()
+    let base = col()
         .key("add-menu").role("menu").label_static(t!("ui.common.add"))
         .focusable(true).tab_index(-1).no_focus_ring()
-        .above("add", 6.0).min_w(180.0).padding(2.0).radius(6.0).fill(p.layer1).elevate(p.floating)
+        .above("add", 6.0).min_w(180.0)
         .transition(crate::popover::motion::transition(&s.diag.knobs, rune::Side::Top, rune::Align::Start))
         .instant_changes().on_key(App::add_key).on_press(|_: &mut App| {});
+    let mut menu = if glass {
+        base.padding(6.0).radius(18.0)
+    } else {
+        base.padding(2.0).radius(6.0).fill(p.layer1).elevate(p.floating)
+    };
     if let Some(pk) = active_plugin {
         menu = menu.active_descendant(format!("add-plugin-{pk}"));
     } else if let Some(active) = s.kernel.slots.get(&ADD_MENU).active() {
@@ -646,13 +669,14 @@ fn menu_impl(s: &App, p: &Pal) -> Option<[El; 2]> {
     }
     for item in Item::ALL {
         if item == Item::Commands {
-            menu = menu.child(rune::hairline(p.border_muted).key("add-separator").my(4.0).mx(-2.0));
+            menu = menu.child(rune::hairline(p.border_muted).key("add-separator").my(4.0).mx(sep_mx));
         }
         let active = active_plugin.is_none() && s.kernel.slots.get(&ADD_MENU).active() == Some(item);
+        let item_row = with_prefixed_key("add-", item.key(), |k| row().key(k)).role("menuitem").label(item.label())
+            .h(28.0).w_full().center_y().radius(row_radius)
+            .fill(if active { active_fill } else { Color::TRANSPARENT }).press(p.pressed);
         menu = menu.child(
-            with_prefixed_key("add-", item.key(), |k| row().key(k)).role("menuitem").label(item.label())
-                .h(28.0).w_full().pl(12.0).pr(6.0).gap(8.0).center_y().radius(4.0)
-                .fill(if active { p.hover } else { Color::TRANSPARENT }).press(p.pressed)
+            if glass { item_row.pl(10.0).pr(8.0) } else { item_row.pl(12.0).pr(6.0) }.gap(8.0)
                 .on_hover_change(move |s: &mut App, inside, tx: &mut Tx| {
                     if inside && s.kernel.slots.get(&ADD_MENU).open() { tx.instant(); s.add_menu(MenuEvent::Lit(item), tx); }
                 })
@@ -665,15 +689,16 @@ fn menu_impl(s: &App, p: &Pal) -> Option<[El; 2]> {
         );
     }
     if !plugin_add.is_empty() {
-        menu = menu.child(rune::hairline(p.border_muted).key("add-plugin-sep").my(4.0).mx(-2.0));
+        menu = menu.child(rune::hairline(p.border_muted).key("add-plugin-sep").my(4.0).mx(sep_mx));
         for (pkey, title, enabled, glyph) in plugin_add {
             let p_active = active_plugin == Some(pkey.as_str());
             let mut r = with_prefixed_key("add-plugin-", &pkey, |k| row().key(k)).role("menuitem").label(title.clone()).disabled(!enabled)
-                .h(28.0).w_full().pl(12.0).pr(6.0).gap(8.0).center_y().radius(4.0)
-                .fill(if p_active { p.hover } else { Color::TRANSPARENT });
+                .h(28.0).w_full().gap(8.0).center_y().radius(row_radius)
+                .fill(if p_active { active_fill } else { Color::TRANSPARENT });
+            r = if glass { r.pl(10.0).pr(8.0) } else { r.pl(12.0).pr(6.0) };
             if enabled {
                 let (pkey_hover, pkey_run) = (pkey.clone(), pkey.clone());
-                r = r.hover(p.hover).press(p.pressed)
+                r = r.hover(active_fill).press(p.pressed)
                     .on_hover_change(move |s: &mut App, inside, tx: &mut Tx| {
                         if inside {
                             let sl: &mut AddMenu = &mut *s.kernel.slots.get_mut(&ADD_MENU);
@@ -695,6 +720,11 @@ fn menu_impl(s: &App, p: &Pal) -> Option<[El; 2]> {
             menu = menu.child(r);
         }
     }
+    let menu = if glass {
+        opencode_ui::excode_fx::glass_popover_surface(menu, 18.0, p.dark)
+    } else {
+        menu
+    };
     let scrim = el().key("add-dismiss").a11y_hidden()
         .transition(rune::Transition::none())
         .absolute(0.0, 0.0)

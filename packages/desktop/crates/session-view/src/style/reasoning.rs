@@ -15,12 +15,12 @@ use crate::palette::Pal;
 
 /// A thought's Markdown: 13/20 at the body weight (`message-part.css:677-682`), stepping up to
 /// 13.5/21.5 in High-readability mode.
-pub(crate) const THOUGHT: TextStyle = TextStyle::new(13.0, 440.0).lh(20.0);
+pub(crate) const THOUGHT: TextStyle = TextStyle::new(12.0, 440.0).lh(18.0);
 
 pub(crate) fn thought_font() -> TextStyle {
     if opencode_ui::readability::active() {
-        TextStyle::new(13.5, 430.0)
-            .lh(21.5)
+        TextStyle::new(12.5, 430.0)
+            .lh(19.5)
             .tracking(0.05)
             .features("'cv05' 1")
     } else {
@@ -91,7 +91,7 @@ pub fn reasoning<S: TimelineHost>(
 /// `FOLD_TRAVEL_CAP` maxes out at 2000 pt (default 1000 pt), avoiding a full redundant `ColdStr`
 /// decompression ahead of `reasoning_body_inner`.
 pub(crate) fn thought_height_hint(parts: &[ThoughtPart]) -> f32 {
-    const LINE_H: f32 = 20.0;
+    const LINE_H: f32 = 18.0;
     const PARA_GAP: f32 = 12.0;
     // Rough average characters per line at the thought font size inside the timeline column.
     const CHARS_PER_LINE: f32 = 68.0;
@@ -143,7 +143,7 @@ pub(crate) fn thought_height_hint(parts: &[ThoughtPart]) -> f32 {
 /// O(1) byte-length fallback height estimate for live streaming thoughts so open streaming
 /// disclosures skip O(N) UTF-8 paragraph/char scans on every 60 Hz token delta.
 pub(super) fn thought_height_hint_streaming(parts: &[ThoughtPart]) -> f32 {
-    const LINE_H: f32 = 20.0;
+    const LINE_H: f32 = 18.0;
     // Slightly denser than `CHARS_PER_LINE` (68) to account for paragraph breaks and short lines
     // without walking the accumulated thought buffer while streaming.
     const BYTES_PER_LINE: f32 = 56.0;

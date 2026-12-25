@@ -49,50 +49,72 @@ fn apply_card_surface_in(
     has_face: bool,
     face_bare: bool,
     border_underlay: bool,
-    _focused: bool,
+    focused: bool,
 ) -> El {
     if has_face && face_bare {
         return box_el;
     }
-    let underlay = if border_underlay {
+    let skinned = opencode_ui::excode_style::is_material_you() || opencode_ui::excode_style::is_liquid_glass();
+    let underlay = if border_underlay && !skinned {
         box_el.box_shadow(Pal::ring_out(p.bg_base))
     } else {
         box_el
     };
-    let styled = if opencode_ui::excode_style::is_material_you() {
-        underlay
-            .fill(p.layer2)
-            .elevate(p.raised)
-            .clip_soft(0.0)
-    } else if opencode_ui::excode_style::is_liquid_glass() {
-        underlay.fill(p.frost).elevate(p.raised).clip_soft(0.0)
-    } else {
-        underlay
-            .fill(composer_fill(p))
-            .elevate(p.raised)
-            .clip_soft(0.0)
-    };
+    let radius = opencode_ui::excode_style::composer_radius(14.0);
     if opencode_ui::excode_style::is_material_you() {
-        opencode_ui::excode_fx::m3_surface(styled, 22.0, p.accent, p.dark)
-    } else if opencode_ui::excode_style::is_liquid_glass() {
-        opencode_ui::excode_fx::glass_surface(
+        let m3_r = radius.max(28.0);
+        let styled = underlay
+            .radius(m3_r)
+            .fill(p.layer2)
+            .box_shadow(rune::Shadow {
+                y: 4.0,
+                blur: 16.0,
+                color: Color::BLACK.alpha(if p.dark { 0.34 } else { 0.10 }),
+                ..rune::Shadow::default()
+            })
+            .clip_soft(0.0);
+        return if focused {
+            styled.border(2.0, p.accent)
+        } else {
+            styled.border(1.0, p.border.alpha(0.65))
+        };
+    }
+    if opencode_ui::excode_style::is_liquid_glass() {
+        let mut styled = underlay
+            .radius(radius)
+            .fill(p.frost)
+            .clip_soft(0.0);
+        if focused {
+            let rim = if p.dark { Color::WHITE.alpha(0.28) } else { p.accent.alpha(0.32) };
+            styled = styled.border(1.0, rim);
+            return opencode_ui::excode_fx::glass_input_surface(
+                styled,
+                radius,
+                p.dark,
+                opencode_ui::excode_style::glass_tinted(),
+            );
+        }
+        return opencode_ui::excode_fx::glass_surface(
             styled,
-            22.0,
+            radius,
             p.dark,
             opencode_ui::excode_style::glass_tinted(),
             p.accent,
-        )
-    } else {
-        styled
+        );
     }
+    underlay
+        .fill(composer_fill(p))
+        .elevate(p.raised)
+        .clip_soft(0.0)
 }
 
 #[inline(never)]
 fn submit_button_face(p: &Pal, stop: bool, shell: bool, live: bool) -> El {
+    let icon_sz = if opencode_ui::excode_style::is_material_you() { 20.0 } else { 16.0 };
     let glyph = match (stop, shell) {
-        (true, _) => icon(&ic::STOP, 16.0).key("stop-glyph"),
-        (false, true) => icon(&ic::ARROW_UNDO_DOWN, 16.0).key("send-glyph"),
-        (false, false) => icon(&ic::ARROW_UP, 16.0).key("send-glyph"),
+        (true, _) => icon(opencode_ui::m3_icons::map_icon(&ic::STOP), icon_sz).key("stop-glyph"),
+        (false, true) => icon(opencode_ui::m3_icons::map_icon(&ic::ARROW_UNDO_DOWN), icon_sz).key("send-glyph"),
+        (false, false) => icon(opencode_ui::m3_icons::map_icon(&ic::ARROW_UP), icon_sz).key("send-glyph"),
     };
     let label = if stop {
         opencode_i18n::t!("ui.promptInput.stop")

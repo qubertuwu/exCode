@@ -530,7 +530,7 @@ fn role_model_row_inner(s: &dyn SettingsHost, ops: &dyn RoleRowOps, p: &Pal, spe
             trigger_args,
         )
         .child(trigger_label)
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted));
 
     let agent_id_reset = spec.agent_id.clone();
     let reset = (!current.is_empty()).then(|| {

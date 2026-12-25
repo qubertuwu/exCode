@@ -168,7 +168,7 @@ pub fn chip<S: TimelineHost>(s: &S, p: &Pal, chip: &Chip) -> El {
     let a = p.hover.a;
     let behind = rune::Color { r: p.bg_base.r * (1.0 - a) + p.hover.r * a, g: p.bg_base.g * (1.0 - a) + p.hover.g * a, b: p.bg_base.b * (1.0 - a) + p.hover.b * a, a: 1.0 };
     let icons = if chip.sites.is_empty() {
-        row().child(icon(&ic::GLOBE, 14.0).color(token("text-text-faint").unwrap_or(p.faint)).ml(4.0))
+        row().child(icon(opencode_ui::m3_icons::map_icon(&ic::GLOBE), 14.0).color(token("text-text-faint").unwrap_or(p.faint)).ml(4.0))
     } else {
         // The first tile on top, ringed in the chip's surface: the gap each later tile's mask
         // cuts round the one before it.

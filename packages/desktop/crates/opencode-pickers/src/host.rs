@@ -619,7 +619,7 @@ pub trait PickerHost: Sized + 'static {
             return;
         }
         if !self.apply_selection_for(kind, key) { return; }
-        tx.color_motion(rune::Spring::NONE);
+        tx.color_motion(if opencode_ui::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.24, 0.75) });
         self.close_picker_with(menu::CloseReason::Picked, tx);
     }
 
@@ -634,7 +634,7 @@ pub trait PickerHost: Sized + 'static {
             if open == was || open == Some(Kind::Model) { tx.instant(); } else { pop::motion::opening(self.knobs(), tx); }
         } else if used && was.is_some() {
             // The trigger lets go of its open look at once, as Desktop's button-v2 has no transition.
-            tx.color_motion(rune::Spring::NONE);
+            tx.color_motion(if opencode_ui::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.24, 0.75) });
         }
         used
     }

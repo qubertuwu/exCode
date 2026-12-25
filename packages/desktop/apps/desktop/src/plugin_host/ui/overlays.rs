@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use opencode_ui::excode_fx::glass_popover_surface;
+use opencode_ui::excode_style::is_liquid_glass;
 use opencode_ui::focus::FocusExt as _;
 use rune::{El, Tx, col, el, text};
 use rune_psychoscript::{Data, JsFn};
@@ -181,18 +183,20 @@ pub(in crate::plugin_host) fn popover_view_impl(app: &App, p: &Pal) -> Vec<El> {
         };
         // For `renderMenu`, the host keeps only the frame; for `rows`, it renders a standard
         // popover menu. In both cases the view's title (else its label) names it (`plugin-pills.tsx`).
+        let glass = is_liquid_glass();
         let card = col()
             .key(if sid.is_empty() { ["plugin-pill-popover-", key].concat() } else { ["plugin-pill-popover-", sid, "-", key].concat() })
             .role(role)
             .label(name)
             .w(320.0)
             // `w-80 p-1` inside a 0.5 transparent border (`[data-composer-pill-panel]`).
-            .padding(4.5)
-            .radius(10.0)
+            .padding(if glass { 6.0 } else { 4.5 })
+            .radius(if glass { 18.0 } else { 10.0 })
             .fill(p.layer1)
             .elevate(p.floating)
             .on_press(|_: &mut App| {})
             .child(content);
+        let card = if glass { glass_popover_surface(card, 18.0, p.dark) } else { card };
         return wrap_popover_modal(app, vec![scrim, crate::popover::place(&app.diag.knobs, card, anchor, rune::Side::Top, rune::Align::Start, 8.0)]);
     }
     let Overlay::Popover { anchor, point, offset, side, align, gap, flyout, .. } = &app.plugins.overlay else { return Vec::new() };
@@ -214,10 +218,25 @@ pub(in crate::plugin_host) fn popover_view_impl(app: &App, p: &Pal) -> Vec<El> {
         data.clone()
     };
     let content = render(app, p, i, &["popover:", id.as_str()].concat(), &f, map([("data", data)]));
+    let glass = is_liquid_glass();
+    let is_excode = &**plugin == "excode";
     let mut content = col().key(["plugin-popover-", key].concat()).on_press(|_: &mut App| {}).child(content);
     if key == "browser.site" {
         content = content.motion(rune::Spring::NONE).instant_changes();
     }
+    // Glass plugin popovers sit on the shared dense matte backing; eXCode's own menus carry no
+    // frame, so the host supplies their padding and elevation too.
+    let content = if glass {
+        let mut surface = content.padding(if is_excode { 6.0 } else { 0.0 }).radius(18.0);
+        if is_excode {
+            surface = surface.fill(p.layer1).elevate(p.floating);
+        }
+        glass_popover_surface(surface, 18.0, p.dark)
+    } else if is_excode {
+        content.padding(6.0).radius(18.0).fill(p.layer2).elevate(p.floating)
+    } else {
+        content
+    };
     let (dx, dy) = match side {
         rune::Side::Top | rune::Side::Bottom => (*offset, 0.0),
         rune::Side::Left | rune::Side::Right => (0.0, *offset),
@@ -279,6 +298,7 @@ fn flyout_view(app: &App, p: &Pal, i: usize, flyout: &Flyout) -> Option<El> {
             requests::step_flyout(s, None, FlyoutEvent::Settled, tx);
         })
         .child(content);
+    let body = if is_liquid_glass() { glass_popover_surface(body.radius(18.0), 18.0, p.dark) } else { body };
     Some(col().key(["plugin-flyout-", key].concat()).anchored(list.row.clone(), list.side, rune::Align::Start, 6.0).on_press(|_: &mut App| {}).child(body))
 }
 
@@ -337,6 +357,7 @@ fn dialog_card_at(app: &App, p: &Pal, win: [f32; 2]) -> Option<(&'static str, El
         .elevate(p.overlay)
         .transition(rune::Transition::none())
         .child(inner);
+    let card = if is_liquid_glass() { glass_popover_surface(card, radius, p.dark) } else { card };
     let card = crate::widgets::sized(card, size, fit, win);
     Some((key, card, (size == DialogSize::Tall).then(|| size.top(win[1]))))
 }

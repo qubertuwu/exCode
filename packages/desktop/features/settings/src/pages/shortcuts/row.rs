@@ -44,7 +44,7 @@ fn reset_button_face_inner(p: &Pal, key: &str, title: &str) -> El {
         .press(p.pressed)
         .help(t!("common.reset"))
         .help_above()
-        .child(icon(&ic::RESET, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::RESET), 14.0).color(p.icon_muted))
 }
 
 #[inline(never)]
@@ -171,7 +171,7 @@ fn add_key_button_face(p: &Pal, id: &str, title: &str) -> El {
         .focus_default(p)
         .hover(p.hover)
         .press(p.pressed)
-        .child(icon(&ic::PLUS, 16.0).color(p.muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), 16.0).color(p.muted))
 }
 
 #[inline(never)]
@@ -259,7 +259,7 @@ fn conflict_bar_frame(
     let lead = row()
         .gap(8.0)
         .center_y()
-        .child(icon(&ic::WARNING, 14.0).color(p.warning).shrink_by(0.0).a11y_hidden())
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), 14.0).color(p.warning).shrink_by(0.0).a11y_hidden())
         .child(
             text(message)
                 .role("alert")

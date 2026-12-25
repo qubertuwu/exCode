@@ -209,19 +209,22 @@ pub(super) fn context_button(
             );
             // Count sits in a `button-v2`, which sets figures at one width (`button.css:21`).
             let metric_font = TextStyle::new(13.0, 440.0).lh(20.0).tracking(-0.04).features("\"tnum\"");
+            let m3 = opencode_ui::excode_style::is_material_you();
             // Light-mode `faint` drops to ~3.1:1 on white; lift metric digits to `muted` (`ui_nodes.rs:311`).
-            let faint_digit = if !p.dark { p.muted } else { p.faint };
-
+            // In Material You, text sits on `secondaryContainer` (`p.row_active`) so use `on_secondary_container`.
+            let faint_digit = if m3 { p.on_secondary_container } else if !p.dark { p.muted } else { p.faint };
             let mut btn = row()
                 .key(btn_key)
                 .role("button")
-                .h(28.0)
-                .px(6.0)
-                .gap(8.0)
+                .h(if m3 { 32.0 } else { 28.0 })
+                .pl(if m3 { 8.0 } else { 6.0 })
+                .pr(if m3 { 12.0 } else { 6.0 })
+                .gap(if m3 { 7.0 } else { 8.0 })
                 .center_y()
-                .radius(6.0)
-                .hover(p.hover)
-                .press(p.pressed)
+                .radius(if m3 { 999.0 } else { 6.0 })
+                .fill(if m3 { p.row_active } else { rune::Color::TRANSPARENT })
+                .hover(if m3 { opencode_ui::palette::over(p.row_active, p.on_secondary_container, 0.08) } else { p.hover })
+                .press(if m3 { opencode_ui::palette::over(p.row_active, p.on_secondary_container, 0.14) } else { p.pressed })
                 .label(label.as_ref())
                 .help(label.as_ref())
                 .on_press(toggle_context_panel)
@@ -348,14 +351,17 @@ fn toggle_context_popover(app: &mut App, anchor: &str, tx: &mut Tx) {
 /// Compact 16 px `ProgressCircle` (`view: 14`, `stroke: 1.5`, `pal.q.layer4` track + `pal.icon`
 /// arc), sharing `opencode_plugin_runtime::ui_nodes::ring_icons`'s ephemeral icon cache.
 fn compact_progress_circle(p: &Pal, percent: u32) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
     let (track, arc) = ring_icons(RING_VIEW, RING_STROKE, percent.min(100));
     let place = |e: El| e.pin(Some(0.0), Some(0.0), None, None);
     let mut out = el().size(RING_SIZE, RING_SIZE);
     if let Some(track) = track {
-        out = out.child(place(icon(track, RING_SIZE).color(p.q.layer4)));
+        let track_color = if m3 { p.on_secondary_container.alpha(0.22) } else { p.q.layer4 };
+        out = out.child(place(icon(track, RING_SIZE).color(track_color)));
     }
     if let Some(arc) = arc {
-        out = out.child(place(icon(arc, RING_SIZE).color(p.icon)));
+        let arc_color = if m3 { p.accent } else { p.icon };
+        out = out.child(place(icon(arc, RING_SIZE).color(arc_color)));
     }
     out
 }

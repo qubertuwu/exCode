@@ -240,9 +240,9 @@ pub fn status_mark(p: &Pal, ind: Indicator) -> El {
         Indicator::Healthy => dot(widgets::status_ink(p, "connected")),
         Indicator::Unreachable => dot(widgets::status_ink(p, "failed")),
         Indicator::Unknown => dot(p.icon_faint),
-        Indicator::Auth => slot().label_static(t!("server.status.authentication")).child(icon(&ic::LOCK, 12.0).color(p.icon_muted)),
+        Indicator::Auth => slot().label_static(t!("server.status.authentication")).child(icon(opencode_ui::m3_icons::map_icon(&ic::LOCK), 12.0).color(p.icon_muted)),
         Indicator::Connecting => slot().label_static(t!("server.status.connecting")).child(rune_kit::Loader::new().size(12.0).build(&kit(p))),
-        Indicator::Incompatible => icon(&ic::WARNING, 16.0).color(p.v1_icon_warning),
+        Indicator::Incompatible => icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), 16.0).color(p.v1_icon_warning),
     }
 }
 

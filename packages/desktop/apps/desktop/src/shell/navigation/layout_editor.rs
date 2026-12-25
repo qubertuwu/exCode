@@ -306,7 +306,7 @@ pub(crate) fn view_impl(s: &App, p: &Pal, cx: &Cx<App>) -> Vec<El> {
                 tx.instant();
                 super::state_mut(s).layout_editor = Some(RowLayout::default());
             })
-            .child(icon(&ic::RESET, 14.0).color(p.icon_muted))
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::RESET), 14.0).color(p.icon_muted))
             .child(text(t!("navigation.layout.reset")).font(UI).color(p.muted))
     });
 

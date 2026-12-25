@@ -185,19 +185,14 @@ fn row_status(m: &TabMeta<'_>) -> Option<TabItemStatus> {
     if m.muted {
         return None;
     }
-    m.raw_mark
-        .filter(|st| !m.active || matches!(st, TabItemStatus::Busy | TabItemStatus::Attention))
+    m.raw_mark.filter(|st| matches!(st, TabItemStatus::Busy))
 }
 
-/// What a status draws in a row's slot: the busy glyph, or a status dot.
+/// What a status draws in a row's slot: only an active working session keeps an indicator.
 pub(crate) fn status_mark(p: &Pal, status: TabItemStatus) -> El {
-    use session_view::style::{DOT, Dot, status_dot};
     match status {
         TabItemStatus::Busy => session_view::style::tab_busy_glyph(&crate::palette::kit(p), 14.0),
-        TabItemStatus::Attention => status_dot(p, Dot::Attention, DOT),
-        TabItemStatus::Unread => status_dot(p, Dot::Unread, DOT),
-        TabItemStatus::Failed => status_dot(p, Dot::Failed, DOT),
-        TabItemStatus::Saved => icon(&ic::CHECK, 14.0).color(p.success),
+        _ => el().key("status-none").size(0.0, 0.0),
     }
 }
 
@@ -456,12 +451,8 @@ fn build_pill(
             };
             let hover_clear = (end_clear + actions_clear(count) - in_flow).max(rest_clear);
             let layer = |key: &'static str, clear: f32| {
-                let lane = row().key(key).pin(Some(0.0), Some(0.0), Some(clear), Some(0.0)).center_y();
-                if clear > 0.0 {
-                    lane.clip_fade_x_linear(0.0, TITLE_FADE).child(make_label().truncate_fade_width(0.0).mr(-clear))
-                } else {
-                    lane.child(make_label().truncate_fade_width(TITLE_FADE / font.size))
-                }
+                row().key(key).pin(Some(0.0), Some(0.0), Some(clear), Some(0.0)).center_y()
+                    .child(make_label().truncate())
             };
             let title = el().key("title").grow(1.0).shrink().min_w(0.0).h_full();
             if always_acts {
@@ -471,14 +462,14 @@ fn build_pill(
             }
         }
         None if show_draft || m.heard.is_some() => {
-            row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y().child(make_label().truncate_fade_width(TITLE_FADE / font.size))
+            row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y().child(make_label().truncate())
         }
         None if has_mark || drag_count.is_some() || hover_none => {
             row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y().mr(mark_clear)
-                .clip_fade_x_linear(0.0, TITLE_FADE).child(make_label().truncate_fade_width(0.0).mr(-mark_clear))
+                .child(make_label().truncate())
         }
         None if preview_only => {
-            row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y().child(make_label().truncate_fade_width(TITLE_FADE / font.size))
+            row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y().child(make_label().truncate())
         }
         None => {
             // Status-free, same-direction rows whose title conservatively cannot reach
@@ -492,12 +483,12 @@ fn build_pill(
                 && rune::text::measure(&m.face.title, &[], font, None).0 <= clear_w
             {
                 row().key("title").grow(1.0).shrink().min_w(0.0).h_full().pr(END_CLEAR).center_y()
-                    .child(make_label().truncate_fade_width(TITLE_FADE / font.size))
+                    .child(make_label().truncate())
             } else {
                 let rest = row().key("rest").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).center_y()
-                    .child(make_label().truncate_fade_width(TITLE_FADE / font.size)).group_opacity(1.0, 0.0);
+                    .child(make_label().truncate()).group_opacity(1.0, 0.0);
                 let hov = row().key("emph").pin(Some(0.0), Some(0.0), Some(END_CLEAR), Some(0.0)).center_y()
-                    .clip_fade_x_linear(0.0, TITLE_FADE).child(make_label().truncate_fade_width(0.0).mr(-END_CLEAR)).group_opacity(0.0, 1.0);
+                    .child(make_label().truncate()).group_opacity(0.0, 1.0);
                 el().key("title").grow(1.0).shrink().min_w(0.0).h_full().child(rest).child(hov)
             }
         }
@@ -525,7 +516,7 @@ fn build_pill(
                 .hover(p.hover)
                 .press(p.pressed)
                 .on_press(move |s: &mut App, tx: &mut Tx| s.close_tab_animated(&close_uid, tx))
-                .child(icon(&ic::XMARK_SMALL, 14.0).color(p.icon_muted));
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 14.0).color(p.icon_muted));
             match (hover_none, status) {
                 (true, Some(st)) => Some(cut(
                     side_by_side_slot("tail", st, close.instant_changes()).pin(

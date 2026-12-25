@@ -93,7 +93,7 @@ fn server_row(s: &App, p: &Pal, v: &ServerView, selected: bool, collapsed: bool)
         .radius(4.0)
         .center()
         .opacity(if can_toggle { 1.0 } else { 0.4 })
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted).icon_rotation(if collapsed || !can_toggle { -std::f32::consts::FRAC_PI_2 } else { 0.0 }).mirror_in_rtl().motion(TURN));
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted).icon_rotation(if collapsed || !can_toggle { -std::f32::consts::FRAC_PI_2 } else { 0.0 }).mirror_in_rtl().motion(TURN));
     let chevron = if can_toggle {
         chevron.hover(p.hover).expanded(!collapsed).on_press(move |_: &mut App, tx: &mut Tx| home_state::toggle_collapsed(&chevron_key, tx))
     } else {
@@ -181,9 +181,9 @@ fn indicator(p: &Pal, mark: Indicator) -> El {
         Indicator::Healthy => dot(crate::widgets::status_ink(p, "connected")),
         Indicator::Unreachable => dot(crate::widgets::status_ink(p, "failed")),
         Indicator::Unknown => dot(p.icon_faint),
-        Indicator::Auth => row().key("lock").w(6.0).h(14.0).center().role("status").label_static(t!("server.status.authentication")).child(icon(&ic::LOCK, 14.0).color(p.icon_muted)),
+        Indicator::Auth => row().key("lock").w(6.0).h(14.0).center().role("status").label_static(t!("server.status.authentication")).child(icon(opencode_ui::m3_icons::map_icon(&ic::LOCK), 14.0).color(p.icon_muted)),
         Indicator::Connecting => row().key("loader").w(6.0).h(14.0).center().role("status").label_static(t!("server.status.connecting")).child(rune_kit::Loader::new().size(12.0).build(&crate::palette::kit(p))),
-        Indicator::Incompatible => icon(&ic::WARNING, 14.0).key("warning").color(token("icon-warning-base", p.v1_icon_warning)),
+        Indicator::Incompatible => icon(opencode_ui::m3_icons::map_icon(&ic::WARNING), 14.0).key("warning").color(token("icon-warning-base", p.v1_icon_warning)),
     }
 }
 

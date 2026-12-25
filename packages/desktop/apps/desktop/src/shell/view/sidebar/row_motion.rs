@@ -10,13 +10,13 @@ use rune::{Spring, SpringPair, Transition};
 /// never bouncy.
 pub(crate) const GLIDE: Spring = Spring::new(0.26, 0.0);
 
-/// A row fading in where it lands or out where it was, with a slight 0.96 scale; nothing under
+/// A row fading in where it lands or out where it was, with a slight 0.94 scale; nothing under
 /// Reduce Motion.
 pub(crate) fn fade(reduced_motion: bool) -> Transition {
     if reduced_motion {
         return Transition::none();
     }
-    Transition::scale(0.96).springs(SpringPair::new(Spring::new(0.22, 0.0), Spring::new(0.20, 0.0)))
+    Transition::scale(0.94).springs(SpringPair::new(Spring::new(0.28, 0.72), Spring::new(0.28, 0.72)))
 }
 
 /// A section's rows folding shut or open, in either sort: a soft wipe from the top while they

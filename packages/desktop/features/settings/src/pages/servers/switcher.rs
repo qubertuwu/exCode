@@ -46,7 +46,7 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> Option<El>
                 .child(row().size(16.0, 16.0).center().child(mark))
                 .child(text(t!("settings.server.switcher.label")).font(rune::TextStyle { weight: 440.0, ..font }).color(ink))
                 .child(text(name).font(font).color(color).truncate().shrink().min_w(0.0))
-                .child(rune::icon(&ic::CHEVRON_DOWN, 16.0).color(chevron))
+                .child(rune::icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(chevron))
         })
         .build(&kit(p))
         .menu_button("settings-server-switcher", |s: &mut H, tx: &mut Tx| open_menu(s, tx))

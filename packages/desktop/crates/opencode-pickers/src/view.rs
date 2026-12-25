@@ -108,10 +108,25 @@ pub fn model_trigger_badge<S: PickerHost>(s: &S, model_key: &str) -> Option<(Str
 
 #[inline(never)]
 fn trigger_button(p: &Pal, kind: Kind, label: &str, color: Color, chevron: bool, open: bool) -> El {
-    let label = text(label.to_owned())
-        .font(BUTTON)
-        .color(if open { p.text } else { color })
-        .truncate_fade();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let label = if kind == Kind::Effort {
+        row().key("effort-badge").h(18.0).px(6.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
+            .fill(if m3 { p.on_secondary_container.alpha(0.14) } else { p.layer2 })
+            .border(if m3 { 0.0 } else { 0.5 }, if m3 { Color::TRANSPARENT } else { p.border })
+            .center()
+            .child(
+                text(label.to_owned())
+                    .font(rune::TextStyle::new(11.0, 530.0).lh(14.0))
+                    .color(if m3 { p.on_secondary_container } else if open { p.text } else { color })
+                    .truncate(),
+            )
+    } else {
+        let m3_color = if kind == Kind::Agent { p.icon_contrast } else { p.on_secondary_container };
+        text(label.to_owned())
+            .font(BUTTON)
+            .color(if m3 { m3_color } else if open { p.text } else { color })
+            .truncate()
+    };
     crate::chrome::ghost_with(p, kind.key(), label, chevron, open)
 }
 
@@ -161,16 +176,16 @@ fn model_trigger_button(knobs: &rune_knobs::Knobs, p: &Pal, parts: ModelTriggerP
     let name = text(model.to_owned())
         .key("model-name")
         .font(font)
-        .color(p.muted)
+        .color(if opencode_ui::excode_style::is_material_you() { p.on_secondary_container } else { p.muted })
         .shrink()
-        .truncate_fade();
+        .truncate();
     let maker = |words: &str| {
         text(words.to_owned())
             .key("model-provider")
             .font(font)
-            .color(p.faint)
+            .color(if opencode_ui::excode_style::is_material_you() { p.on_secondary_container.alpha(0.72) } else { p.faint })
             .shrink()
-            .truncate_fade()
+            .truncate()
     };
     let label = row().key("model-label").shrink().min_w(0.0).center_y();
     let label = match (path, provider) {
@@ -199,8 +214,11 @@ fn model_trigger_button(knobs: &rune_knobs::Knobs, p: &Pal, parts: ModelTriggerP
     };
     let body = match badge {
         Some((words, danger)) => {
+            let m3 = opencode_ui::excode_style::is_material_you();
             let (fill, border, ink) = if danger {
                 (p.danger_bg, p.danger_border, p.danger)
+            } else if m3 {
+                (p.on_secondary_container.alpha(0.14), Color::TRANSPARENT, p.on_secondary_container)
             } else {
                 (p.layer2, p.border, p.muted)
             };
@@ -208,10 +226,11 @@ fn model_trigger_button(knobs: &rune_knobs::Knobs, p: &Pal, parts: ModelTriggerP
                 .key("model-trigger-badge")
                 .role("status")
                 .label(words.to_owned())
-                .h(16.0)
-                .px(4.0)
+                .h(18.0)
+                .px(6.0)
+                .py(2.0)
                 .center()
-                .radius(2.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
                 .fill(fill)
                 .border(0.5, border)
                 .child(
@@ -394,7 +413,7 @@ fn wrap_button_face(
             rune::HasPopup::Menu
         })
         .expanded(open_here)
-        .motion(Spring::NONE);
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) });
     if open_here && kind != Kind::Model {
         button = button.fill(p.pressed).hover(Color::TRANSPARENT);
     }
@@ -441,11 +460,11 @@ fn agent_icon_face(p: &Pal, name: &str, open_here: bool, uses_drawer: bool) -> E
         })
         .expanded(open_here)
         .size(28.0, 28.0)
-        .radius(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center()
-        .motion(Spring::NONE)
+        .motion(if opencode_ui::odometer::reduced_motion() { Spring::NONE } else { Spring::new(0.28, 0.62) })
         .focus_inset(p)
-        .child(icon(&ic::BRAIN, 16.0).color(if open_here { p.icon } else { p.icon_muted }))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::BRAIN), 16.0).color(if open_here { p.icon } else { p.icon_muted }))
         .press_on_down();
     if open_here {
         b.fill(p.pressed)
@@ -675,7 +694,7 @@ fn picker_item_opt(
         };
         o = o
             .role("menuitem")
-            .lead(icon(&ic::PLUS, 16.0).color(p.icon_muted))
+            .lead(icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), 16.0).color(p.icon_muted))
             .trailing(
                 opencode_ui::keycap::chord(
                     p,

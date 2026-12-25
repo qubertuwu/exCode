@@ -682,16 +682,14 @@ fn toggle<S: TimelineHost>(p: &Pal, session: &str, id: &str, open: bool) -> El {
         .h(24.0)
         .gap(2.0)
         .center_y()
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::ROW)
         .cursor(rune::Cursor::Pointer)
         .wheel_passes_below()
         .focus_default(p)
         .hover_group_focus()
-        // The label and the chevron flip in the press's frame.
-        .instant_changes()
         .on_press(move |s: &mut S, tx: &mut Tx| press_impl(s, &session, &id, tx))
         .child(text(label).font(UI_MED).min_w(label_w).color(p.muted).group_color(p.text))
-        .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted).icon_rotation(if open { std::f32::consts::PI } else { 0.0 }).motion(rune::Spring::NONE))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted).icon_rotation(if open { std::f32::consts::PI } else { 0.0 }).motion(if opencode_ui::odometer::reduced_motion() { rune::Spring::NONE } else { rune::Spring::new(0.24, 0.75) }))
 }
 
 /// Choose the anchor from the last drawn frame. Reading both rectangles

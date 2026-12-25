@@ -160,7 +160,7 @@ pub(super) fn colors<H: SettingsHost + 'static>(p: &Pal, x: &Project) -> El {
         };
         let swatch = swatch
             .child(tile(p, "", i, 20.0, 11.0))
-            .children(selected.then(|| row().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).center().child(icon(&ic::CHECK, 16.0).color(p.icon_contrast))));
+            .children(selected.then(|| row().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).center().child(icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 16.0).color(p.icon_contrast))));
         r.child(swatch)
     })
 }

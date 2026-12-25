@@ -29,6 +29,13 @@ pub fn button(label: impl Into<String>, variant: ButtonVariant) -> Button {
 #[inline(never)]
 #[allow(deprecated)]
 fn button_inner(label: String, variant: ButtonVariant) -> Button {
+    if crate::excode_style::is_material_you() {
+        let m3_label = TextStyle::new(13.5, 500.0).lh(18.0).tracking(0.1);
+        return Button::new(label.clone())
+            .variant(variant)
+            .control_size(rune_kit::ControlSize::Regular)
+            .label_with(move |_font, ink| text(label).key("label").font(m3_label).color(ink));
+    }
     Button::new(label.clone())
         .variant(variant)
         .size(rune_kit::ButtonSize::Normal)
@@ -188,16 +195,17 @@ pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     let fill = if crate::excode_style::is_liquid_glass() {
         p.layer1
     } else if crate::excode_style::is_material_you() {
-        p.layer3
+        p.layer2
     } else {
         match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base }
     };
-    let card = col().role("dialog").radius(if crate::excode_style::is_liquid_glass() { 20.0 } else if crate::excode_style::is_material_you() { 20.0 } else { crate::excode_style::panel_radius(12.0) }).fill(fill).elevate(p.overlay)
-        .motion(rune::Spring::NONE);
-    if crate::excode_style::is_material_you() {
-        crate::excode_fx::m3_surface(card, 20.0, p.accent, p.dark)
-    } else if crate::excode_style::is_liquid_glass() {
-        crate::excode_fx::glass_surface(card, 20.0, p.dark, crate::excode_style::glass_tinted(), p.accent)
+    let radius = crate::excode_style::panel_radius(12.0);
+    let mut card = col().role("dialog").radius(radius).fill(fill).motion(rune::Spring::NONE);
+    if !crate::excode_style::is_liquid_glass() {
+        card = card.elevate(p.overlay);
+    }
+    if crate::excode_style::is_liquid_glass() {
+        crate::excode_fx::glass_popover_surface(card, radius, p.dark)
     } else {
         card
     }
@@ -218,61 +226,122 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 pub fn submit_button(p: &Pal, live: bool) -> El {
     if crate::excode_style::is_material_you() {
         let size = crate::excode_fx::submit_size();
+        let fab_r = crate::excode_style::m3_fab_radius();
+        if !live {
+            // M3 Disabled Expressive FAB: subtle tonal `secondaryContainer` surface.
+            if crate::excode_style::m3_button_style().lobes().is_some() {
+                let b = crate::excode_fx::m3_cookie_button(
+                    el()
+                        .key("submit")
+                        .role("button")
+                        .size(size, size)
+                        .center()
+                        .fill(Color::TRANSPARENT)
+                        .disabled(true)
+                        .focusable(false),
+                    p.row_active,
+                    p.row_active,
+                    p.dark,
+                    10.0,
+                );
+                return not_allowed(b, true);
+            }
+            let b = el()
+                .key("submit")
+                .role("button")
+                .size(size, size)
+                .radius(fab_r)
+                .center()
+                .fill(p.row_active)
+                .disabled(true)
+                .focusable(false);
+            return not_allowed(b, true);
+        }
+        if crate::excode_style::m3_button_style().lobes().is_some() {
+            // No rectangular box_shadow on scalloped cookie (avoids square shadow box around cookie).
+            let b = crate::excode_fx::m3_cookie_button(
+                crate::excode_fx::interactive_pill(
+                    el()
+                        .key("submit")
+                        .role("button")
+                        .size(size, size)
+                        .center()
+                        .fill(Color::TRANSPARENT),
+                ),
+                p.q.submit,
+                p.accent,
+                p.dark,
+                10.0,
+            );
+            return b.focus_default(p);
+        }
+        let fab_shadow = Shadow {
+            y: 3.0,
+            blur: 8.0,
+            color: Color::BLACK.alpha(if p.dark { 0.34 } else { 0.16 }),
+            ..Shadow::default()
+        };
+        // Authentic Google M3 FAB: 16dp rounded-square `primaryContainer` + Level 3 elevation.
+        let hover_fill = crate::palette::over(p.q.submit, p.q.submit_text, 0.08);
+        let press_fill = crate::palette::over(p.q.submit, p.q.submit_text, 0.12);
         let b = crate::excode_fx::m3_surface(
             crate::excode_fx::interactive_pill(
                 el()
                     .key("submit")
                     .role("button")
                     .size(size, size)
-                    .radius(999.0)
+                    .radius(fab_r)
                     .center()
                     .fill(p.q.submit)
-                    .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
-                    .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
-                    .elevate(p.raised),
+                    .hover(hover_fill)
+                    .press(press_fill)
+                    .box_shadow(fab_shadow),
             ),
-            999.0,
+            fab_r,
             p.accent,
             p.dark,
         );
-        if !live {
-            return not_allowed(b.disabled(true).focusable(false), true);
-        }
         return b.focus_default(p);
     }
     if crate::excode_style::is_liquid_glass() {
         let size = crate::excode_fx::submit_size();
-        let b = crate::excode_fx::glass_surface(
-            crate::excode_fx::interactive_pill(
-                el()
-                    .key("submit")
-                    .role("button")
-                    .size(size, size)
-                    .radius(999.0)
-                    .center()
-                    .fill(p.q.submit)
-                    .hover(crate::palette::over(p.q.submit, p.q.submit_text, 0.08))
-                    .press(crate::palette::over(p.q.submit, p.q.submit_text, 0.12))
-                    .elevate(p.raised),
-            ),
-            999.0,
-            p.dark,
-            crate::excode_style::glass_tinted(),
-            p.accent,
-        );
         if !live {
-            return not_allowed(b.disabled(true).focusable(false), true);
+            let muted_lens = el()
+                .key("submit")
+                .role("button")
+                .size(size, size)
+                .radius(999.0)
+                .center()
+                .disabled(true)
+                .focusable(false);
+            let b = crate::excode_fx::glass_surface(muted_lens, 999.0, p.dark, crate::excode_style::glass_tinted(), p.accent);
+            return not_allowed(b, true);
         }
-        return b.focus_default(p);
+        let lens = crate::excode_fx::interactive_pill(
+            el()
+                .key("submit")
+                .role("button")
+                .size(size, size)
+                .radius(999.0)
+                .center()
+                .fill(p.q.submit)
+                .hover(p.hover)
+                .press(p.pressed),
+        );
+        return crate::excode_fx::glass_accent_surface(lens, 999.0, p.dark, crate::excode_style::glass_tinted(), p.q.submit)
+            .focus_default(p);
     }
-    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(6.0).center(), p, live)
+    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(crate::excode_style::radius::PILL).center(), p, live)
 }
 
 /// Foreground ink for [`submit_button`] / [`submit_surface`] against `surface`: blends to 40%
 /// when disabled, matching `.opacity(0.4)` without allocating an isolated GPU layer.
 pub fn submit_ink(p: &Pal, surface: Color, live: bool) -> Color {
-    if crate::excode_style::is_material_you() || crate::excode_style::is_liquid_glass() {
-        return p.q.submit_text;
+    if crate::excode_style::is_liquid_glass() {
+        return if live { p.text } else { p.text.alpha(0.38) };
+    }
+    if crate::excode_style::is_material_you() {
+        return if live { p.q.submit_text } else { p.text.alpha(0.38) };
     }
     if live { p.q.submit_text } else { crate::palette::over(surface, p.q.submit_text, 0.4) }
 }

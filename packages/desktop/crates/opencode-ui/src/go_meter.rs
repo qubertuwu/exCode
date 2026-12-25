@@ -253,7 +253,7 @@ fn trigger_shell(p: &Pal, key: &'static str, go: &GoUsage, now_ms: i64, open: bo
         .px(8.0)
         .gap(6.0)
         .center_y()
-        .radius(4.0)
+        .radius(crate::excode_style::control_radius(4.0))
         .focusable(true)
         .focus_inset(p)
         .fill(if open { p.hover } else { rune::Color::TRANSPARENT })
@@ -295,7 +295,7 @@ fn track(p: &Pal, percent: f64, limited: bool) -> El {
     let frac = percent_frac(percent) as f32;
     let fill = if limited { p.v2.danger.fg } else { p.v2.bg_inverse };
     let bar_w = (POPOVER_MIN_W - 24.0).max(120.0);
-    el().key("track").w_full().h(8.0).radius(2.0).fill(p.layer3).clip_soft(0.0).child(
+    el().key("track").w_full().h(8.0).radius(crate::excode_style::radius::PILL).fill(p.layer3).clip_soft(0.0).child(
         el().key("fill").w((bar_w * frac).round()).h(8.0).fill(fill),
     )
 }

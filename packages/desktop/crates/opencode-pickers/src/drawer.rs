@@ -142,7 +142,7 @@ fn provider_inner(s: &dyn provider_ops::ProviderOps, p: &Pal, items: &[Item], se
         first.heading.clone()
     };
     let chevron = opencode_ui::style::turn_icon(
-        icon(&ic::CHEVRON_DOWN, 14.0).key("chevron").color(p.icon_muted),
+        icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).key("chevron").color(p.icon_muted),
         if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 },
     )
     .mirror_in_rtl()
@@ -198,7 +198,7 @@ fn provider_inner(s: &dyn provider_ops::ProviderOps, p: &Pal, items: &[Item], se
                         .child(text(item.label.clone()).font(ROW).color(p.text).truncate().shrink().min_w(0.0))
                         // The drawer leaves Favorites out, so every favorite shows its star here.
                         .children(starred.then(|| super::dialog::favorite_star(p))))
-                    .children((item.key == selected).then(|| icon(&ic::CHECK, 14.0).color(p.icon)));
+                    .children((item.key == selected).then(|| icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 14.0).color(p.icon)));
                 if starred {
                     opt = opt.description_static(opencode_i18n::t!("rune.model.favorited"));
                 }
@@ -289,7 +289,7 @@ fn menu<S: PickerHost>(s: &S, p: &Pal, kind: Kind) -> El {
                     .hover(if on { rune::Color::TRANSPARENT } else { p.hover })
                     .on_press(move |s: &mut S, tx: &mut Tx| s.choose_picker_tx(&pick, tx))
                     .child(text(item.label.clone()).font(MENU).color(p.text).truncate().grow(1.0).shrink().min_w(0.0))
-                    .children(on.then(|| icon(&ic::CHECK, 16.0).color(p.icon_muted).ml(4.0))),
+                    .children(on.then(|| icon(opencode_ui::m3_icons::map_icon(&ic::CHECK), 16.0).color(p.icon_muted).ml(4.0))),
             )
         },
     );

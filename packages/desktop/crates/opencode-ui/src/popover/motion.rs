@@ -1,7 +1,7 @@
 //! How every popover opens and closes: the ⌥⇧⌘K Popover knobs. [`super::place`] gives the surface
 //! its entrance and exit from them, and the commits that open and close a popover go through
 //! [`opening`] and [`closing`]. By default a popover grows out of the control that opened it
-//! in 0.12 s and is gone in the frame it closes (Kit, t1150).
+//! in 0.24 s and shrinks away with a soft spring.
 
 use rune::{Align, Side, Spring, SpringPair, Transition, Tx, Vec2};
 use rune_knobs::{Group, Knob, Knobs, Preset};
@@ -10,13 +10,13 @@ pub const OPEN: Knob = Knob::choice("Popover open", &["Instant", "Fade", "Grow f
     .label("Open")
     .about("How a popover appears")
     .hints(&["Whole in the frame it opens", "Fades in where it sits", "Grows out of its trigger, fading in", "Slides out from its trigger, fading in"]);
-pub const CLOSE: Knob = Knob::choice("Popover close", &["Instant", "Fade", "Shrink"], 0)
+pub const CLOSE: Knob = Knob::choice("Popover close", &["Instant", "Fade", "Shrink"], 2)
     .label("Close")
     .about("How a popover goes away")
     .hints(&["Gone in the frame it closes", "Fades out where it sits", "Shrinks toward its trigger, fading out"]);
-pub const DURATION: Knob = Knob::new("Popover duration", 0.05, 0.5, 0.12).step(0.01).label("Duration").about("Seconds to open; closing takes 80%");
-pub const BOUNCE: Knob = Knob::new("Popover bounce", 0.0, 0.4, 0.0).step(0.01).label("Bounce").about("Spring bounce as it opens and closes");
-pub const SCALE: Knob = Knob::new("Popover scale", 0.9, 1.0, 0.96).step(0.01).label("Grow from").about("Starting scale for Grow and Shrink");
+pub const DURATION: Knob = Knob::new("Popover duration", 0.05, 0.5, 0.24).step(0.01).label("Duration").about("Seconds to open; closing takes 80%");
+pub const BOUNCE: Knob = Knob::new("Popover bounce", 0.0, 1.0, 0.68).step(0.01).label("Bounce").about("Spring bounce as it opens and closes");
+pub const SCALE: Knob = Knob::new("Popover scale", 0.9, 1.0, 0.92).step(0.01).label("Grow from").about("Starting scale for Grow and Shrink");
 pub const DISTANCE: Knob = Knob::new("Popover distance", 0.0, 16.0, 6.0).step(1.0).label("Slide distance").about("Points a slide travels from its trigger");
 
 pub const SLIDE: Knob = Knob::new("Highlight slide", 0.0, 0.3, 0.1).step(0.01).label("Highlight slide").about("Seconds the lit row's fill takes to move");

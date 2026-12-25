@@ -92,7 +92,7 @@ pub(super) fn titlebar(s: &App, p: &Pal, cx: &mut Cx<App>) -> Option<El> {
         .height(chrome.row_h)
         .top_padding(chrome.row_pad)
         .leading_padding(leading_pad(top, chrome.caption_row, insets.leading, s.effective_zoom_for(cx.system_text_scale())))
-        .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else if opencode_ui::excode_style::is_material_you() { p.bg_base } else { p.bg_deep })
+        .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else { p.bg_deep })
         // Right to left the row runs from the caption buttons, which stay on the right
         // (`titlebar.tsx:192`), as the traffic lights stay on the left.
         .direction(ui_direction());
@@ -215,20 +215,41 @@ fn leading_pad(top: bool, caption_row: bool, lights: f32, zoom: f32) -> f32 {
 /// A titlebar icon button (`IconButton` ghost-muted large, `!w-9`): 36 × 28, the hover wash,
 /// a press brightening the icon to base ink, and the pressed wash with base ink while `pressed`.
 fn nav_button(p: &Pal, key: &str, label: &str, glyph: &'static Icon, pressed: bool) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let r = opencode_ui::excode_style::control_radius(6.0);
+    let w = if m3 { 36.0 } else if glass { 32.0 } else { 36.0 };
+    let h = if m3 { 32.0 } else { 28.0 };
+    let active_ink = if m3 { p.on_secondary_container } else { p.icon };
+    let glyph = opencode_ui::m3_icons::map_icon(glyph);
     let b = row()
         .key(key.to_owned())
         .role("button")
         .label(label.to_owned())
-        .size(36.0, 28.0)
-        .radius(opencode_ui::excode_style::control_radius(6.0))
+        .size(w, h)
+        .radius(r)
         .focus_inset(p)
         .center()
         .hover(if pressed { rune::Color::TRANSPARENT } else { p.hover })
-        // `ghost-muted`'s `:active` brightens the icon to `icon-base`; its pressed wash loses to the
-        // hover rule, whose `:not([data-expanded])` makes it the more specific, so the hover wash stays.
-        .press_color(p.icon)
-        .child(icon(glyph, 16.0).color(if pressed { p.icon } else { p.icon_muted }));
-    if pressed { b.fill(p.row_active) } else { b }
+        .press(p.pressed)
+        .press_color(active_ink)
+        .child(icon(glyph, if m3 { 20.0 } else { 16.0 }).color(if pressed { active_ink } else { p.icon_muted }));
+    // M3 Standard / Tonal Toggle Icon Button: transparent at rest, M3 Expressive Cookie when active.
+    let b = if pressed && !m3 {
+        b.fill(p.row_active)
+    } else {
+        b
+    };
+    let b = opencode_ui::excode_fx::interactive_pill(b);
+    if pressed && glass {
+        opencode_ui::excode_fx::glass_surface(b, opencode_ui::excode_style::radius::PILL, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+    } else if pressed && m3 {
+        opencode_ui::excode_fx::m3_cookie_button(b, p.row_active, p.accent, p.dark, 10.0)
+    } else if m3 {
+        opencode_ui::excode_fx::m3_surface(b, r, p.accent, p.dark)
+    } else {
+        b
+    }
 }
 
 fn automations_button(p: &Pal, open: bool) -> El {
@@ -261,23 +282,31 @@ fn search_button(p: &Pal, label: &'static str) -> El {
 /// `+` after the last tab (`RecentlyClosedTabsMenu`'s trigger, 28 × 28): a new session tab, and
 /// on a right-click the Recently closed menu.
 fn new_button(p: &Pal) -> El {
-    row()
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let skinned = m3 || opencode_ui::excode_style::is_liquid_glass();
+    let b = row()
         .key("new")
         .role("button")
         .label_static(t!("command.session.new"))
-        .size(28.0, 28.0)
+        .size(if m3 { 36.0 } else if skinned { 32.0 } else { 28.0 }, if m3 { 32.0 } else { 28.0 })
         .radius(opencode_ui::excode_style::pill_or(6.0))
         .focus_inset(p)
         .center()
         .hover(p.hover)
-        // As `nav_button`: pressed, the icon brightens and the hover wash stays.
+        .press(p.pressed)
         .press_color(p.icon)
         .help(t!("command.session.new")).help_keys(crate::keymap::Bind::TabNew.keycaps())
         .matched(NAV_NEW).matched_crop().motion(GLIDE)
         .preserve_focus_on_press(true)
         .on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
         .on_secondary_press(|s: &mut App, press: rune::PointerPress, tx: &mut Tx| crate::recently_closed::open(s, press, tx))
-        .child(icon(&ic::PLUS, 16.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::PLUS), if m3 { 20.0 } else { 16.0 }).color(p.icon_muted));
+    let b = opencode_ui::excode_fx::interactive_pill(b);
+    if m3 {
+        opencode_ui::excode_fx::m3_cookie_button(b, p.layer2, p.accent, p.dark, 10.0)
+    } else {
+        b
+    }
 }
 
 /// A width at which `tabs` titlebar tabs, the gaps between them and the + after them all fit

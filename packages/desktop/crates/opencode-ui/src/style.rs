@@ -17,7 +17,7 @@ pub const HOVER_FADE: Anim = Anim::INSTANT;
 pub const UI: TextStyle = TextStyle::new(13.0, 440.0).lh(16.0).tracking(-0.04);
 pub const UI_MED: TextStyle = TextStyle::new(13.0, 530.0).lh(16.0).tracking(-0.04);
 pub const UI_SMALL: TextStyle = TextStyle::new(12.0, 440.0).lh(16.0);
-pub const MD: TextStyle = TextStyle::new(14.0, 440.0).lh(22.4);
+pub const MD: TextStyle = TextStyle::new(14.5, 440.0).lh(22.475);
 pub const BUBBLE: TextStyle = TextStyle::new(14.0, 440.0).lh(21.0);
 pub const H1: TextStyle = TextStyle::new(17.0, 600.0).lh(24.0);
 pub const H2: TextStyle = TextStyle::new(15.0, 600.0).lh(24.0);
@@ -144,12 +144,12 @@ pub const DOCK_W: f32 = CONTENT_W + 2.0 * DOCK_SIDE;
 /// Desktop's composer radius (`rounded-xl`, 10 px); the egg's paddle grows from it.
 pub const COMPOSER_RADIUS: f32 = 10.0;
 pub fn composer_radius() -> f32 { crate::excode_style::composer_radius(COMPOSER_RADIUS) }
-pub fn popup_radius() -> f32 {
-    if crate::excode_style::is_liquid_glass() { 18.0 } else { crate::excode_style::panel_radius(6.0) }
-}
+pub fn popup_radius() -> f32 { crate::excode_style::panel_radius(6.0) }
 pub fn row_radius() -> f32 { crate::excode_style::row_radius(4.0) }
-/// Composer background fill: `layer1` in dark mode, `bg_base` in light mode.
-pub fn composer_fill(p: &Pal) -> Color { if p.dark { p.layer1 } else { p.bg_base } }
+/// Composer background fill: `surfaceContainerHigh` (`layer2`) on dark/M3/Glass, `bg_base` on light Original.
+pub fn composer_fill(p: &Pal) -> Color {
+    if p.dark || crate::excode_style::is_material_you() || crate::excode_style::is_liquid_glass() { p.layer2 } else { p.bg_base }
+}
 
 /// Shared outline quote glyph used by quote buttons and quote cards.
 pub static OUTLINE_QUOTE: Icon = Icon {
@@ -481,10 +481,15 @@ fn hit_bg(p: &Pal) -> Color {
 /// selection colour (`quote-highlight.css`).
 pub fn markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
     let k = &crate::palette::kit(p);
+    let ink = if color == p.text {
+        if p.dark { Color::srgb_u8(243, 244, 246) } else { Color::srgb_u8(17, 24, 39) }
+    } else {
+        color
+    };
     let readable = p.readable;
     let [h1, h2, h3, h4] = md_headings();
     let md = MarkdownStyle::from_kit(k)
-        .text(color)
+        .text(ink)
         .muted(p.muted)
         .link(p.accent)
         .link_underline(Color::TRANSPARENT)
@@ -497,7 +502,7 @@ pub fn markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
         // row stand 24 apart (`markdown.css:486-488`, `pre { margin: 12px 0 24px }`).
         // Code no token colours: Pierre's `editor.foreground`, the v1 `text-base`.
         .code_block_text(p.syntax.parameter)
-        .code_block_radius(if crate::excode_style::is_liquid_glass() { 18.0 } else if crate::excode_style::is_material_you() { 20.0 } else { 6.0 })
+        .code_block_radius(crate::excode_style::radius::CARD)
         // A fence no highlighter colours takes `.highlights`' muted text (`markdown.css:276`).
         .plain_code_text(p.muted)
         .shell_code(p.code_bg, p.border_muted, p.text)

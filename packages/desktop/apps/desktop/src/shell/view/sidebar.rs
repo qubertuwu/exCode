@@ -43,86 +43,6 @@ const PEEK_FADE: Spring = Spring::new(0.15, 0.0);
 /// How far a closed panel's contents dim at the end of the flight.
 pub(super) const FADE_FLOOR: f32 = 0.5;
 
-/// Sidebar navigation actions (`data-titlebar-tab-action`): 28pt rows, `px-2 gap-2`,
-/// faint until hovered or pressed, their keys as keycap chips at the row's end on hover or
-/// keyboard focus (`titlebar.tsx` SidebarAction, `recently-closed-tabs-menu.tsx`).
-pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, keys: Vec<String>, pressed: bool) -> El {
-    let glass = opencode_ui::excode_style::is_liquid_glass();
-    let m3 = opencode_ui::excode_style::is_material_you();
-    let fab = key == "new" && (glass || m3);
-    let ink = if fab { if m3 { p.icon_contrast } else { p.text } } else if pressed { p.text } else { p.faint };
-    let group_ink = if m3 && fab { p.icon_contrast } else { p.text };
-    // `text-[13px] leading-[var(--line-height-compact)]` (no negative tracking), fading out where it doesn't fit.
-    let font = TextStyle::new(13.0, 440.0).lh(16.0);
-    let name = || section_head::fade(text(label).font(font).color(ink).group_color(group_ink), font);
-    let r = row()
-        .key(key)
-        .role("button")
-        .label(label)
-        .h(if m3 && fab { 44.0 } else if glass && fab { 40.0 } else { 28.0 })
-        .w_full()
-        .px(if fab { 14.0 } else { 8.0 })
-        .gap(8.0)
-        .center_y()
-        .radius(if fab { 16.0 } else { opencode_ui::excode_style::control_radius(6.0) })
-        .focus_inset(p)
-        .hover_group_focus()
-        .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
-        .press(if fab || pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(group_ink));
-    let r = if fab {
-        let r = if m3 {
-            r.fill(p.bg_accent).elevate(p.raised)
-        } else {
-            r.fill(p.frost)
-        };
-        let r = if m3 {
-            opencode_ui::excode_fx::m3_surface(r, 16.0, p.accent, p.dark)
-        } else {
-            opencode_ui::excode_fx::glass_surface(
-                r,
-                16.0,
-                p.dark,
-                opencode_ui::excode_style::glass_tinted(),
-                p.accent,
-            )
-        };
-        r.press_scale(if m3 { 0.94 } else { 0.95 })
-            .motion(if m3 { Spring::new(0.32, 0.65) } else { Spring::new(0.24, 0.78) })
-    } else if pressed {
-        r.fill(p.row_active)
-    } else {
-        r
-    };
-    if keys.is_empty() {
-        return r.child(name());
-    }
-    // `ms-auto hidden shrink-0 group-hover:block group-focus-visible:block`: the keys take room
-    // only while they show, and the label shortens for them. A group's styles paint and lay
-    // nothing out, so the row holds both layouts and shows one.
-    let whole = Some(0.0);
-    r.child(
-        el().key("name")
-            .grow(1.0)
-            .min_w(0.0)
-            .h(28.0)
-            .child(row().key("rest").pin(whole, whole, whole, whole).center_y().child(name()).group_opacity(1.0, 0.0))
-            .child(
-                // Desktop's keys never shrink, so in a sidebar too narrow for them they run past
-                // the row's end. Here they wrap out of sight instead and the label keeps the row.
-                row().key("keyed")
-                    .pin(whole, whole, whole, whole)
-                    .flex_wrap()
-                    .gap(8.0)
-                    .clip_soft(0.0)
-                    .a11y_hidden()
-                    .group_opacity(0.0, 1.0)
-                    .child(row().grow(1.0).min_w(0.0).h(28.0).center_y().child(name()))
-                    .child(row().key("hint").h(28.0).center_y().child(opencode_ui::keycap::chord(p, &keys, opencode_ui::keycap::Size::Md, opencode_ui::keycap::Tone::Selected))),
-            ),
-    )
-}
-
 /// The docked sidebar: its aside's width moves the panel's edge while its contents keep their
 /// width, pinned to that edge. Top tabs keep the aside at no width, empty.
 ///
@@ -207,11 +127,13 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
         .opacity_motion(inner_fade)
         .child(body)
         .child(dim);
+    let panel_r = opencode_ui::excode_style::panel_radius(20.0);
     if floating {
-        inner = if glass {
-            inner.radius(20.0).elevate(p.floating)
+        inner = if glass || m3 {
+            // Glass uses its own directional contact shadow; M3 uses clean tonal elevation without glass shadows.
+            inner.radius(panel_r)
         } else {
-            inner.radius(20.0).elevate(p.floating)
+            inner.radius(panel_r).box_shadow(p.floating[0]).box_shadow(p.floating[1])
         };
     }
     // Lifted off the panel along its end edge while peeking; omit the shadows while docked
@@ -256,13 +178,11 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let inner = if glass {
         opencode_ui::excode_fx::glass_surface(
             inner,
-            20.0,
+            panel_r,
             p.dark,
             opencode_ui::excode_style::glass_tinted(),
             p.accent,
         )
-    } else if m3 {
-        opencode_ui::excode_fx::m3_surface(inner, 20.0, p.accent, p.dark)
     } else {
         inner
     };
@@ -456,14 +376,15 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
                 .min_h(28.0)
                 .mb(4.0)
                 .gap(4.0)
+                .pr(8.0)
                 .center_y()
                 .children(header_slots_iter.take().unwrap_or_default())
         }))
-        .children(actions_el)
         .children({
             let sections = crate::plugin_host::sidebar_section_slots(s, p);
-            (!sections.is_empty()).then(|| col().key("plugin-sidebar-sections").w_full().mt(10.0).gap(8.0).children(sections))
+            (!sections.is_empty()).then(|| col().key("plugin-sidebar-sections").w_full().mb(12.0).gap(8.0).children(sections))
         })
+        .children(actions_el)
         .children(show_actions.then(|| el().key("tabs-gap").w_full().h(section_head::NAV_GAP)))
         // The history header reads sidebar_w to decide which buttons fit. Its resize must
         // not rebuild the session list, whose rows only need the new layout constraints.
@@ -489,11 +410,13 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
 /// region when no dynamic plugin header slots are mounted so tab switches reuse it whole.
 fn native_header(s: &App, p: &Pal, lights_end: f32, header_slots: Vec<El>) -> El {
     let build_row = |slots: Option<Vec<El>>| {
+        let lights_w = (lights_end - INSET_START).max(0.0);
         row().w_full().h(48.0).mb(2.0).gap(8.0).center_y().window_drag_thresholded()
-            .child(el().key("lights").w((lights_end - INSET_START).max(0.0)).h(28.0))
-            .children(cfg!(target_os = "linux").then(|| crate::app_menu::button(s, p).ml(-2.0)))
+            .children((lights_w > 0.0).then(|| el().key("lights").w(lights_w).h(28.0)))
+            .children(cfg!(target_os = "linux").then(|| crate::app_menu::button(s, p)))
             .child(spacer())
             .children(slots.map(|items| row().key("plugin-sidebar-header").gap(4.0).center_y().no_window_drag().children(items)))
+            .child(spacer())
             .child(el().key("toggle-slot").size(28.0, 28.0))
     };
     if !header_slots.is_empty() {
@@ -507,27 +430,155 @@ fn native_header(s: &App, p: &Pal, lights_end: f32, header_slots: Vec<El>) -> El
 }
 
 fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static str) -> Vec<El> {
-    let new = action_row(p, "new", &ic::EDIT, t!("command.session.new"), crate::keymap::Bind::TabNew.keycaps(), false)
-        .matched(super::titlebar::NAV_NEW).matched_crop().motion(GLIDE)
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let motion = if glass || m3 {
+        opencode_ui::excode_fx::pill_motion()
+    } else {
+        GLIDE
+    };
+    let pill = opencode_ui::excode_style::radius::PILL;
+    let new_radius = if m3 { opencode_ui::excode_style::m3_fab_radius() } else { pill };
+    let new_ink = if glass { p.text } else { p.icon_contrast };
+    let new_font = if m3 {
+        TextStyle::new(14.0, 500.0).lh(20.0).tracking(0.1)
+    } else {
+        TextStyle::new(13.0, 530.0).lh(16.0)
+    };
+    let new_keys = crate::keymap::Bind::TabNew.keycaps();
+    let m3_hover = opencode_ui::palette::over(p.bg_accent, new_ink, 0.08);
+    let m3_press = opencode_ui::palette::over(p.bg_accent, new_ink, 0.12);
+    let new_lead = if m3 {
+        icon(opencode_ui::m3_icons::map_icon(&ic::EDIT), 20.0).color(new_ink)
+    } else {
+        icon(opencode_ui::m3_icons::map_icon(&ic::EDIT), 16.0).color(new_ink)
+    };
+    let mut new_base = row()
+        .key("new")
+        .role("button")
+        .label_static(t!("command.session.new"))
+        .h(if m3 { 48.0 } else { 32.0 })
+        .w_full()
+        .pl(if m3 { 16.0 } else { 12.0 })
+        .pr(if m3 { 20.0 } else { 12.0 })
+        .gap(if m3 { 10.0 } else { 8.0 })
+        .center_y()
+        .radius(new_radius)
+        .fill(p.bg_accent)
+        .focus_inset(p)
+        .hover_group_focus()
+        .hover(if glass { p.accent_hover } else if m3 { m3_hover } else { p.bg_accent.alpha(0.92) })
+        .press(if glass { p.bg_accent } else if m3 { m3_press } else { p.bg_accent.alpha(0.84) })
+        .child(new_lead)
+        .child(section_head::fade(text(t!("command.session.new")).font(new_font).color(new_ink).grow(1.0).shrink().min_w(0.0), new_font))
+        .children((!new_keys.is_empty()).then(|| {
+            el().key("keys").shrink().group_opacity(0.0, 0.85).child(
+                row().gap(2.0).children(new_keys.into_iter().map(|k| {
+                    text(k).font(TextStyle::new(10.0, 500.0).lh(12.0)).color(new_ink).px(4.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL).fill(new_ink.alpha(0.14))
+                })),
+            )
+        }));
+    if m3 {
+        // M3 Extended FAB Level 3 tonal elevation shadow.
+        new_base = new_base.box_shadow(rune::Shadow {
+            y: 2.0,
+            blur: 6.0,
+            color: Color::BLACK.alpha(if p.dark { 0.32 } else { 0.14 }),
+            ..rune::Shadow::default()
+        });
+    }
+    let new = if m3 {
+        opencode_ui::excode_fx::m3_surface(new_base, new_radius, p.accent, p.dark)
+    } else if glass {
+        opencode_ui::excode_fx::glass_accent_surface(new_base, pill, p.dark, opencode_ui::excode_style::glass_tinted(), p.bg_accent)
+    } else {
+        new_base
+    };
+    let new = opencode_ui::excode_fx::interactive_pill(new)
+        .matched(super::titlebar::NAV_NEW).matched_crop().motion(motion)
         .preserve_focus_on_press(true)
         .on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
         .on_secondary_press(|s: &mut App, press, tx| crate::recently_closed::open(s, press, tx));
-    let home = action_row(p, "home", &pinned_area::SESSIONS_STACK, t!("home.title"), crate::keymap::Bind::Home.keycaps(), home)
-        .matched(super::titlebar::NAV_HOME).matched_crop().motion(GLIDE)
-        .on_press(|s: &mut App, tx: &mut Tx| {
-            s.toggle_home(tx);
-        });
-    let search = action_row(p, "search", &ic::MAGNIFYING_GLASS, search_label, crate::keymap::Bind::SessionSearch.keycaps(), false)
-        .matched(super::titlebar::NAV_SEARCH).matched_crop().motion(GLIDE)
+
+    let search_font = if m3 {
+        TextStyle::new(13.5, 400.0).lh(20.0)
+    } else {
+        TextStyle::new(12.0, 440.0).lh(16.0)
+    };
+    let search = row()
+        .key("search")
+        .role("button")
+        .label(search_label)
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .h(if m3 { 36.0 } else { 28.0 })
+        .px(if m3 { 12.0 } else { 8.0 })
+        .gap(if m3 { 8.0 } else { 5.0 })
+        .center_y()
+        .radius(pill)
+        .fill(p.layer2)
+        .focus_inset(p)
+        .hover_group_focus()
+        .hover(p.hover)
+        .press(p.pressed)
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), if m3 { 18.0 } else { 14.0 }).color(p.icon_muted).group_color(p.text))
+        .child(section_head::fade(text(search_label).font(search_font).color(p.muted).group_color(p.text).grow(1.0).shrink().min_w(0.0), search_font));
+    let search = opencode_ui::excode_fx::interactive_pill(search)
+        .matched(super::titlebar::NAV_SEARCH).matched_crop().motion(motion)
         .on_press(|s: &mut App, tx: &mut Tx| {
             s.close_settings();
             s.open_session_search(tx)
         });
-    // No active count on the Automations sidebar item (`packages/app/src/shell/titlebar/titlebar.tsx:535`, `opencode#67187`).
-    let automations = action_row(p, "vertical-tabs-automations", &crate::automations::CLOCK, t!("automations.title"), vec![], automations_open)
-        .matched(super::titlebar::NAV_AUTOMATIONS).matched_crop().motion(GLIDE)
+
+    let icon_btn = |key: &'static str, glyph: &'static Icon, label: &'static str, active: bool| {
+        let ink = if active && m3 {
+            p.on_secondary_container
+        } else if active {
+            p.text
+        } else {
+            p.icon_muted
+        };
+        let sz = if m3 { 36.0 } else { 28.0 };
+        let b = row()
+            .key(key)
+            .role("button")
+            .label_static(label)
+            .help(label)
+            .size(sz, sz)
+            .center()
+            .shrink()
+            .radius(pill)
+            .fill(if active && !m3 { p.row_active } else { Color::TRANSPARENT })
+            .focus_inset(p)
+            .hover(if active { Color::TRANSPARENT } else { p.hover })
+            .press(if active { Color::TRANSPARENT } else { p.pressed })
+            .child(icon(opencode_ui::m3_icons::map_icon(glyph), if m3 { 20.0 } else { 16.0 }).color(ink));
+        let b = opencode_ui::excode_fx::interactive_pill(b);
+        if m3 && active {
+            opencode_ui::excode_fx::m3_cookie_button(b, p.row_active, p.accent, p.dark, 10.0)
+        } else {
+            b
+        }
+    };
+    let home_btn = icon_btn("home", &pinned_area::SESSIONS_STACK, t!("home.title"), home)
+        .matched(super::titlebar::NAV_HOME).matched_crop().motion(motion)
+        .on_press(|s: &mut App, tx: &mut Tx| {
+            s.toggle_home(tx);
+        });
+    let automations_btn = icon_btn("vertical-tabs-automations", &crate::automations::CLOCK, t!("automations.title"), automations_open)
+        .matched(super::titlebar::NAV_AUTOMATIONS).matched_crop().motion(motion)
         .on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx));
-    vec![new, home, search, automations]
+
+    let row2 = row()
+        .key("sidebar-search-row")
+        .w_full()
+        .gap(6.0)
+        .center_y()
+        .child(search)
+        .child(home_btn)
+        .child(automations_btn);
+    vec![new, row2]
 }
 
 /// The sidebar's list: shares `App::nav_surface` with `App::nav_order` so rendered order and

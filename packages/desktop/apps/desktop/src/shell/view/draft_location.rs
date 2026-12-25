@@ -69,9 +69,9 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
             tx.instant();
             s.open_project_switcher();
         })
-        .child(if projectless { icon(&ic::FOLDER, 16.0).color(p.icon_muted) } else { crate::icons::badge(s, p, project, &name) })
-        .child(text(name.clone()).font(UI).color(p.muted).group_color(p.text).truncate_fade())
-        .child(icon(&ic::CHEVRON_DOWN, 16.0).color(p.icon_muted));
+        .child(if projectless { icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 16.0).color(p.icon_muted) } else { crate::icons::badge(s, p, project, &name) })
+        .child(text(name.clone()).font(UI).color(p.muted).group_color(p.text).truncate())
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0).color(p.icon_muted));
     let server = crate::servers::runtime::active(s);
     let branch = s.sidebar_inbox.branches.get(server, source);
     let settled = !s.live() || s.sidebar_inbox.branches.settled(server, source);
@@ -109,22 +109,22 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
             .on_press(move |s: &mut App, tx: &mut Tx| {
                 s.open_project_worktrees(&id, tx);
             })
-            .child(icon(&ic::BRANCH, 16.0).color(p.icon_muted))
-            .children(label.map(|l| text(l.to_owned()).dir(rune::Direction::Auto).font(UI).color(p.muted).group_color(p.text).truncate_fade()))
-            .children(skeleton.then(|| el().key("branch-skeleton").size(48.0, 8.0).radius(4.0).fill(p.layer2).a11y_hidden()))
+            .child(icon(opencode_ui::m3_icons::map_icon(&ic::BRANCH), 16.0).color(p.icon_muted))
+            .children(label.map(|l| text(l.to_owned()).dir(rune::Direction::Auto).font(UI).color(p.muted).group_color(p.text).truncate()))
+            .children(skeleton.then(|| el().key("branch-skeleton").size(48.0, 8.0).radius(opencode_ui::excode_style::radius::PILL).fill(p.layer2).a11y_hidden()))
             .children(onboarding.then(|| el().key("workspace-onboarding-dot").size(6.0, 6.0).radius(3.0).fill(p.accent)))
     });
     let pickers = row()
         .key("location-pickers")
         .shrink()
         .min_w(0.0)
-        .py(6.0)
+        .gap(8.0)
         .center_y()
         .children(projectless.then(|| {
             let label = crate::servers::runtime::label(server);
-            row().key("projectless-server").h(28.0).px(6.0).gap(6.0).center_y().shrink().min_w(0.0)
+            row().key("projectless-server").h(24.0).px(4.0).gap(6.0).center_y().shrink().min_w(0.0).radius(opencode_ui::excode_style::radius::PILL)
                 .child(icon(if server.is_sidecar() { &ic::MONITOR } else { &ic::SERVER }, 16.0).color(p.icon_muted))
-                .child(text(label).font(UI).color(p.muted).truncate_fade())
+                .child(text(label).font(UI).color(p.muted).truncate())
         }))
         .child(button)
         .children(branch);
@@ -132,17 +132,32 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
         .key("location")
         .w_full()
         .min_h(36.0)
-        .pl(8.0)
-        .pr(6.0)
-        .gap(12.0)
+        .justify_center()
         .center_y()
-        .child(pickers)
-        .children((show_folder && !projectless).then(|| folder(p, source)))
+        .child(
+            row()
+                .key("location-capsule")
+                .shrink()
+                .min_w(0.0)
+                .max_w(620.0)
+                .h(32.0)
+                .px(12.0)
+                .py(5.0)
+                .gap(8.0)
+                .center_y()
+                .radius(opencode_ui::excode_style::radius::PILL)
+                .fill(p.layer2)
+                .border(0.5, p.border)
+                .child(pickers)
+                .children((show_folder && !projectless).then(|| folder(p, source))),
+        )
 }
 
 /// A picker in the row, before its look: Desktop's `TRIGGER` (`view.tsx:274-275`).
 fn trigger(p: &Pal, key: &str, label: &str) -> El {
-    row().key(key).role("button").label(label.to_owned()).focus_default(p).hover_group_focus().h(28.0).pl(6.0).pr(8.0).gap(6.0).center_y().radius(4.0).shrink().min_w(0.0)
+    row().key(key).role("button").label(label.to_owned()).focus_default(p).hover_group_focus()
+        .h(24.0).px(4.0).gap(6.0).center_y().radius(opencode_ui::excode_style::radius::PILL)
+        .shrink().min_w(0.0)
 }
 
 /// The folder at the row's end, as the server names it (`view.tsx:420-460`): it keeps at
@@ -150,61 +165,18 @@ fn trigger(p: &Pal, key: &str, label: &str) -> El {
 /// reads left to right in every language, at the end of its own left-to-right box (`dir="ltr"`,
 /// `view.tsx:443-454`).
 fn folder(p: &Pal, dir: &str) -> El {
-    let fit = path_fit(dir);
-    let idx = if fit.breakpoints.len() <= 1 {
-        0
-    } else {
-        let breakpoints = Rc::clone(&fit.breakpoints);
-        rune::memo::layout_with("location-path", move |r| {
-            if !r[2].is_finite() || r[2] < 0.0 {
-                return 0;
-            }
-            let avail = r[2] - 6.0;
-            if avail <= 0.0 {
-                return 0;
-            }
-            breakpoints
-                .iter()
-                .position(|(threshold, _)| *threshold <= avail)
-                .unwrap_or(breakpoints.len() - 1)
-        })
-        .unwrap_or(0)
-    };
-    let shown = fit.breakpoints[idx].1.clone();
-    let min_cap = if fit.minimum.is_finite() && fit.minimum > 0.0 {
-        fit.minimum.ceil() + 6.0
-    } else {
-        6.0
-    };
-    let min_cap_bits = min_cap.to_bits();
-    let min_w = f32::from_bits(
-        rune::memo::layout_with("location", move |r| {
-            if !r[2].is_finite() || r[2] < 0.0 {
-                return min_cap_bits;
-            }
-            let capped = (0.5 * r[2]).round().min(min_cap);
-            (if capped == 0.0 { 0.0_f32 } else { capped }).to_bits()
-        })
-        .unwrap_or(min_cap_bits),
-    );
-    let path = row()
-        .key("location-path-ltr")
-        .grow(1.0)
-        .shrink()
-        .min_w(0.0)
-        .justify_end()
-        .center_y()
-        .dir(rune::Direction::Ltr)
-        .child(text(shown).font(UI).color(p.faint).truncate_head());
     row()
         .key("location-path")
-        .grow(1.0)
         .shrink()
-        .min_w(min_w)
-        .pr(6.0)
-        .justify_end()
+        .min_w(0.0)
+        .max_w(360.0)
+        .h(24.0)
+        .gap(6.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center_y()
-        .child(path)
+        .dir(rune::Direction::Ltr)
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 14.0).color(p.icon_muted))
+        .child(text(dir.to_owned()).font(UI).color(p.muted).shrink().min_w(0.0).truncate())
 }
 
 fn path_fit(dir: &str) -> Rc<PathFit> {

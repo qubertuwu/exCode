@@ -112,7 +112,7 @@ pub fn unavailable(p: &Pal, reason: Reason, server: &ServerKey, dismiss: Option<
             ("session-incompatible", t!("session.error.incompatible"), t!("session.error.incompatible.description", server = name, version = version).to_owned())
         }
     };
-    let mut children = vec![icon(&ic::OUTLINE_HEXAGONAL_WARNING, 20.0).color(p.danger), heading(p, title.to_owned(), description)];
+    let mut children = vec![icon(opencode_ui::m3_icons::map_icon(&ic::OUTLINE_HEXAGONAL_WARNING), 20.0).color(p.danger), heading(p, title.to_owned(), description)];
     let mut actions = Vec::new();
     if reason == Reason::Unreachable {
         let action = Recovery::for_unavailable(server, intercepted);
@@ -313,7 +313,7 @@ pub fn signed_out(p: &Pal, server: &ServerKey) -> El {
     let action = Recovery::for_server(server);
     let button = crate::widgets::button(action.label(), ButtonVariant::Neutral);
     frame("session-signed-out", vec![
-        icon(&ic::LOCK, 20.0).color(p.icon_muted),
+        icon(opencode_ui::m3_icons::map_icon(&ic::LOCK), 20.0).color(p.icon_muted),
         heading(p, t!("session.error.signedOut").to_owned(), description),
         button.on_press(move |s: &mut App, tx: &mut Tx| action.run(s, tx)).build(&crate::palette::kit(p)).key("session-signed-out-sign-in"),
     ])

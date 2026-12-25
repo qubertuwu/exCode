@@ -14,7 +14,7 @@ use super::view_model::{DraftRow, NavServer, Row, Section, SectionHeading, Sessi
 use crate::App;
 use crate::session_menu::{Spot, Target};
 use crate::view::sidebar::row_motion::{self, GLIDE};
-use crate::view::sidebar::section_head::{self, FADE, fade};
+use crate::view::sidebar::section_head::{self, fade};
 use crate::view::UI_MED;
 
 mod design;
@@ -151,13 +151,13 @@ fn render_draft_row_inner(p: &Pal, uid: &str, id: &str, title: String, selected:
                 .px(8.0)
                 .gap(8.0)
                 .center_y()
-                .radius(6.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
                 .clip_x()
                 .fill(if selected { p.pressed } else { Color::TRANSPARENT })
                 .hover(if selected { p.pressed } else { p.hover })
                 .focus_inset(p)
                 .on_press(move |s: &mut App, tx: &mut Tx| s.select_tab(&uid, tx))
-                .child(icon(&ic::EDIT, 14.0).color(p.icon_muted))
+                .child(icon(opencode_ui::m3_icons::map_icon(&ic::EDIT), 14.0).color(p.icon_muted))
                 .child(
                     // Draft rows match session rows: muted idle and text selected.
                     { let font = section_head::row_font(p, selected); let t = text(title).font(font).color(section_head::row_ink(p, selected)); let t = if !selected { t.group_color(p.text) } else { t }; fade(t.grow(1.0).shrink().min_w(0.0), font) }
@@ -182,14 +182,14 @@ fn subagent_toggle(p: &Pal, sr: &SessionRow, view: SubagentView) -> El {
         .focus_inset(p)
         .pin(None, None, Some(ROW_END_PAD), None)
         .size(TOGGLE_SIZE, TOGGLE_SIZE)
-        .radius(4.0)
+        .radius(opencode_ui::excode_style::radius::PILL)
         .center()
         .hover(p.layer2)
         .on_press(move |s: &mut App, tx: &mut Tx| {
             tx.instant();
             super::subagents::set(s, &key, view.step(SubagentAction::ToggleBranch));
         })
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted)
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted)
             .icon_rotation(if view.folded() { -std::f32::consts::FRAC_PI_2 } else { 0.0 })
             .mirror_in_rtl())
 }
@@ -219,7 +219,7 @@ fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_dep
             el().key(wrap_key).w_full()
                 .child(
                     row().key(btn_key).role("button").label(label.clone()).expanded(more.expanded)
-                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(6.0).hover(p.hover).focus_inset(p)
+                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(opencode_ui::excode_style::radius::PILL).hover(p.hover).focus_inset(p)
                         .on_press(move |s: &mut App, tx: &mut Tx| {
                             tx.instant();
                             super::subagents::set(s, &parent_key, view.step(SubagentAction::ToggleLimit));
@@ -355,7 +355,7 @@ fn render_session_row(
                 // end before them, as side tabs' rows do (`sections/row.rs`).
                 let title_el = if hovered {
                     row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y()
-                        .clip_fade_x_linear(0.0, FADE).child(label.truncate_fade_width(0.0).mr(-end_clear))
+                        .child(label.truncate())
                 } else {
                     fade(label, title_font)
                 };
@@ -411,7 +411,8 @@ fn render_session_row(
             let hidden = sr.hidden_until_reply.then(|| fade(text(t!("navigation.archived.hidden")).font(SUB_META).color(p.faint), SUB_META));
             let stack = col().grow(1.0).shrink().min_w(0.0).gap(design.line_gap()).child(line1).children(line2).children(hidden);
             let leading = tile.then(|| {
-                el().key("avatar").size(16.0, 16.0).center().child(crate::icons::badge(s, p, project_ref.as_deref(), &info.project_name))
+                let av_sz = if opencode_ui::excode_style::is_material_you() { 20.0 } else { 16.0 };
+    el().key("avatar").size(av_sz, av_sz).center().child(crate::icons::badge(s, p, project_ref.as_deref(), &info.project_name))
             });
 
             let sel_press = format!("nav:{}", sr.session.key);
@@ -433,7 +434,7 @@ fn render_session_row(
             // Two-line rows hang their tile, time and status from the first line.
             let row_el = if stacked { row_el.items_start() } else { row_el.center_y() };
             let row_el = row_el
-                .radius(6.0)
+                .radius(opencode_ui::excode_style::radius::PILL)
                 .focus_inset(p)
                 .hover_group_focus()
                 .fill(if highlighted || marked { p.pressed } else { Color::TRANSPARENT })

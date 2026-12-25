@@ -270,6 +270,7 @@ trait AppearanceOps {
     fn select_row(&self, p: &Pal, args: SelectArgs<'_, (String, String)>) -> El;
     fn select_some_row(&self, p: &Pal, args: SelectArgs<'_, (String, String, bool)>) -> El;
     fn renderer_about_el(&self, p: &Pal) -> El;
+    fn accent_swatches(&self, p: &Pal) -> El;
 }
 
 impl<H: SettingsHost + PopupHost + 'static> AppearanceOps for H {
@@ -302,6 +303,42 @@ impl<H: SettingsHost + PopupHost + 'static> AppearanceOps for H {
 
     fn renderer_about_el(&self, p: &Pal) -> El {
         renderer_about(self, p)
+    }
+
+    fn accent_swatches(&self, p: &Pal) -> El {
+        let active_seed = opencode_ui::excode_style::m3_seed();
+        let m3 = opencode_ui::excode_style::is_material_you();
+        let swatches = opencode_ui::excode_style::ACCENT_PRESETS.iter().map(|&(name, hex)| {
+            let selected = active_seed.eq_ignore_ascii_case(hex);
+            let color = rune::color::hex(hex).unwrap_or(p.accent);
+            let mut dot = el()
+                .key(format!("accent-swatch-{name}"))
+                .role("button")
+                .label(name)
+                .help(format!("{name} ({hex})"))
+                .focusable(true)
+                .size(if selected { 28.0 } else { 24.0 }, if selected { 28.0 } else { 24.0 })
+                .radius(opencode_ui::excode_style::radius::PILL)
+                .center()
+                .fill(color)
+                .press_scale(0.90)
+                .on_press(move |_: &mut H, tx: &mut Tx| {
+                    opencode_ui::excode_style::set_m3_seed(hex);
+                    tx.instant();
+                });
+            if selected {
+                dot = dot.child(rune::icon(&rune_theme_opencode::icons::CHECK, 13.0).color(rune::Color::WHITE));
+                if m3 {
+                    dot = opencode_ui::excode_fx::m3_cookie_button(dot, color, p.bg_accent, p.dark, 7.0);
+                } else {
+                    dot = dot.border(2.0, p.text);
+                }
+            } else {
+                dot = dot.border(1.0, p.border);
+            }
+            dot
+        });
+        rune::row().key("accent-swatches").gap(8.0).center_y().children(swatches)
     }
 }
 
@@ -357,6 +394,23 @@ fn view_inner(s: &dyn SettingsHost, ops: &dyn AppearanceOps, p: &Pal) -> El {
                 ops.theme_trigger(p, current_theme, current_theme_name),
                 true,
             ),
+        ),
+        (
+            "settings-accent-color",
+            {
+                let is_ru = t!("settings.general.row.theme.title") == "Тема";
+                setting(
+                    p,
+                    "settings-accent-color",
+                    if is_ru { "Акцентный цвет" } else { "Accent color" },
+                    if is_ru {
+                        "Динамическая палитра акцентов Material You и Liquid Glass"
+                    } else {
+                        "Dynamic Material You & Liquid Glass accent palette"
+                    },
+                    ops.accent_swatches(p),
+                )
+            },
         ),
         (
             "settings-ui-font",

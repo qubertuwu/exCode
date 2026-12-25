@@ -113,17 +113,20 @@ fn side_toggle_shell(host: &dyn PanelsHost, p: &Pal) -> Option<El> {
     };
     let sw = opencode_ui::style::settled_software();
     let icon_fade: Anim = if sw { INSTANT } else { SIDE_SPRING.into() };
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let sz = if m3 { 32.0 } else { 28.0 };
+    let icon_off = if m3 { 8.0 } else { 6.0 };
     let mut toggle = el()
         .key("side-toggle")
-        .pin(None, Some(host.panel_chrome().top + 10.0), Some(20.0 + side_offset), None)
+        .pin(None, Some(host.panel_chrome().top + if m3 { 15.0 } else { 10.0 }), Some(20.0 + side_offset), None)
         .motion(if sw { Spring::NONE } else { SIDE_SPRING })
         .help(opencode_i18n::t!("command.review.toggle"))
         .help_keys(Bind::SideToggle.keycaps())
-        .size(28.0, 28.0)
-        .radius(6.0)
+        .size(sz, sz)
+        .radius(if m3 { 999.0 } else { 6.0 })
         .center()
-        .hover(p.hover)
-        .press(p.pressed);
+        .hover(if m3 { rune::Color::TRANSPARENT } else { p.hover })
+        .press(if m3 { rune::Color::TRANSPARENT } else { p.pressed });
     toggle = if in_strip {
         toggle
             .focusable(false)
@@ -142,25 +145,35 @@ fn side_toggle_shell(host: &dyn PanelsHost, p: &Pal) -> Option<El> {
             .expanded(open)
             .focus_inset(p)
     };
-    Some(
-        toggle
-            .child(
-                icon(&LAYOUT_RIGHT_FULL, 16.0)
-                    .color(p.icon_muted)
-                    .mirror_in_rtl()
-                    .absolute(6.0, 6.0)
-                    .opacity(if open { 1.0 } else { 0.0 })
-                    .opacity_motion(icon_fade),
-            )
-            .child(
-                icon(&LAYOUT_RIGHT, 16.0)
-                    .color(p.icon_muted)
-                    .mirror_in_rtl()
-                    .absolute(6.0, 6.0)
-                    .opacity(if open { 0.0 } else { 1.0 })
-                    .opacity_motion(icon_fade),
-            ),
-    )
+    let toggle_el = toggle
+        .child(
+            icon(&LAYOUT_RIGHT_FULL, 16.0)
+                .color(if m3 { p.on_secondary_container } else { p.icon_muted })
+                .mirror_in_rtl()
+                .absolute(icon_off, icon_off)
+                .opacity(if open { 1.0 } else { 0.0 })
+                .opacity_motion(icon_fade),
+        )
+        .child(
+            icon(&LAYOUT_RIGHT, 16.0)
+                .color(if m3 { p.on_secondary_container } else { p.icon_muted })
+                .mirror_in_rtl()
+                .absolute(icon_off, icon_off)
+                .opacity(if open { 0.0 } else { 1.0 })
+                .opacity_motion(icon_fade),
+        );
+    Some(if m3 {
+        let fill = if open { p.bg_accent } else { p.row_active };
+        opencode_ui::excode_fx::m3_cookie_button(
+            opencode_ui::excode_fx::interactive_pill(toggle_el),
+            fill,
+            p.accent,
+            p.dark,
+            10.0,
+        )
+    } else {
+        toggle_el
+    })
 }
 
 /// The chat panel's `ResizeHandle` (`screen.tsx`): 8 wide across the gap after the chat panel.

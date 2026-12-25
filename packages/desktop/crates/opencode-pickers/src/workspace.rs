@@ -210,7 +210,7 @@ fn account_trigger_face(p: &Pal, active_label: &str, has_go: bool, accounts_open
                 .truncate(),
         )
         .children(has_go.then(|| plan_badge(p)))
-        .child(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted))
+        .child(icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 14.0).color(p.icon_muted))
 }
 
 #[inline(never)]
