@@ -36,6 +36,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/desktop -> target
+          cache-on-failure: true
 
       - name: Build eXCode Desktop (Windows x86_64)
         working-directory: packages/desktop
@@ -49,20 +50,29 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
-          $exeName = "eXCode-$TAG-windows-x86_64.exe"
+          $tag = $env:TAG
+          $exeName = "eXCode-$tag-windows-x86_64.exe"
           Copy-Item "packages/desktop/target/release-quick/opencode-desktop.exe" "dist-win/$exeName"
           $hash = (Get-FileHash "dist-win/$exeName" -Algorithm SHA256).Hash.ToLower()
           "$hash  $exeName" | Out-File -Encoding ascii -NoNewline "dist-win/$exeName.sha256"
           Get-ChildItem dist-win
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: excode-windows-exe
+          path: dist-win/*
 
       - name: Upload Windows .exe to GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
-          $exeName = "eXCode-$TAG-windows-x86_64.exe"
-          gh release upload "$TAG" "dist-win/$exeName" "dist-win/$exeName.sha256" --clobber
+          $tag = $env:TAG
+          $exeName = "eXCode-$tag-windows-x86_64.exe"
+          gh release upload "$tag" "dist-win/$exeName" "dist-win/$exeName.sha256" -R "$env:REPO" --clobber
 
   build-linux-appimage:
     name: Build Linux x86_64 (.AppImage)
