@@ -1,4 +1,4 @@
-// eXCode 3-layer design tokens: primitives -> semantic -> component.
+// exCode 3-layer design tokens: primitives -> semantic -> component.
 // CommonJS only (Psychoscript plugin sandbox). No raw hex in components.
 "use strict";
 

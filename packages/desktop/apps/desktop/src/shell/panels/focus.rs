@@ -120,6 +120,10 @@ pub(crate) fn hydrate_reopened_split_review(app: &mut App) {
 }
 
 pub(super) fn on_panel_focused(app: &mut App, plugin: &str, session: &str, tab: &str, restored: bool) {
+    if plugin == crate::terminal::panel::PLUGIN {
+        crate::terminal::panel::panel_focused(app, session, tab, restored);
+        return;
+    }
     crate::plugin_host::panels::focused(app, plugin, session, tab, restored);
     if plugin == "review"
         && tab == "changes"

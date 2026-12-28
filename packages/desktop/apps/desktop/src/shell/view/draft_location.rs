@@ -134,8 +134,8 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
         .min_h(36.0)
         .justify_center()
         .center_y()
-        .child(
-            row()
+        .child({
+            let capsule = row()
                 .key("location-capsule")
                 .shrink()
                 .min_w(0.0)
@@ -146,11 +146,20 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
                 .gap(8.0)
                 .center_y()
                 .radius(opencode_ui::excode_style::radius::PILL)
-                .fill(p.layer2)
-                .border(0.5, p.border)
                 .child(pickers)
-                .children((show_folder && !projectless).then(|| folder(p, source))),
-        )
+                .children((show_folder && !projectless).then(|| folder(p, source)));
+            if opencode_ui::excode_style::is_liquid_glass() {
+                opencode_ui::excode_fx::glass_surface(
+                    capsule,
+                    16.0,
+                    p.dark,
+                    opencode_ui::excode_style::glass_tinted(),
+                    p.accent,
+                )
+            } else {
+                capsule.fill(p.layer2).border(0.5, p.border)
+            }
+        })
 }
 
 /// A picker in the row, before its look: Desktop's `TRIGGER` (`view.tsx:274-275`).

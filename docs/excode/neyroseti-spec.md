@@ -185,14 +185,14 @@ taste-design	03-dizayn-ui	7	stitch (част.)	Семантическая диз
 
 ---
 
-## 3. Проектированный формат `index.json` для eXCode Hub
+## 3. Проектированный формат `index.json` для exCode Hub
 
 ### 3.1 JSON-схема (JSON Schema draft 2020-12, сжатая)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "eXCode Hub index",
+  "title": "exCode Hub index",
   "type": "object",
   "required": ["schema_version", "generated_at", "categories", "skills", "mcp_servers"],
   "properties": {

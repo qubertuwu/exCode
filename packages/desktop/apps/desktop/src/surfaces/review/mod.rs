@@ -1,5 +1,6 @@
 //! Desktop host adapter for `opencode-feature-review` (`features/review`).
 
+pub(crate) mod panel;
 pub use opencode_feature_review::*;
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]

@@ -1,4 +1,4 @@
-// eXCode v1.0.0 — Redesigned Settings UI (ported 1:1 from OpenPencil):
+// exCode v1.0.0 — Redesigned Settings UI (ported 1:1 from OpenPencil):
 // - Structured sub-nav: Themes / Plugins / Mascot
 // - Visual mini-window skin previews (Original / Material You M3 / Apple Liquid Glass)
 // - Liquid Glass: zero fake wallpaper background (pure transparent over live desktop) + Clear/Tinted
@@ -549,7 +549,7 @@ function renderThemesTab(ui, ctx, view, s, deps) {
     const grid = ui.row({ key: "theme-grid", w: "full", wrap: true, gap: 9, align: "stretch" }, listed.map((th) => {
         const pc = previewColors(th.spec, dark);
         const active = s.activeTheme === th.id && skinId === "original";
-        const cleanName = String(th.name || "").replace(/^eXCode ·\s*/, "");
+        const cleanName = String(th.name || "").replace(/^exCode ·\s*/, "");
         return ui.frame({
             key: "theme-" + th.id, direction: "row", surface: "card",
             w: "31%", minW: 165, grow: 1, px: 12, py: 11, gap: 8, radius: 16,
@@ -1059,7 +1059,7 @@ function renderPluginsTab(ui, ctx, view, s, deps) {
         ui.text(t(ctx, "plugins.readyTitle", "Слот для новых плагинов", "Slot for new plugins"), {
             key: "t", size: 12, weight: "semibold", color: ui.hex(tok.text),
         }),
-        ui.text(t(ctx, "plugins.readyDesc", "Новые модули eXCode появятся здесь", "New eXCode modules will appear here"), {
+        ui.text(t(ctx, "plugins.readyDesc", "Новые модули exCode появятся здесь", "New exCode modules will appear here"), {
             key: "d", size: 11, color: ui.hex(tok.muted),
         }),
     ]);
@@ -1069,7 +1069,7 @@ function renderPluginsTab(ui, ctx, view, s, deps) {
         return [
             section(ui, ctx, {
                 key: "glass-plugins-section", dark: dark,
-                title: t(ctx, "plugins.glassTitle", "Модули eXCode", "eXCode Modules"),
+                title: t(ctx, "plugins.glassTitle", "Модули exCode", "exCode Modules"),
                 children: [
                     ui.row({ key: "glass-plugins-grid", w: "full", wrap: true, gap: 10, align: "stretch" }, [
                         moduleCard(
@@ -1165,7 +1165,7 @@ function renderPluginsTab(ui, ctx, view, s, deps) {
     return [
         section(ui, ctx, {
             key: "plugins-section", dark: dark,
-            title: t(ctx, "plugins.title", "Плагины eXCode", "eXCode Plugins"),
+            title: t(ctx, "plugins.title", "Плагины exCode", "exCode Plugins"),
             hint: t(ctx, "plugins.hint", "Управляйте встроенными модулями оформления, обоев и будущими расширениями.", "Manage built-in appearance, wallpaper and upcoming extension modules."),
             right: filterPills,
             children: [
@@ -1245,7 +1245,7 @@ function renderPanel(ui, ctx, view, s, deps) {
     return ui.col({
         key: "excode-hub-panel", w: "full", gap: 14, pad: 14, shrink: true,
         radius: panelRadius, clip: panelRadius > 0,
-        fill: ui.hex(tok.canvas), role: "region", label: "eXCode",
+        fill: ui.hex(tok.canvas), role: "region", label: "exCode",
     }, [renderSettings(ui, ctx, view, s, deps)]);
 }
 
@@ -1257,7 +1257,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
     const tk = ds.resolve(s, dark, ctx);
     const glass = tk.isGlass;
     const isM3 = tk.isM3;
-    const help = "eXCode · " + t(ctx, "description", "Настройка eXCode", "eXCode Settings");
+    const help = "exCode · " + t(ctx, "description", "Настройка exCode", "exCode Settings");
     if (isM3) {
         const animOn = s.animationsEnabled !== false && !(view && view.reducedMotion);
         return ui.row({
@@ -1282,7 +1282,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
             }, [
                 ui.icon("sparkles", { key: "ic", size: 13, color: ui.hex(tk.semantic.onPrimary) }),
             ]),
-            ui.text("eXCode", {
+            ui.text("exCode", {
                 key: "label", size: ds.TYPE.SYSTEM, weight: "semibold",
                 color: ui.hex(tk.semantic.onPrimaryContainer),
                 noWrap: true, lineHeight: ds.TYPE.SYSTEM_LH,
@@ -1304,7 +1304,7 @@ function renderSidebar(ui, ctx, view, s, deps) {
             return false;
         },
     }, [
-        ui.text("✦ eXCode", {
+        ui.text("✦ exCode", {
             key: "label", size: ds.TYPE.SYSTEM, weight: "semibold",
             color: ui.hex(glass ? tk.semantic.onSurface : tk.semantic.onSecondaryContainer),
             noWrap: true, lineHeight: ds.TYPE.SYSTEM_LH,
@@ -1372,7 +1372,7 @@ function renderSkinMenu(ui, ctx, view, s, deps) {
     }, true, label, null);
 
     return ui.col({ key: "excode-skin-menu", w: "full", gap: ds.SPACE.S, shrink: true }, [
-        ui.text(t(ctx, "description", "Настройка eXCode", "eXCode Settings"), {
+        ui.text(t(ctx, "description", "Настройка exCode", "exCode Settings"), {
             key: "menu-label", size: ds.TYPE.META, weight: "medium", color: labelColor, noWrap: true,
         }),
         track("excode-skin-segmented", SKINS.map((skin) => segment(
@@ -1389,7 +1389,7 @@ function renderSkinMenu(ui, ctx, view, s, deps) {
             focusable: true, role: "button", cursor: "pointer", pressScale: 0.96, hoverTransition: 0.14,
             onPress: () => { if (typeof deps.openSettings === "function") deps.openSettings(); return false; },
         }, [
-            ui.text(t(ctx, "menu.allSettings", "Настройка eXCode…", "eXCode Settings…"), {
+            ui.text(t(ctx, "menu.allSettings", "Настройка exCode…", "exCode Settings…"), {
                 key: "t", size: ds.TYPE.CONTROL, weight: "medium",
                 color: ui.hex(tk.semantic.onSurface), grow: 1, noWrap: true, truncate: true, lineHeight: ds.TYPE.CONTROL_LH,
             }),

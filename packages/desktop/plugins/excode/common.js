@@ -1,4 +1,4 @@
-// Shared helpers for the eXCode v0.4.0 plugin modules.
+// Shared helpers for the exCode v0.4.0 plugin modules.
 "use strict";
 const m3 = require("./m3.js");
 const AI_IDE_ACCENTS = {

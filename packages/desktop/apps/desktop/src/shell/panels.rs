@@ -101,11 +101,47 @@ impl PanelsHost for App {
         fn panel_home_pane(&self, plugin: &str) -> Option<SessionPane> = home_pane;
     );
     crate::kernel::forward_self_to!(crate::plugin_host::panels =>
-        fn open_panel_entry(&mut self, plugin: &str, id: &str, pane: SessionPane, tx: &mut Tx) = open_entry;
         fn hover_panel_entry(&mut self, plugin: &str, id: &str, tx: &mut Tx) = hover_entry;
-        fn panel_tab_lead(&self, p: &Pal, plugin: &str, tab: &PanelTabDesc, selected: bool) -> Option<El> = tab_lead;
-        fn panel_tab_lead_stamp(&self, p: &Pal, plugin: &str, tab: &PanelTabDesc, selected: bool) -> Option<u64> = tab_lead_stamp;
     );
+    fn open_panel_entry(&mut self, plugin: &str, id: &str, pane: SessionPane, tx: &mut Tx) {
+        if plugin == crate::terminal::panel::PLUGIN {
+            crate::terminal::panel::open_entry(self, id, pane, tx);
+            return;
+        }
+        if plugin == crate::files::panel::PLUGIN {
+            crate::files::panel::open_entry(self, id, pane, tx);
+            return;
+        }
+        if plugin == crate::review::panel::PLUGIN {
+            crate::review::panel::open_entry(self, id, pane, tx);
+            return;
+        }
+        if plugin == crate::surfaces::context::PLUGIN {
+            crate::surfaces::context::open_panel(self, pane, tx);
+            return;
+        }
+        if plugin == crate::surfaces::details::PLUGIN {
+            crate::surfaces::details::open_entry(self, pane, tx);
+            return;
+        }
+        if plugin == crate::surfaces::usage::PLUGIN {
+            crate::surfaces::usage::open_panel(self, pane, tx);
+            return;
+        }
+        crate::plugin_host::panels::open_entry(self, plugin, id, pane, tx);
+    }
+    fn panel_tab_lead(&self, p: &Pal, plugin: &str, tab: &PanelTabDesc, selected: bool) -> Option<El> {
+        if plugin == crate::terminal::panel::PLUGIN {
+            return crate::terminal::panel::panel_tab_lead(self, p, tab, selected);
+        }
+        crate::plugin_host::panels::tab_lead(self, p, plugin, tab, selected)
+    }
+    fn panel_tab_lead_stamp(&self, p: &Pal, plugin: &str, tab: &PanelTabDesc, selected: bool) -> Option<u64> {
+        if plugin == crate::terminal::panel::PLUGIN {
+            return crate::terminal::panel::panel_tab_lead_stamp(self, tab);
+        }
+        crate::plugin_host::panels::tab_lead_stamp(self, p, plugin, tab, selected)
+    }
     crate::kernel::forward_self_to!(crate::plugin_host::native =>
         fn handle_panel_ime(&mut self, ime: &Ime) -> bool = on_ime;
         fn handle_panel_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool = on_key;
@@ -240,11 +276,26 @@ impl PanelsHost for App {
                     self.kernel.slots.version(&SIDE),
                 )
             {
-                return sv ^ crate::surfaces::mcp_apps::panel_version(self).rotate_left(29);
+                return sv
+                    ^ crate::surfaces::mcp_apps::panel_version(self).rotate_left(29)
+                    ^ crate::terminal::panel::panel_version(self).rotate_left(17)
+                    ^ crate::files::panel::panel_version(self).rotate_left(7)
+                    ^ crate::surfaces::sources::panel_version(self).rotate_left(3)
+                    ^ crate::review::panel::panel_version(self).rotate_left(23)
+                    ^ crate::surfaces::context::panel_version(self).rotate_left(11)
+                    ^ crate::surfaces::details::panel_version(self).rotate_left(19)
+                    ^ crate::surfaces::usage::panel_version(self).rotate_left(5);
             }
         }
         crate::plugin_host::surfaces_version(self)
             ^ crate::surfaces::mcp_apps::panel_version(self).rotate_left(29)
+            ^ crate::terminal::panel::panel_version(self).rotate_left(17)
+            ^ crate::files::panel::panel_version(self).rotate_left(7)
+            ^ crate::surfaces::sources::panel_version(self).rotate_left(3)
+            ^ crate::review::panel::panel_version(self).rotate_left(23)
+            ^ crate::surfaces::context::panel_version(self).rotate_left(11)
+            ^ crate::surfaces::details::panel_version(self).rotate_left(19)
+            ^ crate::surfaces::usage::panel_version(self).rotate_left(5)
     }
 
     fn plugin_tooltip_version(&self) -> u64 {
@@ -261,7 +312,15 @@ impl PanelsHost for App {
     fn panel_new_list_slots(&self, p: &Pal, sid: &str, pane: SessionPane, w: f32) -> Vec<El> { crate::plugin_host::panel_new_list_slots(self, p, sid, pane, w) }
 
     fn ensure_panel_plugin(&mut self, plugin: &str) {
-        if plugin == crate::surfaces::mcp_apps::PLUGIN {
+        if plugin == crate::surfaces::mcp_apps::PLUGIN
+            || plugin == crate::terminal::panel::PLUGIN
+            || plugin == crate::files::panel::PLUGIN
+            || plugin == crate::surfaces::sources::PLUGIN
+            || plugin == crate::review::panel::PLUGIN
+            || plugin == crate::surfaces::context::PLUGIN
+            || plugin == crate::surfaces::details::PLUGIN
+            || plugin == crate::surfaces::usage::PLUGIN
+        {
             return;
         }
         crate::plugin_host::ensure_plugin_running(self, plugin);

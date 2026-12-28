@@ -161,7 +161,7 @@ mod web {
 #[cfg(target_arch = "wasm32")]
 pub use web::*;
 
-/// New-session wordmark: branded text when the eXCode plugin names another brand, otherwise the
+/// New-session wordmark: branded text when the exCode plugin names another brand, otherwise the
 /// original OpenCode logo unchanged.
 pub fn wordmark(s: &crate::App, p: &opencode_ui::palette::Pal, width: f32, top: Option<f32>, dark: bool) -> rune::El {
     let brand = opencode_ui::excode_style::brand_name();
@@ -177,10 +177,77 @@ pub fn wordmark(s: &crate::App, p: &opencode_ui::palette::Pal, width: f32, top: 
         .clamp(12.0, 140.0) as f32;
     let mut font = rune::TextStyle::new(size, 650.0).lh(bh as f32).tracking(if chars <= 6.0 { 2.0 } else { 0.6 });
     font = font.family(opencode_ui::excode_style::ui_font().map_or(rune::Family::Sans, |name| rune::Family::intern(&name)));
+    if opencode_ui::excode_style::is_liquid_glass() {
+        let anim = if opencode_ui::excode_style::animations_enabled() {
+            rune::Transition::offset(0.0, -8.0)
+                .combined(rune::Transition::scale(0.94))
+                .combined(rune::Transition::opacity())
+                .springs(rune::SpringPair::new(
+                    rune::Spring::new(0.42, 0.30),
+                    rune::Spring::new(0.22, 0.0),
+                ))
+        } else {
+            rune::Transition::none()
+        };
+        if brand.eq_ignore_ascii_case("exCode") {
+            let wm_w = (span as f32 * 0.72).clamp(240.0, 420.0);
+            let wm_h = (wm_w / 3.25).clamp(74.0, 128.0);
+            let letters = opencode_ui::excode_fx::interactive_pill(
+                opencode_ui::excode_fx::liquid_glass_wordmark(
+                    rune::el()
+                        .key("wordmark-glass-letters")
+                        .size(wm_w, wm_h)
+                        .cursor(rune::Cursor::Pointer),
+                    p.dark,
+                    opencode_ui::excode_style::glass_tinted(),
+                ),
+            );
+            let boxed = rune::el()
+                .key("wordmark-box")
+                .center()
+                .child(letters.transition(anim));
+            return rune::row().key("wordmark-row").w_full().justify_center().mb(-26.0).child(boxed);
+        }
+        let glass_size = (size * 0.72).clamp(24.0, 56.0);
+        let glass_font = rune::TextStyle::new(glass_size, 700.0)
+            .lh((glass_size * 1.18).round())
+            .tracking(if chars <= 6.0 { 2.4 } else { 0.8 })
+            .family(opencode_ui::excode_style::ui_font().map_or(rune::Family::Sans, |name| rune::Family::intern(&name)));
+        let ink = if p.dark {
+            rune::Color::WHITE.alpha(0.92)
+        } else {
+            rune::Color::srgb_u8(15, 23, 42).alpha(0.88)
+        };
+        let badge = rune::row()
+            .key("wordmark-glass-pill")
+            .px(32.0)
+            .py(10.0)
+            .center()
+            .radius(999.0)
+            .child(
+                rune::text(brand)
+                    .key("wordmark")
+                    .font(glass_font)
+                    .color(ink)
+                    .align(rune::Align::Center)
+                    .truncate(),
+            );
+        let badge = opencode_ui::excode_fx::interactive_pill(opencode_ui::excode_fx::glass_surface(
+            badge,
+            999.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+            p.accent,
+        ));
+        let boxed = rune::el()
+            .key("wordmark-box")
+            .mb(8.0)
+            .center()
+            .child(badge.transition(anim));
+        return rune::row().key("wordmark-row").w_full().justify_center().mb(4.0).child(boxed);
+    }
     let wordmark_color = if opencode_ui::excode_style::is_material_you() {
         p.accent.alpha(if p.dark { 0.30 } else { 0.26 })
-    } else if opencode_ui::excode_style::is_liquid_glass() {
-        if p.dark { rune::Color::WHITE.alpha(0.24) } else { rune::Color::srgb_u8(15, 23, 42).alpha(0.18) }
     } else {
         p.standard.icon.alpha(0.16)
     };

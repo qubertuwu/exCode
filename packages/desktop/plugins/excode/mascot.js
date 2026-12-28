@@ -1,4 +1,4 @@
-// eXCode Clawd companion — authentic agy-claude-studio (dsh-claude-style) pixel crab
+// exCode Clawd companion — authentic agy-claude-studio (dsh-claude-style) pixel crab
 // resting directly on top of the composer panel with free lift/drag, gravity drop,
 // tactile squish, poke/tickle, pet, toss-up, treat, and sleep interactions.
 "use strict";

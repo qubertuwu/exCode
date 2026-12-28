@@ -36,7 +36,7 @@ pub use adapter::{apply_args, poll};
 use host::AppearanceHost;
 pub use opencode_feature_settings::{CODE_FONTS, ReduceMotion, UI_FONTS, font_index};
 
-/// Families for `settings`, with the eXCode plugin's UI font ahead of the saved sans choice.
+/// Families for `settings`, with the exCode plugin's UI font ahead of the saved sans choice.
 pub fn families(settings: &Settings) -> (String, String) {
     let (sans, mono) = opencode_feature_settings::families(settings);
     let Some(font) = opencode_ui::excode_style::ui_font() else { return (sans, mono) };
@@ -435,7 +435,22 @@ pub(super) fn poll_host(host: &mut dyn AppearanceHost, tx: &mut Tx) -> bool {
     apply_reduce_motion_host(host) || themes_changed
 }
 
+fn init_native_excode_once() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let ns = opencode_storage::plugin_namespace("excode");
+        if let Some(raw) = crate::plugin_host::stores::text("excode", &ns, "state")
+            && let Ok(json) = serde_json::from_str::<serde_json::Value>(&raw)
+        {
+            opencode_ui::excode_style::apply_from_json(&json);
+        }
+        let snap = opencode_ui::excode_style::current();
+        opencode_ui::excode_themes::sync_themes(&snap);
+    });
+}
+
 pub(super) fn apply_appearance_host(host: &mut dyn AppearanceHost) {
+    init_native_excode_once();
     language::apply_host(host);
     // Bundled themes cannot be overridden by custom themes; defer discovery to post-Frame-1
     // `custom_themes::poll` (and picker rescans when opened).

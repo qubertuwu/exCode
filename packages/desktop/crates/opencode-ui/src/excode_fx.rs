@@ -1,4 +1,4 @@
-//! eXCode v0.8 Liquid Glass optics: native `El::backdrop_blur` over live content
+//! exCode v0.8 Liquid Glass optics: native `El::backdrop_blur` over live content
 //! with Snell refraction and Cauchy RGB dispersion in `rune-render-fx`, plus
 //! Material 3 expressive ripple and shape-morph shaders. Shaders run on an inert
 //! underlay below content so native text rasterization is never distorted.
@@ -238,48 +238,51 @@ fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
         return rune_from_srgb(vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0));
     }
 
-    // Apple Liquid Glass (iOS 26 / macOS Tahoe): vibrant flowing atmospheric wallpaper
-    // rendered UNDERNEATH all UI so backdrop_blur refracts real luminous bands & color depth!
+    // Apple Liquid Glass (iOS 26 / macOS Tahoe): sleek deep obsidian translucent light-field
+    // with thin, crisp luminous caustic filaments so desktop wallpaper stays rich & dark while
+    // every glass card, sidebar, and button visibly refracts real light ribbons!
     let tinted = mode > 2.5;
-    let s = select(1.0, 0.80, tinted);
-    let p1 = vec2<f32>(0.18 + 0.06 * sin(t * 0.19), 0.18 + 0.05 * cos(t * 0.15));
-    let p2 = vec2<f32>(0.84 + 0.06 * cos(t * 0.17), 0.24 + 0.05 * sin(t * 0.21));
-    let p3 = vec2<f32>(0.50 + 0.08 * sin(t * 0.13 + 1.2), 0.84 + 0.05 * cos(t * 0.16));
-    let p4 = vec2<f32>(0.22 + 0.05 * cos(t * 0.22), 0.78 + 0.06 * sin(t * 0.14));
+    let s = select(1.0, 0.72, tinted);
+    let p1 = vec2<f32>(0.16 + 0.05 * sin(t * 0.18), 0.16 + 0.04 * cos(t * 0.14));
+    let p2 = vec2<f32>(0.84 + 0.05 * cos(t * 0.16), 0.20 + 0.04 * sin(t * 0.19));
+    let p3 = vec2<f32>(0.52 + 0.07 * sin(t * 0.12 + 1.2), 0.84 + 0.04 * cos(t * 0.15));
 
-    let o1 = orb(uv, p1, 0.42);
-    let o2 = orb(uv, p2, 0.44);
-    let o3 = orb(uv, p3, 0.46);
-    let o4 = orb(uv, p4, 0.36);
+    let o1 = orb(uv, p1, 0.32);
+    let o2 = orb(uv, p2, 0.34);
+    let o3 = orb(uv, p3, 0.36);
 
-    // Subtle flowing diagonal glass wave ribbon (gives clear refractive distortion at glass edges!)
-    let wave_y = 0.52 + 0.14 * sin(uv.x * 4.2 + t * 0.28) + 0.06 * cos(uv.x * 7.5 - t * 0.22);
-    let ribbon = exp(-pow((uv.y - wave_y) * 5.2, 2.0));
-    let wave_y2 = 0.28 + 0.10 * cos(uv.x * 3.6 - t * 0.24);
-    let ribbon2 = exp(-pow((uv.y - wave_y2) * 6.0, 2.0));
+    // Thin, sharp luminous caustic ribbons that bend cleanly across glass bevels without washing out dark mode.
+    let wave_y = 0.44 + 0.14 * sin(uv.x * 4.6 + t * 0.22) + 0.05 * cos(uv.x * 8.2 - t * 0.18);
+    let ribbon = exp(-pow((uv.y - wave_y) * 18.0, 2.0));
+    let wave_y2 = 0.22 + 0.10 * cos(uv.x * 3.8 - t * 0.19);
+    let ribbon2 = exp(-pow((uv.y - wave_y2) * 20.0, 2.0));
+    let wave_y3 = 0.74 + 0.11 * sin(uv.x * 5.0 - t * 0.16 + 2.1);
+    let ribbon3 = exp(-pow((uv.y - wave_y3) * 18.0, 2.0));
 
     var col = bg;
+    var out_a = 0.44;
     if (is_dark) {
-        // Deep macOS/iOS 26 nocturnal aurora: obsidian + sapphire + orchid + aqua ribbon
-        col = mix(vec3<f32>(0.035, 0.045, 0.082), vec3<f32>(0.075, 0.055, 0.125), uv.y);
-        col += vec3<f32>(0.12, 0.34, 0.72) * o1 * 0.55 * s;
-        col += vec3<f32>(0.42, 0.18, 0.68) * o2 * 0.48 * s;
-        col += vec3<f32>(0.08, 0.44, 0.56) * o3 * 0.45 * s;
-        col += mix(vec3<f32>(0.16, 0.28, 0.58), accent, 0.35) * o4 * 0.35 * s;
-        col += vec3<f32>(0.22, 0.46, 0.78) * ribbon * 0.22 * s;
-        col += vec3<f32>(0.45, 0.28, 0.72) * ribbon2 * 0.16 * s;
+        // Deep obsidian nocturnal glass base (never washed-out dusty blue) + crisp caustic strands
+        col = mix(vec3<f32>(0.022, 0.026, 0.048), vec3<f32>(0.040, 0.030, 0.068), uv.y);
+        col += vec3<f32>(0.10, 0.28, 0.62) * o1 * 0.24 * s;
+        col += vec3<f32>(0.36, 0.14, 0.58) * o2 * 0.22 * s;
+        col += vec3<f32>(0.08, 0.38, 0.48) * o3 * 0.20 * s;
+        col += vec3<f32>(0.24, 0.58, 0.96) * ribbon * 0.22 * s;
+        col += vec3<f32>(0.58, 0.28, 0.88) * ribbon2 * 0.18 * s;
+        col += vec3<f32>(0.16, 0.68, 0.74) * ribbon3 * 0.16 * s;
+        out_a = select(0.42, 0.74, tinted);
     } else {
         // Luminous iOS 26 Light Mode wallpaper: sky-blue, soft orchid, warm ivory & crisp aqua wave
-        // Rich enough (luma ~0.78..0.90) that white glass specular glints & dark meniscus rims POP!
-        col = mix(vec3<f32>(0.78, 0.86, 0.96), vec3<f32>(0.93, 0.89, 0.87), uv.y);
-        col = mix(col, vec3<f32>(0.54, 0.78, 0.99), o1 * 0.52 * s);
-        col = mix(col, vec3<f32>(0.84, 0.70, 0.96), o2 * 0.46 * s);
-        col = mix(col, vec3<f32>(0.62, 0.88, 0.92), o3 * 0.44 * s);
-        col = mix(col, mix(vec3<f32>(0.96, 0.82, 0.76), accent, 0.22), o4 * 0.36 * s);
-        col = mix(col, vec3<f32>(0.98, 0.99, 1.00), ribbon * 0.34 * s);
-        col = mix(col, vec3<f32>(0.66, 0.84, 0.99), ribbon2 * 0.26 * s);
+        col = mix(vec3<f32>(0.80, 0.87, 0.96), vec3<f32>(0.94, 0.90, 0.88), uv.y);
+        col = mix(col, vec3<f32>(0.54, 0.78, 0.99), o1 * 0.44 * s);
+        col = mix(col, vec3<f32>(0.84, 0.70, 0.96), o2 * 0.38 * s);
+        col = mix(col, vec3<f32>(0.62, 0.88, 0.92), o3 * 0.36 * s);
+        col = mix(col, vec3<f32>(0.99, 0.99, 1.00), ribbon * 0.42 * s);
+        col = mix(col, vec3<f32>(0.62, 0.84, 0.99), ribbon2 * 0.30 * s);
+        col = mix(col, vec3<f32>(0.78, 0.68, 0.96), ribbon3 * 0.22 * s);
+        out_a = select(0.74, 0.90, tinted);
     }
-    return rune_from_srgb(vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0));
+    return rune_from_srgb(vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), out_a));
 }
 "#;
 
@@ -363,9 +366,259 @@ fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
 "#;
 
 static COLOR_WHEEL_SPEC: OnceLock<ShaderSpec> = OnceLock::new();
+static GLASS_WORDMARK_SPEC: OnceLock<ShaderSpec> = OnceLock::new();
 
 fn color_wheel_spec() -> &'static ShaderSpec {
     COLOR_WHEEL_SPEC.get_or_init(|| ShaderSpec::with_entry_point(COLOR_WHEEL_WGSL, "fs_main"))
+}
+
+const GLASS_WORDMARK_WGSL: &str = r#"
+fn rot2(p: vec2<f32>, a: f32) -> vec2<f32> {
+    let c = cos(a);
+    let s = sin(a);
+    return vec2<f32>(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
+fn sd_seg(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
+    let pa = p - a;
+    let ba = b - a;
+    let h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    return length(pa - ba * h);
+}
+
+fn sd_arc(p_in: vec2<f32>, sc: vec2<f32>, ra: f32, rb: f32) -> f32 {
+    var p = p_in;
+    p.x = abs(p.x);
+    if (sc.y * p.x > sc.x * p.y) {
+        return length(p - sc * ra) - rb;
+    }
+    return abs(length(p) - ra) - rb;
+}
+
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    let h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+
+// Bold modern geometric sans-serif glyphs for `exCode`, with calm subtle weightless levitation.
+fn letter_xform(p: vec2<f32>, cx: f32, cy: f32, idx: f32, t: f32) -> vec2<f32> {
+    let bob = sin(t * 1.25 - idx * 0.72) * 0.018;
+    let tilt = sin(t * 0.85 - idx * 0.90) * 0.012;
+    return rot2(p - vec2<f32>(cx, cy + bob), tilt);
+}
+
+fn sd_glyph_e(q: vec2<f32>, w: f32) -> f32 {
+    let qs = vec2<f32>(q.x * 1.06, q.y);
+    let ang = 0.54;
+    let u = vec2<f32>(-cos(ang), -sin(ang));
+    let v = vec2<f32>(-sin(ang), cos(ang));
+    let pr = vec2<f32>(dot(qs, v), dot(qs, u));
+    let sc = vec2<f32>(sin(2.68), cos(2.68));
+    let arc = sd_arc(pr, sc, 0.255, w) / 1.04;
+    let bar = sd_seg(q, vec2<f32>(-0.225, -0.015), vec2<f32>(0.225, -0.015)) - w * 0.86;
+    return smin(arc, bar, 0.022);
+}
+
+fn sd_glyph_x(q: vec2<f32>, w: f32) -> f32 {
+    let x1 = sd_seg(q, vec2<f32>(-0.21, -0.24), vec2<f32>(0.21, 0.26)) - w * 0.98;
+    let x2 = sd_seg(q, vec2<f32>(0.21, -0.24), vec2<f32>(-0.21, 0.26)) - w * 0.98;
+    return smin(x1, x2, 0.028);
+}
+
+fn sd_glyph_C(q: vec2<f32>, w: f32) -> f32 {
+    let qs = vec2<f32>(q.x * 1.14, q.y);
+    let pr = vec2<f32>(qs.y, -qs.x);
+    let sc = vec2<f32>(sin(2.36), cos(2.36));
+    return sd_arc(pr, sc, 0.375, w * 1.04) / 1.06;
+}
+
+fn sd_glyph_o(q: vec2<f32>, w: f32) -> f32 {
+    let qs = vec2<f32>(q.x * 1.08, q.y);
+    return (abs(length(qs) - 0.258) - w) / 1.04;
+}
+
+fn sd_glyph_d(q: vec2<f32>, w: f32) -> f32 {
+    let qb = vec2<f32>((q.x + 0.04) * 1.08, q.y - 0.11);
+    let bowl = (abs(length(qb) - 0.248) - w) / 1.04;
+    let stem = sd_seg(q, vec2<f32>(0.20, -0.42), vec2<f32>(0.20, 0.36)) - w * 0.98;
+    return smin(bowl, stem, 0.024);
+}
+
+fn sd_excode(p: vec2<f32>, t: f32) -> f32 {
+    let w = 0.104;
+    var d = sd_glyph_e(letter_xform(p, -1.80, 0.09, 0.0, t), w);
+    d = min(d, sd_glyph_x(letter_xform(p, -1.10, 0.09, 1.0, t), w));
+    d = min(d, sd_glyph_C(letter_xform(p, -0.32, -0.02, 2.0, t), w));
+    d = min(d, sd_glyph_o(letter_xform(p, 0.46, 0.09, 3.0, t), w));
+    d = min(d, sd_glyph_d(letter_xform(p, 1.18, -0.02, 4.0, t), w));
+    d = min(d, sd_glyph_e(letter_xform(p, 1.88, 0.09, 5.0, t), w));
+    return d;
+}
+
+fn env_sample(uv: vec2<f32>, t: f32, is_dark: bool) -> vec3<f32> {
+    // Match the system Liquid Glass dark obsidian crystal + delicate refracted caustics.
+    let w1 = exp(-pow((uv.y - (0.36 + 0.18 * sin(uv.x * 4.4 + t * 0.32))) * 10.0, 2.0));
+    let w2 = exp(-pow((uv.y - (0.64 + 0.16 * cos(uv.x * 5.0 - t * 0.26))) * 11.0, 2.0));
+    if (is_dark) {
+        var c = mix(vec3<f32>(0.03, 0.04, 0.07), vec3<f32>(0.055, 0.045, 0.095), uv.x);
+        c += vec3<f32>(0.22, 0.56, 0.94) * w1 * 0.24;
+        c += vec3<f32>(0.54, 0.30, 0.88) * w2 * 0.20;
+        return c;
+    } else {
+        var c = mix(vec3<f32>(0.78, 0.86, 0.96), vec3<f32>(0.92, 0.86, 0.94), uv.x);
+        c += vec3<f32>(0.99, 0.99, 1.00) * w1 * 0.35;
+        c += vec3<f32>(0.52, 0.78, 0.98) * w2 * 0.26;
+        return c;
+    }
+}
+
+@fragment
+fn fs_main(in: RuneShaderIn) -> @location(0) vec4<f32> {
+    let size = max(u_rune.layer_size, vec2<f32>(1.0));
+    let is_dark = rune_param(0u) > 0.5;
+    let tinted = rune_param(1u) > 0.5;
+    let ior = clamp(rune_param(2u), 1.0, 2.2);
+    let disp_param = clamp(rune_param(3u), 0.0, 1.0);
+    let blur_01 = clamp(rune_param(4u), 0.0, 1.0);
+    let t = max(u_rune.time, rune_param(8u));
+    let ptr = vec2<f32>(rune_param(12u), rune_param(13u));
+    let ptr_active = rune_param(15u);
+    let press = clamp(rune_param(16u), 0.0, 1.0);
+
+    // Map layer coordinates cleanly to SDF space [-2.40..+2.40] x [-0.70..+0.70].
+    let scale = min(size.x / 4.80, size.y / 1.40);
+    let p = (in.uv - vec2<f32>(0.5)) * size / max(scale, 1.0);
+    let aa = 1.15 / max(scale, 1.0);
+
+    let d = sd_excode(p, t);
+
+    // Soft floating elevation shadow underneath each glass letter.
+    let d_sh = sd_excode(p - vec2<f32>(0.015, 0.095), t);
+    let sh_alpha = (1.0 - smoothstep(-0.02, 0.17, d_sh)) * select(0.14, 0.44, is_dark);
+
+    if (d > aa) {
+        if (sh_alpha <= 0.002) {
+            return vec4<f32>(0.0);
+        }
+        return rune_from_srgb(vec4<f32>(vec3<f32>(0.01, 0.015, 0.03), sh_alpha));
+    }
+
+    let cov = 1.0 - smoothstep(-aa, aa, d);
+
+    // Analytical finite-difference outward normal on each bold glass letter.
+    let eps = max(0.006, aa * 0.75);
+    let nx = sd_excode(p + vec2<f32>(eps, 0.0), t) - sd_excode(p - vec2<f32>(eps, 0.0), t);
+    let ny = sd_excode(p + vec2<f32>(0.0, eps), t) - sd_excode(p - vec2<f32>(0.0, eps), t);
+    let n_len = length(vec2<f32>(nx, ny));
+    let n = select(vec2<f32>(0.0, -1.0), vec2<f32>(nx, ny) / n_len, n_len > 1e-5);
+
+    // Thick 3D convex cylindrical glass stroke meniscus profile (matching system Liquid Glass).
+    let stroke_r = 0.104;
+    let depth = clamp(-d, 0.0, stroke_r);
+    let u_prof = clamp(depth / stroke_r, 0.0, 1.0);
+    let sin_i = (1.0 - u_prof) * (1.0 - u_prof * 0.28) * 0.92;
+    let cos_i = sqrt(max(0.005, 1.0 - sin_i * sin_i));
+    let ior_eff = 1.0 + (ior - 1.0) * 1.65;
+    let sin_t = sin_i / ior_eff;
+    let cos_t = sqrt(max(0.005, 1.0 - sin_t * sin_t));
+    let deflect = clamp((sin_i / cos_i) - (sin_t / cos_t), 0.0, 2.2);
+
+    // Refracted chromatic environment sampling (Cauchy R/G/B dispersion along curved edges).
+    let shift = -n * deflect * 0.14 * (1.0 + 0.22 * press);
+    let disp_s = (0.18 + 0.82 * disp_param) * 0.50;
+    let r_col = env_sample(in.uv + shift * (1.0 - disp_s), t, is_dark).r;
+    let g_col = env_sample(in.uv + shift, t, is_dark).g;
+    let b_col = env_sample(in.uv + shift * (1.0 + disp_s), t, is_dark).b;
+    var glass_rgb = vec3<f32>(r_col, g_col, b_col);
+
+    // Frosted diffusion controlled by Blur slider (0..36 px) + Tinted variant.
+    let frost_tint = select(vec3<f32>(0.97, 0.98, 1.0), vec3<f32>(0.80, 0.86, 0.96), is_dark);
+    let frost_mix = blur_01 * 0.34 + select(0.0, 0.22, tinted);
+    glass_rgb = mix(glass_rgb, frost_tint, frost_mix);
+
+    // Physical Schlick Fresnel + system-style dark internal-refraction groove.
+    let f0_r = (ior_eff - 1.0) / (ior_eff + 1.0);
+    let f0 = f0_r * f0_r;
+    let fresnel = f0 + (1.0 - f0) * pow(1.0 - cos_i, 4.2);
+
+    let light_dir = normalize(vec2<f32>(-0.58, -0.81));
+    let shadow_dir = -light_dir;
+    let l_face = max(dot(n, light_dir), 0.0);
+    let s_face = max(dot(n, shadow_dir), 0.0);
+
+    // Signature thick-glass dark refraction groove inside the outer bright rim.
+    let groove = smoothstep(0.68, 0.18, u_prof) * smoothstep(0.05, 0.22, u_prof) * (0.24 + 0.26 * s_face);
+    glass_rgb = glass_rgb * (1.0 - groove);
+
+    // Living diagonal specular glint sweep + pearlescent edge shimmer gliding across `exCode`!
+    let rim_angle = atan2(n.y, n.x);
+    let diag_coord = in.uv.x * 1.4 + in.uv.y * 0.5;
+    let glint_sweep = pow(0.5 + 0.5 * cos(diag_coord * 4.5 - t * 1.65), 10.0);
+    let edge_flow = pow(0.5 + 0.5 * cos(rim_angle - t * 1.05 + in.uv.x * 3.0), 5.0);
+    let rim_mask = smoothstep(0.32, 0.0, u_prof);
+    let irid_tint = mix(
+        vec3<f32>(0.74, 0.92, 1.00),
+        vec3<f32>(0.94, 0.82, 1.00),
+        0.5 + 0.5 * sin(in.uv.x * 5.0 - t * 1.15),
+    );
+    let shimmer = (edge_flow * 0.72 + glint_sweep * 0.65) * rim_mask * (0.45 + 0.50 * disp_param);
+
+    // Crisp Apple Liquid Glass outer specular catchlights + inner bevel catchlight.
+    let spec_top = smoothstep(0.24, 0.0, u_prof) * pow(l_face, 2.0) * 0.96;
+    let bevel_top = smoothstep(0.52, 0.0, u_prof) * pow(l_face, 1.6) * 0.24;
+    let spec_bot = smoothstep(0.22, 0.0, u_prof) * pow(s_face, 2.2) * 0.54;
+    let rim_edge = smoothstep(0.11, 0.0, u_prof) * 0.16;
+    let sweep_glint = glint_sweep * smoothstep(0.45, 0.0, u_prof) * 0.62;
+
+    // Live cursor-reactive directional bevel specular glint (lights up edges facing the mouse!).
+    var ptr_glint = 0.0;
+    if (ptr_active > 0.5) {
+        let win_px = in.pos.xy / max(u_rune.scale, 1.0);
+        let ptr_d = win_px - ptr;
+        let ptr_falloff = exp(-dot(ptr_d, ptr_d) / (150.0 * 150.0));
+        let ptr_dir = normalize(ptr_d + vec2<f32>(0.0001));
+        let edge_towards_ptr = pow(max(dot(n, -ptr_dir), 0.0), 1.8) * smoothstep(0.48, 0.0, u_prof);
+        ptr_glint = ptr_falloff * (0.14 + 0.26 * press + edge_towards_ptr * (0.85 + 0.45 * press));
+    }
+
+    let white_hl = clamp(spec_top + bevel_top + spec_bot + rim_edge + sweep_glint + fresnel * 0.30 + ptr_glint, 0.0, 1.0);
+    let col = clamp(glass_rgb + vec3<f32>(1.0) * white_hl + irid_tint * shimmer, vec3<f32>(0.0), vec3<f32>(1.0));
+
+    // Crystal-transparent dark system glass interior with razor-bright luminous glints on the rims.
+    let base_a = select(0.26, 0.16, is_dark) + blur_01 * 0.28 + select(0.0, 0.22, tinted);
+    let out_a = clamp(base_a + white_hl * 0.82 + shimmer * 0.58, 0.0, 0.98) * cov;
+    return rune_from_srgb(vec4<f32>(col, out_a));
+}
+"#;
+
+fn glass_wordmark_spec() -> &'static ShaderSpec {
+    GLASS_WORDMARK_SPEC.get_or_init(|| ShaderSpec::with_entry_point(GLASS_WORDMARK_WGSL, "fs_main"))
+}
+
+/// Renders the `exCode` brand wordmark itself as 3D transparent Liquid Glass SDF letters
+/// with optical refraction, Cauchy RGB dispersion, shimmering rims, and floating drop shadow.
+pub fn liquid_glass_wordmark(el: El, dark: bool, tinted: bool) -> El {
+    let ior = if crate::excode_style::optical_shader() {
+        crate::excode_style::glass_ior()
+    } else {
+        1.0
+    };
+    let disp = if crate::excode_style::optical_shader() {
+        crate::excode_style::glass_dispersion()
+    } else {
+        0.0
+    };
+    let blur_01 = (crate::excode_style::glass_blur() / 36.0).clamp(0.0, 1.0);
+    let uniforms = ShaderUniforms::new()
+        .vec4([if dark { 1.0 } else { 0.0 }, if tinted { 1.0 } else { 0.0 }, ior, disp])
+        .vec4([blur_01, 0.0, 0.0, 0.0])
+        .live_vec4(ambient_time())
+        .live_vec4(ptr_move())
+        .live_vec4(spring_live());
+    let shader = ElementShader::new(glass_wordmark_spec())
+        .pending(ShaderPending::Unshaded)
+        .uniforms(uniforms);
+    attach_underlay(el, [0.0; 4], shader)
 }
 
 /// Attaches a GPU-rendered anti-aliased circular HSV Color Wheel shader with live selection ring.
@@ -383,7 +636,7 @@ pub fn color_wheel_surface(el: El, hue_deg: f32, sat: f32, val: f32) -> El {
 /// or degraded, and Liquid Glass `backdrop_blur` captures and refracts the live wallpaper.
 pub fn ambient_backdrop_underlay(p: &Pal) -> Option<El> {
     let mode = match skin() {
-        ExcodeSkin::LiquidGlass => return None,
+        ExcodeSkin::LiquidGlass => if glass_tinted() { 3.0 } else { 2.0 },
         ExcodeSkin::MaterialYou => 1.0,
         ExcodeSkin::Original => crate::excode_style::ollie_animated_mode()?,
     };
@@ -487,8 +740,23 @@ fn current_device_scale() -> f32 {
     *device_scale_cell().lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Forwards pointer position (logical px, scaled to physical px), press pressure and skin tone
-/// to the optical backdrop shader.
+/// Forwards pointer position (logical px, scaled to physical px) and skin tone to the optical
+/// backdrop shader while preserving the live spring-driven press impulse (prevents flicker).
+pub fn sync_backdrop_fx_pointer(pointer_x: f32, pointer_y: f32, dark: bool, tinted: bool) {
+    let scale = current_device_scale();
+    let px = pointer_x * scale;
+    let py = pointer_y * scale;
+    let mut ptr = backdrop_pointer().lock().unwrap_or_else(|e| e.into_inner());
+    ptr[0] = px;
+    ptr[1] = py;
+    let press = ptr[2];
+    drop(ptr);
+    *backdrop_tone().lock().unwrap_or_else(|e| e.into_inner()) = (dark, tinted);
+    rune_render_fx::set_backdrop_fx(px, py, press, dark, tinted);
+}
+
+/// Forwards pointer position (logical px, scaled to physical px), explicit press pressure and skin
+/// tone to the optical backdrop shader.
 pub fn sync_backdrop_fx(pointer_x: f32, pointer_y: f32, press: f32, dark: bool, tinted: bool) {
     let scale = current_device_scale();
     let px = pointer_x * scale;
@@ -631,23 +899,23 @@ fn straight_srgb(color: Color) -> [f32; 4] {
     [premul[0] / color.a, premul[1] / color.a, premul[2] / color.a, color.a]
 }
 
-/// Directional 7px ambient contact shadow cast strictly bottom-right (`-light_dir`),
-/// matching `ziuus/liquid-glass` (max 7% Light / 3.5% Dark, zero halo on lit top-left edge).
+/// Floating elevation shadow cast beneath Liquid Glass surfaces so panels, pills and droplets
+/// visibly float above the background (iOS 26 / OriginOS 7 depth hierarchy).
 fn glass_shadow(dark: bool) -> rune::Shadow {
     if dark {
         rune::Shadow {
-            x: 2.0,
-            y: 5.0,
-            blur: 12.0,
-            color: Color::BLACK.alpha(0.18),
+            x: 0.0,
+            y: 8.0,
+            blur: 22.0,
+            color: Color::BLACK.alpha(0.38),
             ..rune::Shadow::default()
         }
     } else {
         rune::Shadow {
-            x: 2.0,
-            y: 4.0,
-            blur: 9.0,
-            color: Color::srgb(0x0F172A).alpha(0.08),
+            x: 0.0,
+            y: 6.0,
+            blur: 16.0,
+            color: Color::srgb(0x0F172A).alpha(0.14),
             ..rune::Shadow::default()
         }
     }
@@ -682,34 +950,35 @@ fn glass_layer(mut el: El, corners: [f32; 4], dark: bool, tinted: bool, accent_t
         return el;
     }
     el = el.corners(corners);
+    let cfg_blur = crate::excode_style::glass_blur();
+    let blur_t = (cfg_blur / 36.0).clamp(0.0, 1.0);
     let surface = if let Some(accent) = accent_tint {
         // Translucent refractive tinted glass for CTA buttons (never opaque solid plastic).
-        accent.alpha(if dark { 0.34 } else { 0.24 })
+        accent.alpha(if dark { 0.18 + blur_t * 0.14 } else { 0.14 + blur_t * 0.14 })
     } else {
         match (dark, tinted) {
-            (true, false) => Color::WHITE.alpha(0.06),
-            (true, true) => Color::srgb_u8(20, 24, 34).alpha(0.44),
-            (false, false) => Color::WHITE.alpha(0.14),
-            (false, true) => Color::WHITE.alpha(0.40),
+            (true, false) => Color::WHITE.alpha(0.02 + blur_t * 0.14),
+            (true, true) => Color::srgb_u8(20, 24, 34).alpha(0.36 + blur_t * 0.34),
+            (false, false) => Color::WHITE.alpha(0.08 + blur_t * 0.26),
+            (false, true) => Color::WHITE.alpha(0.34 + blur_t * 0.30),
         }
     };
     el.vis.fill = surface;
     if !keep_border {
         el.vis.set_border(0.0, Color::TRANSPARENT);
     }
-    if !crate::excode_style::optical_shader() {
+    let optical = crate::excode_style::optical_shader();
+    if cfg_blur <= 0.5 && !optical {
         return el.box_shadow(glass_shadow(dark));
     }
-    // Clear mode uses crisp 0.5 sigma by default, or user-configured frost when adjusted.
-    let cfg_blur = crate::excode_style::glass_blur();
-    let blur = if tinted {
-        BackdropBlur::new(cfg_blur.max(1.0))
-    } else if (cfg_blur - 14.0).abs() > 0.5 {
-        BackdropBlur::new((cfg_blur * 0.45).max(0.5))
+    // At <= 0.5 px sigma, `rune-render-fx` samples the sharp unblurred backdrop directly so
+    // IOR lens refraction & RGB chromatic dispersion are razor-sharp; > 0.5 px applies real blur.
+    let sigma = if cfg_blur <= 0.5 {
+        0.5
     } else {
-        BackdropBlur::new(0.5)
+        cfg_blur.max(1.2)
     };
-    el.backdrop_blur(blur).box_shadow(glass_shadow(dark))
+    el.backdrop_blur(BackdropBlur::new(sigma)).box_shadow(glass_shadow(dark))
 }
 
 /// Frosted overlay surface for popovers, dialogs, settings windows, toasts and sheets above content:
@@ -719,19 +988,26 @@ pub fn glass_popover_surface(mut el: El, radius: f32, dark: bool) -> El {
         return el;
     }
     let tinted = glass_tinted();
+    let cfg_blur = crate::excode_style::glass_blur();
+    let blur_t = (cfg_blur / 36.0).clamp(0.0, 1.0);
+    let optical = crate::excode_style::optical_shader();
     let fill = match (dark, tinted) {
-        (true, false) => Color::srgb_u8(14, 17, 24).alpha(0.76),
-        (true, true) => Color::srgb_u8(16, 20, 30).alpha(0.86),
-        (false, false) => Color::srgb_u8(248, 250, 255).alpha(0.80),
-        (false, true) => Color::srgb_u8(244, 247, 254).alpha(0.88),
+        (true, false) => Color::srgb_u8(14, 17, 24).alpha(0.58 + blur_t * 0.26),
+        (true, true) => Color::srgb_u8(16, 20, 30).alpha(0.72 + blur_t * 0.20),
+        (false, false) => Color::srgb_u8(248, 250, 255).alpha(0.64 + blur_t * 0.24),
+        (false, true) => Color::srgb_u8(244, 247, 254).alpha(0.76 + blur_t * 0.18),
     };
-    let blur = if tinted { 22.0 } else { 14.0 };
+    let blur = if cfg_blur <= 0.5 {
+        0.5
+    } else if tinted {
+        cfg_blur.max(2.0)
+    } else {
+        (cfg_blur * 0.85).max(1.2)
+    };
     el.vis.fill = fill;
     el.vis.set_border(0.0, Color::TRANSPARENT);
-    el.radius(radius)
-        .clip_rounded(radius)
-        .backdrop_blur(BackdropBlur::new(blur))
-        .box_shadow(glass_shadow(dark))
+    let base = el.radius(radius).clip_rounded(radius).box_shadow(glass_shadow(dark));
+    if cfg_blur <= 0.5 && !optical { base } else { base.backdrop_blur(BackdropBlur::new(blur)) }
 }
 
 /// Wraps a Material You surface in its live ink ripple shader (uniform corner radius).
@@ -820,18 +1096,28 @@ pub fn m3_rotating_badge(size: f32, fill: Color, accent: Color, lobes: f32, chil
     attach_underlay(disk, [0.0; 4], shader)
 }
 
-/// Tactile press scale and spring for interactive pills, tailored per skin:
-/// - Liquid Glass: fluid low-damping cushion bounce (`Spring(0.28, 0.52)`)
-/// - Material You: M3 Expressive spatial overshoot spring (`Spring(0.32, 0.58)`)
-/// - Original: crisp subtle response (`Spring(0.22, 0.76)`)
+/// Tactile press scale and iOS-style bouncy spring for interactive pills & buttons:
+/// Note: `Spring::new(duration, bounce)` uses SwiftUI semantics (0.0 = smooth, 0.30..0.38 = crisp iOS bounce).
 pub fn interactive_pill(el: El) -> El {
     if !crate::excode_style::animations_enabled() {
         return el.press_scale(0.97).motion(Spring::NONE);
     }
     match skin() {
-        ExcodeSkin::LiquidGlass => el.press_scale(0.93).motion(Spring::new(0.28, 0.52)),
-        ExcodeSkin::MaterialYou => el.press_scale(0.92).motion(Spring::new(0.32, 0.58)),
-        ExcodeSkin::Original => el.press_scale(0.96).motion(Spring::new(0.22, 0.76)),
+        ExcodeSkin::LiquidGlass => el.press_scale(0.94).motion(Spring::new(0.32, 0.34)),
+        ExcodeSkin::MaterialYou => el.press_scale(0.93).motion(Spring::new(0.34, 0.32)),
+        ExcodeSkin::Original => el.press_scale(0.97).motion(Spring::new(0.24, 0.16)),
+    }
+}
+
+/// Tactile press scale and smooth iOS spring for larger interactive cards (skin/theme selectors).
+pub fn interactive_card(el: El) -> El {
+    if !crate::excode_style::animations_enabled() {
+        return el.press_scale(0.985).motion(Spring::NONE);
+    }
+    match skin() {
+        ExcodeSkin::LiquidGlass => el.press_scale(0.97).motion(Spring::new(0.34, 0.28)),
+        ExcodeSkin::MaterialYou => el.press_scale(0.97).motion(Spring::new(0.34, 0.26)),
+        ExcodeSkin::Original => el.press_scale(0.985).motion(Spring::new(0.24, 0.12)),
     }
 }
 
@@ -850,9 +1136,9 @@ pub fn pill_motion() -> Spring {
         return Spring::NONE;
     }
     match skin() {
-        ExcodeSkin::LiquidGlass => Spring::new(0.28, 0.52),
-        ExcodeSkin::MaterialYou => Spring::new(0.32, 0.58),
-        ExcodeSkin::Original => Spring::NONE,
+        ExcodeSkin::LiquidGlass => Spring::new(0.32, 0.34),
+        ExcodeSkin::MaterialYou => Spring::new(0.34, 0.32),
+        ExcodeSkin::Original => Spring::new(0.24, 0.16),
     }
 }
 

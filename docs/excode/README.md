@@ -1,6 +1,6 @@
-# eXCode — Фаза 1: спецификации
+# exCode — Фаза 1: спецификации
 
-Документы Фазы 1 плана eXCode (форк OpenCode Desktop). Все отчёты собраны в этом каталоге,
+Документы Фазы 1 плана exCode (форк OpenCode Desktop). Все отчёты собраны в этом каталоге,
 чтобы дальнейшие этапы не зависели от рабочего каталога агента.
 
 ## Оглавление
@@ -25,8 +25,8 @@ packages/desktop/plugins/excode/          # Lane A: Psychoscript JS-плагин
 ├── plugin.toml                            # метаданные: id, contract 1.22, store `state`
 ├── init.js                                # каркас оконной половины + точки расширения
 └── locales/
-    ├── en.json                            # базовые строки eXCode (en)
-    └── ru.json                            # базовые строки eXCode (ru)
+    ├── en.json                            # базовые строки exCode (en)
+    └── ru.json                            # базовые строки exCode (ru)
 docs/excode/                               # спецификации Фазы 1 (этот каталог)
 ```
 
@@ -67,4 +67,4 @@ bash scripts/guardrails.sh     # arch-check, file-size, folder-shape, tables-che
 ```
 
 Этот каталог (`docs/excode/`) — markdown/json вне `packages/desktop`, в guardrails-проверки
-исходников не входит; контроль — `git status` содержит только файлы eXCode.
+исходников не входит; контроль — `git status` содержит только файлы exCode.

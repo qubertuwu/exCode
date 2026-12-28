@@ -464,6 +464,9 @@ pub fn expire_calls(app: &mut App, tx: &mut Tx) -> bool {
 
 /// Opens `href` with the first plugin link handler whose `match` takes it, highest priority first.
 pub fn open_link(app: &mut App, href: &str, tx: &mut Tx) -> bool {
+    if crate::surfaces::sources::open_link(app, href, tx) {
+        return true;
+    }
     // Every handler's `match` is asked: the dormant ones start first, and the ones a launch
     // without their record still has queued behind its first frame.
     crate::plugin_host::runtime::boot::doze_owed(app);

@@ -111,6 +111,10 @@ pub trait SettingsHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback +
         crate::persist_settings_diff(self.persists(), &before, self.settings());
         tx.set_color_scheme(scheme.color_scheme());
     }
+    /// Persists and applies an updated native exCode appearance snapshot (storage, active theme, fonts).
+    fn sync_excode_appearance(&mut self, _snap: &opencode_ui::excode_style::ExcodeAppearance, _tx: &mut Tx) {}
+    /// Dispatches an interactive Clawd mascot action (`"pet"`, `"treat"`, `"toss"`, `"sleep"`, `"reset"`).
+    fn excode_mascot_action(&mut self, _action: &str, _tx: &mut Tx) {}
     /// Refreshes disk-backed custom themes (no-op on `wasm32` / hosts without local files).
     fn refresh_custom_themes(&mut self) {}
     fn set_theme(&mut self, id: &str, tx: &mut Tx) {

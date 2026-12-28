@@ -3,6 +3,23 @@
 
 pub use opencode_plugin_runtime::sources::{Found, Origin, Tier, content_hash};
 
+/// Built-in UI plugins that have been ported to native Rust and must not be loaded from JS.
+const NATIVE_PORTED_PLUGINS: &[&str] = &[
+    "excode",
+    "terminal",
+    "file",
+    "sources",
+    "review",
+    "updater",
+    "context",
+    "details",
+    "usage",
+];
+
+fn is_native_ported(id: &str) -> bool {
+    NATIVE_PORTED_PLUGINS.contains(&id)
+}
+
 /// Sanitizes and interns `plugin`'s `icons/<name>.svg` files, logging any rejected icons to the
 /// plugin console.
 pub fn intern_icons(plugin: &str, files: &[(String, String)]) {
@@ -75,6 +92,13 @@ mod disk {
                     continue;
                 }
                 let Some(name) = dir.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+                // Built-in UI plugins ported to native Rust; keep JS folders on disk as reference only.
+                if matches!(
+                    name.as_str(),
+                    "excode" | "terminal" | "file" | "sources" | "review" | "updater" | "context" | "details" | "usage"
+                ) {
+                    continue;
+                }
                 let files = opencode_plugin_runtime::sources::read_files_matching(
                     &dir,
                     |rel| rel != "locales",
@@ -421,17 +445,23 @@ pub fn builtins() -> Vec<Found> {
     #[cfg(disk_builtins)]
     {
         opencode_plugin_runtime::sources::scan(Tier::Bundled, disk::root())
+            .into_iter()
+            .filter(|f| !is_native_ported(&f.manifest.id))
+            .collect()
     }
     #[cfg(not(disk_builtins))]
     {
         #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
         {
-            let mut out = opencode_plugin_runtime::sources::scan(Tier::Bundled, repo_root());
+            let mut out: Vec<Found> = opencode_plugin_runtime::sources::scan(Tier::Bundled, repo_root())
+                .into_iter()
+                .filter(|f| !is_native_ported(&f.manifest.id))
+                .collect();
             let embedded: Vec<Found> = {
                 let repo_ids: rustc_hash::FxHashSet<&str> = out.iter().map(|f| f.manifest.id.as_str()).collect();
                 embedded_builtins()
                     .iter()
-                    .filter(|b| !repo_ids.contains(b.manifest.id.as_str()))
+                    .filter(|b| !repo_ids.contains(b.manifest.id.as_str()) && !is_native_ported(&b.manifest.id))
                     .map(EmbeddedBuiltin::to_found)
                     .collect()
             };
@@ -440,7 +470,11 @@ pub fn builtins() -> Vec<Found> {
         }
         #[cfg(any(not(debug_assertions), target_arch = "wasm32"))]
         {
-            embedded_builtins().iter().map(EmbeddedBuiltin::to_found).collect()
+            embedded_builtins()
+                .iter()
+                .filter(|b| !is_native_ported(&b.manifest.id))
+                .map(EmbeddedBuiltin::to_found)
+                .collect()
         }
     }
 }
@@ -448,6 +482,9 @@ pub fn builtins() -> Vec<Found> {
 /// Looks up a single built-in plugin by manifest `id`, preferring the repository folder in debug
 /// builds and cloning only the matched cached embedded manifest otherwise.
 pub fn builtin_by_id(id: &str) -> Option<Found> {
+    if is_native_ported(id) {
+        return None;
+    }
     #[cfg(disk_builtins)]
     {
         read_dir_builtin(disk::root(), id).or_else(|| {
@@ -519,6 +556,9 @@ pub fn folders() -> Vec<Found> {
         let mut found = Vec::new();
         for (tier, root) in tiers {
             for mut item in opencode_plugin_runtime::sources::scan(tier, &root) {
+                if is_native_ported(&item.manifest.id) {
+                    continue;
+                }
                 if let Some(dir) = item.origin.dir() {
                     let canon = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
                     if !seen_dirs.insert((tier, canon)) {

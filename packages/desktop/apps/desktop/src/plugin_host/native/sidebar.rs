@@ -395,11 +395,45 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
             let owner = crate::plugin_host::cx::rendering().unwrap_or_default();
             format!("{owner}:{id}")
         });
+        let locked = a.flag("locked");
+        render_layout_inner(app, &pal, &id, min, max, default, locked, custom_key, side, main)
+    })
+    .ok_or_else(|| "ui.panelSidebar draws only in a render".into())
+}
+
+/// Native Rust entry point for `panelSidebar` (used by native `"file"` and `"review"` panels).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_layout(
+    app: &App,
+    pal: &crate::palette::Pal,
+    id: &str,
+    min: f32,
+    max: f32,
+    default: f32,
+    locked: bool,
+    side: El,
+    main: El,
+) -> El {
+    render_layout_inner(app, pal, id, min, max, default, locked, None, side, main)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_layout_inner(
+    app: &App,
+    pal: &crate::palette::Pal,
+    id: &str,
+    min: f32,
+    max: f32,
+    default: f32,
+    locked: bool,
+    custom_key: Option<String>,
+    side: El,
+    main: El,
+) -> El {
         let pane_w = current_panel_width(app);
         rune::Tracked::untracked(&app.plugins).last_sidebar_panel_w.set(pane_w);
         let single_pane = PanelSidebar::is_single_pane(pane_w);
-        let locked = a.flag("locked");
-        let tree = Tree::of_panel(&id);
+        let tree = Tree::of_panel(id);
         let (opened_raw, raw_w, at) = match custom_key.as_deref() {
             Some(k) => match app.kernel.slots.untracked(&PLUGIN_PANEL_SIDEBARS).map.get(k) {
                 Some(st) => (st.is_opened(Tree::Review, pane_w), st.width, st.side),
@@ -460,7 +494,7 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
             if opened {
                 let resize_inputs = (w.to_bits(), min.to_bits(), max.to_bits(), at);
                 body = body.child(with_stack_key_parts(
-                    &[id.as_str(), "-sidebar-resize"],
+                    &[id, "-sidebar-resize"],
                     |k| {
                         rune::memo(k, resize_inputs, || {
                             handle(w, min, max, at, custom_key.clone())
@@ -470,7 +504,7 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
             }
         }
         let toggle_key = with_stack_key_parts(
-            &[id.as_str(), "-tree-toggle"],
+            &[id, "-tree-toggle"],
             crate::plugin_host::icons::intern,
         );
         col()
@@ -508,8 +542,6 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
                         open_side_menu_at(s, anchor, custom_key.clone(), tx);
                     }),
             )
-    })
-    .ok_or_else(|| "ui.panelSidebar draws only in a render".into())
 }
 
 /// Desktop's `ResizeHandle` over the sidebar's inner edge (`resize-handle.css`,

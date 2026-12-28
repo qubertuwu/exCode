@@ -232,6 +232,14 @@ fn embed_js_plugins(
             continue;
         }
         let id = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        // Built-in UI plugins ported to native Rust; keep their JS folders on disk as reference
+        // without embedding the legacy JS plugins.
+        if matches!(
+            id.as_str(),
+            "excode" | "terminal" | "file" | "sources" | "review" | "updater" | "context" | "details" | "usage"
+        ) {
+            continue;
+        }
         if wasm
             && (WASM_EXCLUDED_PLUGINS.contains(&id.as_str())
                 || (id == "microsoft-office" && !office))

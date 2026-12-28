@@ -2,6 +2,7 @@
 
 pub use opencode_feature_terminal_surface::*;
 
+pub(crate) mod panel;
 pub(crate) mod split;
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
 pub mod story;

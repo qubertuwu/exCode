@@ -317,6 +317,9 @@ pub fn composer_add_menu_items(app: &App) -> Vec<(String, String, bool, Option<r
 /// Checks whether a running `AddLinkHandler` matches `href` and reports `exists(link)`.
 /// Returns `None` when no matching handler supplies an `exists` callback.
 pub fn link_handler_exists(app: &App, href: &str) -> Option<bool> {
+    if href.starts_with(crate::surfaces::sources::LINK_PREFIX) {
+        return Some(crate::surfaces::sources::enabled(app));
+    }
     let plugins = rune::Tracked::untracked(&app.plugins);
     let mut handlers: Vec<(usize, i64, JsFn, Option<JsFn>)> = plugins
         .running()

@@ -340,7 +340,7 @@ fn finish_value(
     Ok(o)
 }
 
-/// Keeps the process-wide eXCode appearance in step with the `excode` plugin's `state` store.
+/// Keeps the process-wide exCode appearance in step with the `excode` plugin's `state` store.
 fn sync_excode_style(plugin: &str, key: &str, json: &serde_json::Value) {
     if plugin != "excode" || key != "state" {
         return;

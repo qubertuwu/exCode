@@ -1,6 +1,8 @@
 pub mod automations;
 pub mod browser;
 pub mod code_view;
+pub mod context;
+pub mod details;
 pub mod egg;
 pub mod files;
 pub mod glitch;
@@ -8,9 +10,11 @@ pub mod mcp_apps;
 #[cfg(feature = "office")]
 pub mod office;
 pub mod review;
+pub mod sources;
 pub(crate) mod split;
 pub mod terminal;
 pub mod updater;
+pub mod usage;
 
 // The registration macro emits a linker section. Keep it outside Automations,
 // which forbids unsafe attributes even in macro expansions.

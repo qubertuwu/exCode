@@ -67,7 +67,7 @@ pub fn groups(s: &dyn SettingsHost) -> Vec<Vec<Page>> {
 
 /// Like [`groups`], reusing a pre-fetched `plugin_pages` slice.
 pub(crate) fn groups_with(s: &dyn SettingsHost, plugin_pages: &[PluginPageMeta]) -> Vec<Vec<Page>> {
-    let client = vec![Page::General, Page::Appearance, Page::Notifications, Page::Shortcuts];
+    let client = vec![Page::General, Page::Appearance, Page::Excode, Page::Notifications, Page::Shortcuts];
     let mut server = vec![Page::Providers, Page::Models];
     if is_builtin_page_visible(s, &Page::Roles) {
         server.push(Page::Roles);
@@ -93,6 +93,7 @@ fn is_builtin_page_visible(s: &dyn SettingsHost, page: &Page) -> bool {
     match page {
         Page::General
         | Page::Appearance
+        | Page::Excode
         | Page::Notifications
         | Page::Shortcuts
         | Page::Providers
@@ -330,6 +331,11 @@ fn content_region_inputs(s: &dyn SettingsHost, p: &Pal, page: &Page, frame: &Fra
             opencode_ui::scroller::gutter("settings-theme-picker-scroll") > 0.0,
             s.active_renderer(),
             s.is_settled_software(),
+        )
+            .hash(&mut h),
+        Page::Excode => (
+            opencode_ui::themes::generation(),
+            pages::excode::ui_generation(),
         )
             .hash(&mut h),
         Page::Shortcuts => (

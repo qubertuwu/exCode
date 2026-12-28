@@ -761,14 +761,14 @@ pub(crate) fn write_record_uniforms(dst: &mut [u8], record: &Record, share: f32,
         } else {
             (inside, [1.0, 1.0, 0.0, 0.0])
         };
-        let slot_place = if m == 0 && record.sharp {
-            [corner[0], corner[1], held[0], held[1]]
+        let (slot_region, slot_place) = if m == 0 && record.sharp {
+            ([0.001, 0.001, 0.999, 0.999], [corner[0], corner[1], held[0], held[1]])
         } else {
-            place
+            (region, place)
         };
         let level = Level {
             w: [if m + 1 == record.levels { share } else { 1.0 }, 0.0, 0.0, 0.0],
-            region,
+            region: slot_region,
             map,
             place: slot_place,
             fx: [time_sec, fx.pointer_x, fx.pointer_y, fx.press],

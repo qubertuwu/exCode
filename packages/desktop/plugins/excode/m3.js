@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * eXCode — Material You (Material Design 3) palette engine.
+ * exCode — Material You (Material Design 3) palette engine.
  *
  * Direct port of Google material-color-utilities CAM16/HCT + TonalSpot scheme
  * (see hct.js). All roles are generated from HCT tonal palettes for any seed.
@@ -402,7 +402,7 @@ function buildM3ThemeSpec(id, name, seedHex) {
   const seed = hex2rgb(seedHex) ? seedHex : DEFAULT_SEED;
   return {
     id: id || "excode-material-you",
-    name: name || "eXCode · Material You",
+    name: name || "exCode · Material You",
     light: buildVariant(seed, false, {}),
     dark: buildVariant(seed, true, {})
   };
@@ -430,7 +430,7 @@ function buildCustomThemeSpec(custom) {
 
   return {
     id: "excode-custom",
-    name: "eXCode Custom",
+    name: "exCode Custom",
     light: buildVariant(accent, false, lightOpts),
     dark: buildVariant(accent, true, darkOpts)
   };

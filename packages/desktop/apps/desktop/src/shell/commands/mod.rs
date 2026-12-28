@@ -466,4 +466,155 @@ pub fn register_shell_commands(b: &mut KernelBuilder<App>) {
         .section("general")
         .keybind("mod+shift+f3"),
     );
+
+    // Native Rust terminal commands (replacing `plugins/terminal/init.js`).
+    b.add_command(
+        CommandEntry::<App>::new(
+            "terminal.toggle",
+            "Toggle terminal",
+            order::PERF_TOGGLE + 1,
+            |s, tx| s.toggle_terminal(tx),
+        )
+        .section("terminal")
+        .slash("terminal")
+        .keybind("ctrl+`")
+        .when(|s| s.active_session_id().is_some()),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "terminal.new",
+            "New terminal",
+            order::PERF_TOGGLE + 2,
+            |s, tx| {
+                if s.live_terminals().is_some() {
+                    s.create_terminal_tab(None, tx);
+                }
+            },
+        )
+        .describe("Create a new terminal tab")
+        .section("terminal")
+        .keybind("ctrl+alt+t")
+        .when(|s| s.active_session_id().is_some()),
+    );
+
+    // Native Rust file browser command (replacing `plugins/file/init.js`).
+    b.add_command(
+        CommandEntry::<App>::new(
+            "file.browse",
+            "Open file",
+            order::PERF_TOGGLE + 6,
+            |s, tx| crate::files::panel::browse(s, tx),
+        )
+        .section("session")
+        .keybind(if cfg!(target_os = "macos") { "ctrl+mod+p" } else { "ctrl+alt+p" })
+        .when(|s| s.active_session_id().is_some()),
+    );
+
+    // Native Rust review command (replacing `plugins/review/init.js`).
+    b.add_command(
+        CommandEntry::<App>::new(
+            "review.open",
+            "Open review",
+            order::PERF_TOGGLE + 7,
+            |s, tx| crate::review::panel::open_review_cmd(s, tx),
+        )
+        .section("session")
+        .keybind(if cfg!(target_os = "macos") { "ctrl+mod+r" } else { "ctrl+alt+r" })
+        .when(|s| s.active_session_id().is_some()),
+    );
+
+    // Native Rust updater, context, details, and usage commands.
+    b.add_command(
+        CommandEntry::<App>::new(
+            "updater.check",
+            "Check for Updates",
+            order::PERF_TOGGLE + 8,
+            |s, _| crate::updater::run_menu(s),
+        )
+        .section("general"),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "context.view",
+            "View Context & Tokens",
+            order::PERF_TOGGLE + 9,
+            |s, tx| crate::surfaces::context::open_panel(s, crate::panels::SessionPane::Side, tx),
+        )
+        .section("session")
+        .when(|s| s.active_session_id().is_some()),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "details.toggle",
+            "Session Details",
+            order::PERF_TOGGLE + 10,
+            |s, tx| crate::surfaces::details::toggle_panel(s, tx),
+        )
+        .section("session")
+        .keybind("mod+shift+d")
+        .when(|s| s.active_session_id().is_some()),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "usage.view",
+            "View Usage",
+            order::PERF_TOGGLE + 11,
+            |s, tx| crate::surfaces::usage::open_panel(s, crate::panels::SessionPane::Side, tx),
+        )
+        .section("general")
+        .when(|s| s.active_session_id().is_some()),
+    );
+
+    // Native Rust exCode commands (replacing `plugins/excode/init.js`).
+    b.add_command(
+        CommandEntry::<App>::new(
+            "excode.open",
+            "Open exCode Settings",
+            order::PERF_TOGGLE + 3,
+            |s, tx| s.open_settings_page(crate::settings::pages::Page::Excode, tx),
+        )
+        .describe("Open exCode skins, palettes, and Clawd mascot settings")
+        .section("general"),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "excode.cycle-skin",
+            "Cycle exCode Skin",
+            order::PERF_TOGGLE + 4,
+            |s, tx| {
+                use opencode_ui::excode_style::{self, ExcodeSkin};
+                let next = match excode_style::skin() {
+                    ExcodeSkin::Original => ExcodeSkin::MaterialYou,
+                    ExcodeSkin::MaterialYou => ExcodeSkin::LiquidGlass,
+                    ExcodeSkin::LiquidGlass => ExcodeSkin::Original,
+                };
+                let (_, snap) = excode_style::update(|a| {
+                    a.skin = next;
+                    a.radius_scale = next.preset_radius();
+                    a.radius_composer = Some(next.preset_composer());
+                    a.active_theme = Some(opencode_ui::excode_themes::skin_theme_id(next).to_owned());
+                });
+                use crate::settings::host::SettingsHost as _;
+                s.sync_excode_appearance(&snap, tx);
+            },
+        )
+        .describe("Switch between Original, Material You, and Liquid Glass skins")
+        .section("general"),
+    );
+    b.add_command(
+        CommandEntry::<App>::new(
+            "excode.toggle-mascot",
+            "Toggle exCode Mascot",
+            order::PERF_TOGGLE + 5,
+            |s, tx| {
+                let (_, snap) = opencode_ui::excode_style::update(|a| {
+                    a.mascot_enabled = !a.mascot_enabled;
+                });
+                use crate::settings::host::SettingsHost as _;
+                s.sync_excode_appearance(&snap, tx);
+            },
+        )
+        .describe("Show or hide the interactive Clawd mascot above the composer")
+        .section("general"),
+    );
 }

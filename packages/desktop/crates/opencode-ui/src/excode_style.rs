@@ -1,4 +1,4 @@
-//! Global eXCode appearance hooks: skin, radii, brand wordmark and UI font.
+//! Global exCode appearance hooks: skin, radii, brand wordmark and UI font.
 //!
 //! The `excode` plugin's persistent `state` store is the single source. Desktop syncs it into
 //! this process-wide store while the UI reads plain values from here, so plugin skips, window
@@ -37,11 +37,11 @@ pub mod space {
     pub const XXL: f32 = 32.0;
 }
 
-const BRAND_FALLBACK: &str = "eXCode";
+const BRAND_FALLBACK: &str = "exCode";
 const RADIUS_MIN: f32 = 0.5;
 const RADIUS_MAX: f32 = 2.0;
 
-/// The interface skin preset chosen by the eXCode plugin.
+/// The interface skin preset chosen by the exCode plugin.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ExcodeSkin {
     #[default]
@@ -51,13 +51,13 @@ pub enum ExcodeSkin {
 }
 
 impl ExcodeSkin {
-    fn preset_radius(self) -> f32 {
+    pub fn preset_radius(self) -> f32 {
         match self {
             Self::Original | Self::MaterialYou | Self::LiquidGlass => 1.0,
         }
     }
 
-    fn preset_composer(self) -> f32 {
+    pub fn preset_composer(self) -> f32 {
         match self {
             Self::MaterialYou => 24.0,
             _ => radius::CARD,
@@ -126,7 +126,29 @@ impl M3ButtonStyle {
     }
 }
 
-/// Resolved eXCode appearance. `radius_scale` is clamped to `0.4..=2.4` by [`apply_from_json`];
+/// Custom colour overrides for the `excode-custom` theme constructor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExcodeCustomColors {
+    pub accent: String,
+    pub bg: String,
+    pub text: String,
+    pub border: String,
+    pub mode_dark: bool,
+}
+
+impl Default for ExcodeCustomColors {
+    fn default() -> Self {
+        Self {
+            accent: "#4d6bfe".to_owned(),
+            bg: "#0e1117".to_owned(),
+            text: "#F3F4F6".to_owned(),
+            border: "#252b38".to_owned(),
+            mode_dark: true,
+        }
+    }
+}
+
+/// Resolved exCode appearance. `radius_scale` is clamped to `0.4..=2.4` by [`apply_from_json`];
 /// `radius_composer` is an optional explicit composer radius in points.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExcodeAppearance {
@@ -142,9 +164,13 @@ pub struct ExcodeAppearance {
     pub glass_dispersion: f32,
     pub optical_shader: bool,
     pub animations_enabled: bool,
+    pub quick_actions_enabled: bool,
     pub m3_seed: String,
     pub m3_button_style: M3ButtonStyle,
     pub wallpaper_color: bool,
+    pub custom_colors: ExcodeCustomColors,
+    pub mascot_enabled: bool,
+    pub mascot_offset: (f32, f32),
 }
 
 impl Default for ExcodeAppearance {
@@ -162,10 +188,67 @@ impl Default for ExcodeAppearance {
             glass_dispersion: 0.22,
             optical_shader: true,
             animations_enabled: true,
+            quick_actions_enabled: true,
             m3_seed: "#6750A4".to_owned(),
             m3_button_style: M3ButtonStyle::Cookie,
             wallpaper_color: false,
+            custom_colors: ExcodeCustomColors::default(),
+            mascot_enabled: true,
+            mascot_offset: (0.0, 0.0),
         }
+    }
+}
+
+impl ExcodeAppearance {
+    /// Serializes appearance state to the JSON format stored under plugin `excode` / key `state`.
+    pub fn to_json(&self) -> Value {
+        let skin = match self.skin {
+            ExcodeSkin::Original => "original",
+            ExcodeSkin::MaterialYou => "material-you",
+            ExcodeSkin::LiquidGlass => "liquid-glass",
+        };
+        let m3_btn = match self.m3_button_style {
+            M3ButtonStyle::Pill => "pill",
+            M3ButtonStyle::Cookie => "cookie",
+            M3ButtonStyle::Squircle => "squircle",
+            M3ButtonStyle::Clover => "clover",
+        };
+        let active_theme = self
+            .active_theme
+            .as_deref()
+            .map(|id| id.strip_prefix("excode:").unwrap_or(id))
+            .unwrap_or("excode-antigravity");
+        serde_json::json!({
+            "enabled": true,
+            "version": "0.9.0",
+            "skin": skin,
+            "glassMode": if self.glass_tinted { "tinted" } else { "clear" },
+            "glassBlur": self.glass_blur.round() as i32,
+            "glassIor": (self.glass_ior * 100.0).round() / 100.0,
+            "glassDispersion": (self.glass_dispersion * 100.0).round() as i32,
+            "opticalShader": self.optical_shader,
+            "animationsEnabled": self.animations_enabled,
+            "quickActionsEnabled": self.quick_actions_enabled,
+            "radiusScale": self.radius_scale,
+            "brandName": if self.brand_name.trim().is_empty() { BRAND_FALLBACK } else { self.brand_name.trim() },
+            "uiFont": self.ui_font.as_deref().unwrap_or(""),
+            "activeTheme": active_theme,
+            "m3Seed": self.m3_seed,
+            "m3ButtonStyle": m3_btn,
+            "wallpaperColor": self.wallpaper_color,
+            "customColors": {
+                "accent": self.custom_colors.accent,
+                "bg": self.custom_colors.bg,
+                "text": self.custom_colors.text,
+                "border": self.custom_colors.border,
+                "mode": if self.custom_colors.mode_dark { "dark" } else { "light" },
+            },
+            "mascotEnabled": self.mascot_enabled,
+            "mascotOffset": {
+                "x": self.mascot_offset.0.clamp(-600.0, 60.0),
+                "y": self.mascot_offset.1.clamp(-320.0, 0.0),
+            },
+        })
     }
 }
 
@@ -248,7 +331,12 @@ pub fn apply_from_json(value: &Value) -> bool {
         next.active_theme = normalize_active_theme(raw);
     }
     if let Some(name) = obj.get("brandName").and_then(Value::as_str) {
-        next.brand_name = name.trim().chars().take(64).collect();
+        let trimmed: String = name.trim().chars().take(64).collect();
+        next.brand_name = if trimmed.eq_ignore_ascii_case("exCode") {
+            BRAND_FALLBACK.to_owned()
+        } else {
+            trimmed
+        };
     }
     if let Some(mode) = obj.get("glassMode").and_then(Value::as_str) {
         next.glass_tinted = parse_glass_mode(mode).unwrap_or(false);
@@ -259,8 +347,14 @@ pub fn apply_from_json(value: &Value) -> bool {
     if let Some(ior) = obj.get("glassIor").and_then(Value::as_f64).filter(|v| v.is_finite()) {
         next.glass_ior = (ior as f32).clamp(1.0, 2.2);
     }
-    if let Some(disp) = obj.get("glassDispersion").and_then(Value::as_f64).filter(|v| v.is_finite()) {
-        let d = if disp > 1.0 { disp / 100.0 } else { disp };
+    if let Some(disp_val) = obj.get("glassDispersion")
+        && let Some(disp) = disp_val.as_f64().filter(|v| v.is_finite())
+    {
+        let d = if disp > 1.0 || (disp == 1.0 && (disp_val.is_i64() || disp_val.is_u64())) {
+            disp / 100.0
+        } else {
+            disp
+        };
         next.glass_dispersion = (d as f32).clamp(0.0, 1.0);
     }
     if let Some(opt) = obj.get("opticalShader").and_then(Value::as_bool) {
@@ -268,6 +362,9 @@ pub fn apply_from_json(value: &Value) -> bool {
     }
     if let Some(anim) = obj.get("animationsEnabled").and_then(Value::as_bool) {
         next.animations_enabled = anim;
+    }
+    if let Some(qa) = obj.get("quickActionsEnabled").and_then(Value::as_bool) {
+        next.quick_actions_enabled = qa;
     }
     if let Some(seed) = obj.get("m3Seed").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
         next.m3_seed = seed.to_ascii_uppercase();
@@ -277,6 +374,36 @@ pub fn apply_from_json(value: &Value) -> bool {
     }
     if let Some(wp) = obj.get("wallpaperColor").and_then(Value::as_bool) {
         next.wallpaper_color = wp;
+    }
+    if let Some(custom) = obj.get("customColors").and_then(Value::as_object) {
+        if let Some(v) = custom.get("accent").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
+            next.custom_colors.accent = v.to_owned();
+        }
+        if let Some(v) = custom.get("bg").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
+            next.custom_colors.bg = v.to_owned();
+        }
+        if let Some(v) = custom.get("text").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
+            next.custom_colors.text = v.to_owned();
+        }
+        if let Some(v) = custom.get("border").and_then(Value::as_str).filter(|s| is_hex_color(s)) {
+            next.custom_colors.border = v.to_owned();
+        }
+        if let Some(m) = custom.get("mode").and_then(Value::as_str) {
+            next.custom_colors.mode_dark = m != "light";
+        }
+    }
+    if let Some(me) = obj.get("mascotEnabled").and_then(Value::as_bool) {
+        next.mascot_enabled = me;
+    }
+    if let Some(off) = obj.get("mascotOffset").and_then(Value::as_object) {
+        let x = off.get("x").and_then(Value::as_f64).filter(|v| v.is_finite()).map(|v| (v as f32).clamp(-600.0, 60.0));
+        let y = off.get("y").and_then(Value::as_f64).filter(|v| v.is_finite()).map(|v| (v as f32).clamp(-320.0, 0.0));
+        if let Some(x) = x {
+            next.mascot_offset.0 = x;
+        }
+        if let Some(y) = y {
+            next.mascot_offset.1 = y;
+        }
     }
     match obj.get("uiFont") {
         Some(Value::Null) => next.ui_font = None,
@@ -289,8 +416,11 @@ pub fn apply_from_json(value: &Value) -> bool {
     if next == *guard {
         return false;
     }
-    let ior = next.glass_ior;
-    let disp = next.glass_dispersion;
+    let (ior, disp) = if next.optical_shader {
+        (next.glass_ior, next.glass_dispersion)
+    } else {
+        (1.0, 0.0)
+    };
     *guard = next;
     drop(guard);
     rune_render_fx::set_backdrop_optics(ior, disp);
@@ -345,7 +475,7 @@ pub fn optical_shader() -> bool {
     read().optical_shader
 }
 
-/// Whether eXCode animated wallpapers and spring physics are enabled.
+/// Whether exCode animated wallpapers and spring physics are enabled.
 pub fn animations_enabled() -> bool {
     read().animations_enabled
 }
@@ -428,7 +558,7 @@ fn skin_from_theme(theme_id: &str) -> Option<ExcodeSkin> {
     }
 }
 
-/// The active skin preset: explicit `EXCODE_SKIN` override, then the active eXCode theme,
+/// The active skin preset: explicit `EXCODE_SKIN` override, then the active exCode theme,
 /// then the plugin's stored skin.
 pub fn skin() -> ExcodeSkin {
     if let Some(skin) = env_skin() {
@@ -447,12 +577,12 @@ pub fn skin() -> ExcodeSkin {
     stored.skin
 }
 
-/// The registered theme id the eXCode plugin wants painted, if any.
+/// The registered theme id the exCode plugin wants painted, if any.
 pub fn active_theme() -> Option<String> {
     read().active_theme.clone()
 }
 
-/// Resolves the theme to paint: the eXCode theme when it is registered, else the host setting.
+/// Resolves the theme to paint: the exCode theme when it is registered, else the host setting.
 pub fn resolved_theme(host_theme: &str) -> String {
     active_theme()
         .filter(|id| crate::themes::index(id) != 0)
@@ -522,7 +652,7 @@ pub fn ollie_animated_mode() -> Option<f32> {
 
 /// Whether the active theme/skin renders a live animated ambient backdrop shader.
 pub fn has_animated_backdrop() -> bool {
-    animations_enabled() && (is_material_you() || ollie_animated_mode().is_some())
+    animations_enabled() && (is_material_you() || is_liquid_glass() || ollie_animated_mode().is_some())
 }
 
 /// Unified corner radius for cards and tiles across all skins (scaled by `radius_scale`).
@@ -569,7 +699,7 @@ pub fn frost_alpha() -> f32 {
     }
 }
 
-/// Brand wordmark text; empty names fall back to `eXCode`.
+/// Brand wordmark text; empty names fall back to `exCode`.
 pub fn brand_name() -> String {
     let name = read().brand_name.trim().to_owned();
     if name.is_empty() {
@@ -584,4 +714,58 @@ pub fn ui_font() -> Option<String> {
     let font = read().ui_font.clone()?;
     let font = font.trim();
     (!font.is_empty()).then(|| font.to_owned())
+}
+
+/// Whether the interactive Clawd mascot is enabled above the composer.
+pub fn mascot_enabled() -> bool {
+    read().mascot_enabled
+}
+
+/// Persisted Clawd mascot resting offset `(x, y)` in logical points.
+pub fn mascot_offset() -> (f32, f32) {
+    read().mascot_offset
+}
+
+/// Whether quick-action prompt chips below the new-session composer are enabled.
+pub fn quick_actions_enabled() -> bool {
+    read().quick_actions_enabled
+}
+
+/// Mutates the process-wide exCode appearance, re-syncs backdrop optics and exCode themes,
+/// and returns `(changed, snapshot)`.
+pub fn update(f: impl FnOnce(&mut ExcodeAppearance)) -> (bool, ExcodeAppearance) {
+    let mut guard = write();
+    let mut next = guard.clone();
+    f(&mut next);
+    next.radius_scale = next.radius_scale.clamp(RADIUS_MIN, RADIUS_MAX);
+    next.glass_blur = next.glass_blur.clamp(0.0, 36.0);
+    next.glass_ior = next.glass_ior.clamp(1.0, 2.2);
+    next.glass_dispersion = next.glass_dispersion.clamp(0.0, 1.0);
+    next.mascot_offset.0 = next.mascot_offset.0.clamp(-600.0, 60.0);
+    next.mascot_offset.1 = next.mascot_offset.1.clamp(-320.0, 0.0);
+    if !is_hex_color(&next.m3_seed) {
+        next.m3_seed = "#6750A4".to_owned();
+    } else {
+        next.m3_seed = next.m3_seed.trim().to_ascii_uppercase();
+    }
+    let changed = next != *guard;
+    if changed {
+        let (ior, disp) = if next.optical_shader {
+            (next.glass_ior, next.glass_dispersion)
+        } else {
+            (1.0, 0.0)
+        };
+        *guard = next.clone();
+        drop(guard);
+        rune_render_fx::set_backdrop_optics(ior, disp);
+        crate::excode_themes::sync_themes(&next);
+        crate::themes::bump_generation();
+    }
+    (changed, next)
+}
+
+/// Resets exCode appearance back to defaults and re-syncs themes.
+pub fn reset_defaults() -> ExcodeAppearance {
+    let (_, snap) = update(|a| *a = ExcodeAppearance::default());
+    snap
 }

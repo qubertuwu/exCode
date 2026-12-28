@@ -1,4 +1,4 @@
-# Отчёт: подготовка окружения и развёртывание форка OpenCode для eXCode (Фаза 1, п. 1)
+# Отчёт: подготовка окружения и развёртывание форка OpenCode для exCode (Фаза 1, п. 1)
 
 Дата: 2026-12-21. Репозиторий: `/home/qubert/Проекты/exCode` (клон `https://github.com/anomalyco/opencode.git`, `--depth 1`).
 
@@ -114,7 +114,7 @@ OPENCODE_RUNE_VERSION=<ver> OPENCODE_RUNE_BUILD_CHANNEL=dev \
 2. **UI/«фронтенд» excode (Lane A — предпочтительно):** `packages/desktop/plugins/excode/` (`plugin.toml` + `init.js` + `locales/en.json`), генерируется `scripts/new-feature.sh plugin excode` — **0 изменений в upstream-файлах**, hot-reload, автоматически встраивается `build.rs`. Для UI-плагинов доступны диалоги/панели/попапы/команды/настройки/MCP-инструменты через `ctx.*`.
 3. **Rust-модуль excode (Lane B):** `packages/desktop/features/excode/` (`opencode-feature-excode`) + тонкий адаптер `packages/desktop/apps/desktop/src/surfaces/excode.rs` (или `dialogs/`/`workspace/`), создаётся `scripts/new-feature.sh feature excode`. Минимально затрагиваемые upstream-файлы (ровно то, что делает скаффолдер): `packages/desktop/Cargo.toml` (member `features/excode`), `apps/desktop/Cargo.toml` (dep), `apps/desktop/src/surfaces/mod.rs` (`pub mod excode;`), `apps/desktop/src/exports.rs`, `apps/desktop/src/kernel.rs` (`b.with_feature(...)`). Правила: без тестов, без `unsafe` (`#![forbid(unsafe_code)]`), файлы ≤ 800 строк, явные state machines, никаких межфичевых зависимостей. Если Rust-код — переиспользуемая библиотека без UI, класть в `packages/desktop/crates/excode/` (Lane C).
 4. **Важно (правило upstream):** если Rust-движок требует собственного UI — UI должен жить в Lane B (`features/excode/`), а не оборачиваться тонким JS-плагином; чистый UI/диалоги/команды — Lane A. Не добавлять поля в `struct App` (использовать `opencode_kernel::Slot`/`StateSlots`).
-5. **Если нужен отдельный TS/SolidJS-фронтенд** (не встроенный в Rune): не класть его в `packages/*` (иначе он попадёт в bun workspaces и потребует правки `bun.lock`); лучше выделить отдельный корневой каталог `excode/` (например, `excode/go.mod`-подобный или `excode/frontend/`, `excode/docs/`) как самодостаточный подпроект. Но для desktop-приложения eXCode предпочтительнее пути 2–3, чтобы не тащить второй UI-стек.
+5. **Если нужен отдельный TS/SolidJS-фронтенд** (не встроенный в Rune): не класть его в `packages/*` (иначе он попадёт в bun workspaces и потребует правки `bun.lock`); лучше выделить отдельный корневой каталог `excode/` (например, `excode/go.mod`-подобный или `excode/frontend/`, `excode/docs/`) как самодостаточный подпроект. Но для desktop-приложения exCode предпочтительнее пути 2–3, чтобы не тащить второй UI-стек.
 
 ## 6. Полезные ссылки внутри репозитория
 - `packages/desktop/ARCHITECTURE.md` — Tier 1–4, Three-Lane Feature Rule, «Which file do I touch?».

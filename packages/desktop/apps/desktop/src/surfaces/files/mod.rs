@@ -3,6 +3,7 @@
 pub use opencode_feature_files::*;
 
 pub(crate) mod pdf;
+pub(crate) mod panel;
 pub(crate) mod pose;
 pub(crate) mod reply;
 pub(crate) mod split;

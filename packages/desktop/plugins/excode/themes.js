@@ -1,12 +1,12 @@
 "use strict";
 
 /*
- * eXCode — theme registry.
+ * exCode — theme registry.
  *
  * Single source of truth for every theme the module contributes through
  * `ctx.AddTheme(spec)` (contract 1.22). Palettes come from the real OllieCode
  * kit (25 palettes), the Claude Studio spec (obsidian / claude) and a handful
- * of curated eXCode palettes. Skins (Material You / Liquid Glass / Custom) are
+ * of curated exCode palettes. Skins (Material You / Liquid Glass / Custom) are
  * generated on demand so a seed or constructor change re-registers cleanly.
  *
  * Public API:
@@ -352,7 +352,7 @@ const STATIC_THEMES = [];
   ];
   for (let i = 0; i < ai.length; i++) {
     const id = ai[i][0];
-    const name = "eXCode · " + ai[i][1];
+    const name = "exCode · " + ai[i][1];
     STATIC_THEMES.push({
       id: id, name: name, group: "AI IDEs",
       spec: makeSpec(id, name, ai[i][2].light, ai[i][2].dark)
@@ -365,7 +365,7 @@ const STATIC_THEMES = [];
   ];
   for (let i = 0; i < vibrant.length; i++) {
     const id = vibrant[i][0];
-    const name = "eXCode · " + vibrant[i][1];
+    const name = "exCode · " + vibrant[i][1];
     STATIC_THEMES.push({
       id: id, name: name, group: "Vibrant",
       spec: makeSpec(id, name, vibrant[i][2].light, vibrant[i][2].dark)
@@ -379,19 +379,19 @@ function skinThemes(seedHex, custom) {
   return [
     {
       id: "excode-material-you",
-      name: "eXCode · Material You",
+      name: "exCode · Material You",
       group: "Skins",
-      spec: m3.buildM3ThemeSpec("excode-material-you", "eXCode · Material You", seed)
+      spec: m3.buildM3ThemeSpec("excode-material-you", "exCode · Material You", seed)
     },
     {
       id: glassId,
-      name: "eXCode · Liquid Glass",
+      name: "exCode · Liquid Glass",
       group: "Skins",
-      spec: makeSpec(glassId, "eXCode · Liquid Glass", LIQUID_GLASS.light, LIQUID_GLASS.dark)
+      spec: makeSpec(glassId, "exCode · Liquid Glass", LIQUID_GLASS.light, LIQUID_GLASS.dark)
     },
     {
       id: "excode-custom",
-      name: "eXCode · Custom",
+      name: "exCode · Custom",
       group: "Custom",
       spec: m3.buildCustomThemeSpec(custom || {})
     }

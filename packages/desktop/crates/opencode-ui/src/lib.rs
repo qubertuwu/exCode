@@ -13,6 +13,7 @@ pub mod dialog;
 pub mod drum;
 pub mod excode_style;
 pub mod excode_palette;
+pub mod excode_themes;
 pub mod m3_hct;
 pub mod m3_icons;
 pub mod excode_fx;

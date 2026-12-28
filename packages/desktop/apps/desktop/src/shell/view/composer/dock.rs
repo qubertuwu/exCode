@@ -694,6 +694,21 @@ pub(in crate::shell::view) fn composer_dock_with(
             })
         })
     });
+    let native_mascot = (!missing && opencode_ui::excode_style::mascot_enabled()).then(|| {
+        let m_ver = (
+            crate::shell::view::mascot::version(),
+            p.theme,
+            p.generation,
+            p.dark,
+            matches!(*rune::Tracked::untracked(&s.route), Route::Session { ref id, .. } if s.busy(id)),
+            opencode_i18n::locale().id(),
+        );
+        rune::region_with("excode-native-mascot", m_ver, || {
+            crate::shell::view::mascot::composer_mascot(s, p, false)
+                .map(|m| col().w_full().max_w(session_view::style::dock_w()).mb(-4.0).paint_order(10).child(m))
+                .unwrap_or_else(|| col().transition(Transition::none()))
+        })
+    });
     let plugin_before = (!missing && before_hash != 0).then(|| {
         rune::region_with("plugin-composer-before", before_hash, || {
             let before = crate::plugin_host::composer_before_slots(s, p, false);
@@ -733,7 +748,7 @@ pub(in crate::shell::view) fn composer_dock_with(
             Some(dh) => { let mut hex = [0u8; 16]; with_prefixed_key("composer-body-dock-", hex_u64(dh, &mut hex), build_body) }
         }
     };
-    dock.children(queue).children(above).children(plugin_before).child(body)
+    dock.children(queue).children(above).children(native_mascot).children(plugin_before).child(body)
 }
 
 /// Retained palette guard paired with [`super::AttachQueueUntrackedGuard`] so deferred retained

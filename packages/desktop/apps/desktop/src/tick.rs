@@ -617,21 +617,26 @@ pub(crate) fn poll(s: &mut App, now: f64, tx: &mut Tx) -> bool {
     #[cfg(feature = "frame-profile")]
     let _profile = crate::tab_profile::scope("poll");
     let physics_active = opencode_ui::excode_fx::tick_physics(0.016);
+    let mascot_active = crate::shell::view::mascot::tick(0.016);
     let ambient_active = !s.effective_reduced_motion(false) && opencode_ui::excode_fx::tick_ambient();
     if opencode_ui::wallpaper_color::poll_wallpaper_change() {
+        let snap = opencode_ui::excode_style::current();
+        if snap.wallpaper_color {
+            opencode_ui::excode_themes::sync_themes(&snap);
+            opencode_ui::themes::bump_generation();
+        }
         tx.instant();
     }
-    if physics_active {
-        tx.wake_after(Duration::from_millis(16));
-    } else if ambient_active {
-        tx.wake_after(Duration::from_millis(33));
+    if physics_active || mascot_active || ambient_active {
+        // 14 ms keeps every frame safely ahead of 60 Hz (16.67 ms) Wayland vsync deadlines.
+        tx.wake_after(Duration::from_millis(14));
     }
     let pre_init = if let Some(tf) = s.kernel.slots.try_untracked(&TICK_FRAME) {
         if let Some(hit) = try_fast_exit(s, now, tx, &tf.fast_exit, &tf.parked_wake_seq, &tf.host_inbox_mail_seq, &tf.cadence) {
             *s.clock = now; *s.now_ms = hit.now_ms;
             session_view::scroller::set_device_scale(hit.device_scale);
             opencode_ui::excode_fx::set_device_scale(hit.device_scale);
-            return hit.redraw || ambient_active || physics_active;
+            return hit.redraw || ambient_active || physics_active || mascot_active;
         }
         Some(tf.preamble.get())
     } else {

@@ -129,6 +129,7 @@ rune_register::register!(crate::scenes::SCENE_LIST: crate::scenes::Scene = [
         crate::start_location::seed_for_story(s, "/home/me".into());
     }),
     ("settings-appearance", |s| on(s, Page::Appearance)),
+    ("settings-excode", |s| on(s, Page::Excode)),
     // Appearance with Renderer changed to CPU (shows the inline "Restart to apply" button).
     ("settings-appearance-renderer-cpu", |s| {
         on(s, Page::Appearance);

@@ -1,4 +1,4 @@
-name: eXCode Release (AppImage & Windows EXE)
+name: exCode Release (AppImage & Windows EXE)
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: "0"
-      OPENCODE_RUNE_WINDOW_TITLE: "eXCode"
+      OPENCODE_RUNE_WINDOW_TITLE: "exCode"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
           workspaces: packages/desktop -> target
           cache-on-failure: true
 
-      - name: Build eXCode Desktop (Windows x86_64)
+      - name: Build exCode Desktop (Windows x86_64)
         working-directory: packages/desktop
         shell: pwsh
         run: |
@@ -51,7 +51,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
           $tag = $env:TAG
-          $exeName = "eXCode-$tag-windows-x86_64.exe"
+          $exeName = "exCode-$tag-windows-x86_64.exe"
           Copy-Item "packages/desktop/target/release-quick/opencode-desktop.exe" "dist-win/$exeName"
           $hash = (Get-FileHash "dist-win/$exeName" -Algorithm SHA256).Hash.ToLower()
           "$hash  $exeName" | Out-File -Encoding ascii -NoNewline "dist-win/$exeName.sha256"
@@ -71,7 +71,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           $tag = $env:TAG
-          $exeName = "eXCode-$tag-windows-x86_64.exe"
+          $exeName = "exCode-$tag-windows-x86_64.exe"
           gh release upload "$tag" "dist-win/$exeName" "dist-win/$exeName.sha256" -R "$env:REPO" --clobber
 
   build-linux-appimage:
@@ -81,7 +81,7 @@ jobs:
     timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: "0"
-      OPENCODE_RUNE_WINDOW_TITLE: "eXCode"
+      OPENCODE_RUNE_WINDOW_TITLE: "exCode"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -101,7 +101,7 @@ jobs:
         with:
           workspaces: packages/desktop -> target
 
-      - name: Build eXCode Desktop (Linux x86_64)
+      - name: Build exCode Desktop (Linux x86_64)
         working-directory: packages/desktop
         run: cargo build --profile release-quick --bin opencode-desktop
 
@@ -120,7 +120,7 @@ jobs:
           chmod +x AppDir/AppRun
           cat > AppDir/excode-desktop.desktop <<'EOF'
           [Desktop Entry]
-          Name=eXCode
+          Name=exCode
           Exec=excode-desktop
           Icon=excode-desktop
           Type=Application
@@ -133,12 +133,12 @@ jobs:
           fi
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
-          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run AppDir "dist-linux/eXCode-${TAG}-linux-x86_64.AppImage"
-          (cd dist-linux && sha256sum "eXCode-${TAG}-linux-x86_64.AppImage" > "eXCode-${TAG}-linux-x86_64.AppImage.sha256")
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run AppDir "dist-linux/exCode-${TAG}-linux-x86_64.AppImage"
+          (cd dist-linux && sha256sum "exCode-${TAG}-linux-x86_64.AppImage" > "exCode-${TAG}-linux-x86_64.AppImage.sha256")
 
       - name: Upload Linux AppImage to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh release upload "$TAG" "dist-linux/eXCode-${TAG}-linux-x86_64.AppImage" "dist-linux/eXCode-${TAG}-linux-x86_64.AppImage.sha256" --clobber
+          gh release upload "$TAG" "dist-linux/exCode-${TAG}-linux-x86_64.AppImage" "dist-linux/exCode-${TAG}-linux-x86_64.AppImage.sha256" --clobber

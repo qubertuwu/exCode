@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка neyroseti-index.json для eXCode Hub из локальной копии qubertuwu/neyroseti.
+"""Сборка neyroseti-index.json для exCode Hub из локальной копии qubertuwu/neyroseti.
 
 Источники (только чтение):
   /home/qubert/.cache/neyroseti/index.tsv         — 728 скиллов: id, cat, score, mcp, desc

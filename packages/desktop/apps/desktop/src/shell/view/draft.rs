@@ -204,11 +204,55 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
             row().key("activity-lane").w_full().mt(16.0).mb(-24.0).gap(6.0).center_y().children(draft_pills)
         }))
         .children({
-            let before = crate::plugin_host::composer_before_slots(s, p, true);
+            let mut before = crate::plugin_host::composer_before_slots(s, p, true);
+            if let Some(m) = super::mascot::composer_mascot(s, p, true) {
+                before.insert(0, m);
+            }
             (!before.is_empty()).then(|| col().key("plugin-composer-before").w_full().mt(16.0).mb(-29.0).paint_order(10).gap(0.0).children(before))
         })
         .child(wrap)
-        .children((!after.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after)));
+        .children({
+            let mut after_all = Vec::new();
+            if opencode_ui::excode_style::quick_actions_enabled() {
+                let ru = opencode_i18n::locale().id().starts_with("ru");
+                let glass = opencode_ui::excode_style::is_liquid_glass();
+                let tinted = opencode_ui::excode_style::glass_tinted();
+                let mut chips = row().key("excode-quick-actions").w_full().gap(8.0).wrap().center();
+                for qa in opencode_ui::excode_themes::QUICK_ACTIONS {
+                    let label = if ru { qa.label_ru } else { qa.label_en };
+                    let prompt = if ru { qa.prompt_ru } else { qa.prompt_en };
+                    let r = opencode_ui::excode_style::control_radius(999.0);
+                    let base = row()
+                        .key(qa.id)
+                        .px(12.0)
+                        .py(6.0)
+                        .radius(r)
+                        .cursor(rune::Cursor::Pointer)
+                        .child(rune::text(label).font(rune::TextStyle::new(12.0, 500.0)).color(if glass { p.text } else { p.muted }))
+                        .on_press(move |s: &mut App, tx: &mut rune::Tx| {
+                            s.composer.clear();
+                            s.composer.insert(prompt);
+                            s.composer.focused = true;
+                            tx.instant();
+                        });
+                    let chip = if glass {
+                        opencode_ui::excode_fx::interactive_pill(opencode_ui::excode_fx::glass_surface(
+                            base,
+                            999.0,
+                            p.dark,
+                            tinted,
+                            p.accent,
+                        ))
+                    } else {
+                        opencode_ui::excode_fx::interactive_pill(base.fill(p.layer1).border(1.0, p.border).hover(p.layer2))
+                    };
+                    chips = chips.child(chip);
+                }
+                after_all.push(chips);
+            }
+            after_all.extend(after);
+            (!after_all.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after_all))
+        });
     let above = el().key("above").grow(1.0);
     let root = col()
         .key("draft")

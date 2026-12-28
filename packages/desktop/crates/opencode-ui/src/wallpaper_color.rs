@@ -80,7 +80,26 @@ fn read_json_color(path: &PathBuf, keys: &[&str]) -> Option<String> {
 fn probe_wallpaper_seed() -> Option<String> {
     let home = home_dir()?;
 
-    // 1. Quickshell / illogical-impulse direct seed file (`~/.local/state/quickshell/user/generated/color.txt`)
+    // 1. Quickshell / illogical-impulse Material You JSON (prefer generated primary/source_color
+    // over raw `color.txt`, which can be a dark desaturated background sample).
+    let qs_json = home.join(".local/state/quickshell/user/generated/colors.json");
+    if let Some(hex) = read_json_color(&qs_json, &["source_color", "primary", "primaryContainer", "accent"]) {
+        return Some(hex);
+    }
+
+    // 2. Matugen cache
+    let matugen = home.join(".cache/matugen/colors.json");
+    if let Some(hex) = read_json_color(&matugen, &["source_color", "primary"]) {
+        return Some(hex);
+    }
+
+    // 3. Pywal / Wallust cache
+    let wal = home.join(".cache/wal/colors.json");
+    if let Some(hex) = read_json_color(&wal, &["color4", "color1", "color2", "color6"]) {
+        return Some(hex);
+    }
+
+    // 4. Fallback: Quickshell direct seed file (`~/.local/state/quickshell/user/generated/color.txt`)
     let qs_color = home.join(".local/state/quickshell/user/generated/color.txt");
     if let Ok(text) = std::fs::read_to_string(&qs_color)
         && let Some(hex) = text.lines().find_map(normalize_hex)
@@ -88,25 +107,17 @@ fn probe_wallpaper_seed() -> Option<String> {
         return Some(hex);
     }
 
-    // 2. Quickshell / illogical-impulse Material You JSON
-    let qs_json = home.join(".local/state/quickshell/user/generated/colors.json");
-    if let Some(hex) = read_json_color(&qs_json, &["source_color", "primary", "primaryContainer"]) {
-        return Some(hex);
-    }
-
-    // 3. Matugen cache
-    let matugen = home.join(".cache/matugen/colors.json");
-    if let Some(hex) = read_json_color(&matugen, &["source_color", "primary"]) {
-        return Some(hex);
-    }
-
-    // 4. Pywal / Wallust cache
-    let wal = home.join(".cache/wal/colors.json");
-    if let Some(hex) = read_json_color(&wal, &["color4", "color1", "color2", "color6"]) {
-        return Some(hex);
-    }
-
     None
+}
+
+/// Forces the next [`detect_wallpaper_seed`] call to re-read wallpaper color files from disk.
+pub fn invalidate_cache() {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut guard = cache().lock().unwrap_or_else(|e| e.into_inner());
+        guard.checked_at = None;
+        guard.accent_checked_at = None;
+    }
 }
 
 /// Returns the detected desktop wallpaper seed `#RRGGBB`, cached for 2 seconds so UI reads stay fast.

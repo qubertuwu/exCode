@@ -361,7 +361,7 @@ pub fn build(ctx: &mut HostCtx<'_>, vmx: &Rc<Vmx>, name: &str, obj: Val) -> JsRe
 
     sys_binding::register(ctx, obj, half, Rc::new(SystemHost { half: vmx.half.clone() }))?;
     // Handwritten opt-out (`rust: false`): exposes the EXCODE_SKIN test/launch override to the
-    // eXCode plugin without granting general environment access to plugins.
+    // exCode plugin without granting general environment access to plugins.
     method(ctx, obj, "SkinOverride", |ctx, _args| {
         let raw = std::env::var("EXCODE_SKIN").ok().filter(|v| !v.trim().is_empty());
         Ok(raw.map_or(Val::NULL, |v| ctx.new_str(v.as_str())))

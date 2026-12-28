@@ -17,6 +17,7 @@ use crate::{App, Route, TabStatus};
 use crate::pickers::Kind;
 
 mod chrome;
+pub(crate) mod clawd_sprites;
 mod composer;
 mod draft;
 pub(crate) mod draft_location;
@@ -25,6 +26,7 @@ mod header_fit;
 pub(crate) mod home;
 pub(crate) mod location;
 pub(crate) mod location_card;
+pub(crate) mod mascot;
 pub(crate) mod move_recovery;
 mod narrow;
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
@@ -287,12 +289,12 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
         .on_pointer_move_local(move |s: &mut App, ev: rune::PointerEvent, tx| {
             tx.live_only();
             opencode_ui::excode_fx::update_pointer(ev.window_x, ev.window_y, ev.w, ev.h, false);
-            opencode_ui::excode_fx::sync_backdrop_fx(ev.window_x, ev.window_y, 0.0, backdrop_dark, backdrop_tinted);
+            opencode_ui::excode_fx::sync_backdrop_fx_pointer(ev.window_x, ev.window_y, backdrop_dark, backdrop_tinted);
             crate::plugin_host::services::shaders::feed_pointer(s, ev.window_x, ev.window_y, ev.w, ev.h, false);
         })
         .on_any_press(move |s: &mut App, _, at, tx| {
             opencode_ui::excode_fx::update_pointer(at.window_x, at.window_y, at.w, at.h, true);
-            opencode_ui::excode_fx::sync_backdrop_fx(at.window_x, at.window_y, 1.0, backdrop_dark, backdrop_tinted);
+            opencode_ui::excode_fx::sync_backdrop_fx_pointer(at.window_x, at.window_y, backdrop_dark, backdrop_tinted);
             tx.wake_after(std::time::Duration::from_millis(16));
             crate::plugin_host::services::shaders::feed_pointer(s, at.window_x, at.window_y, at.w, at.h, true);
             crate::tabs::navigation::cancel(s);
@@ -567,8 +569,16 @@ fn shell(s: &App, p: &Pal, cx: &mut Cx<App>, zoom: f32) -> El {
     if s.settings_open() || !matches!(*s.route, Route::Session { .. }) {
         clear_rendered_dock(s);
     }
+    let settings_anim = if opencode_ui::excode_style::animations_enabled() && !opencode_ui::style::settled_software() {
+        rune::Transition::scale(0.98)
+            .combined(rune::Transition::offset(0.0, 12.0))
+            .combined(rune::Transition::opacity())
+            .springs(rune::SpringPair::new(rune::Spring::new(0.26, 0.0), rune::Spring::new(0.18, 0.0)))
+    } else {
+        rune::Transition::none()
+    };
     let panel_body = draft_handoff(s, panel_body)
-        .child(if s.settings_open() { settings_region(s, p, settings_sz) } else { match &*s.route {
+        .child(if s.settings_open() { settings_region(s, p, settings_sz).transition(settings_anim) } else { match &*s.route {
             Route::Home if home_needs_panel => home_region(
                 s,
                 p,

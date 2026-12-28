@@ -1,4 +1,4 @@
-# Отчёт о сборке eXCode (desktop) под CachyOS Linux x86_64
+# Отчёт о сборке exCode (desktop) под CachyOS Linux x86_64
 
 Дата: 2026-12-21 · Репозиторий: `/home/qubert/Проекты/exCode`
 Предыдущие запуски были прерваны (timeout / capacity); настоящий запуск не переделывал
@@ -242,7 +242,7 @@ for GNU/Linux 6.1.0, BuildID[sha1]=4f7a1e6eab44c3b1138f9f37a112b22994bbbcae, not
   `--version` → `opencode-rune 0.0.1 (local)`, exit 0.
 - **Архив** (`dist-release/excode-desktop-linux-x86_64.tar.zst`): 62 065 670 байт,
   SHA256 `434ccaaffb2070d9c433c935a29d46085eb7a2b91f17ebba5de640c36cb4cdf7`.
-  Внутри: `bin/excode-desktop` (stripped), `.desktop` (`eXCode`), 9 иконок,
+  Внутри: `bin/excode-desktop` (stripped), `.desktop` (`exCode`), 9 иконок,
   `share/doc/excode-desktop/README.md`, `SHA256SUMS.txt`.
 - **Проверка**: `zstd -t` OK, `sha256sum -c` внешняя и внутренняя (12/12) OK,
   запуск бинаря из архива `opencode-rune 0.0.1 (local)` OK.
@@ -253,11 +253,11 @@ for GNU/Linux 6.1.0, BuildID[sha1]=4f7a1e6eab44c3b1138f9f37a112b22994bbbcae, not
 
 - **Редизайн**: вертикальные карточки скинов с короткими подписями
   (`Antigravity · 21px`, `M3 tonal · 24px`, `Frosted · 22px`), активная тема
-  eXCode (`active_theme` / `resolved_theme`) больше не перезаписывается
+  exCode (`active_theme` / `resolved_theme`) больше не перезаписывается
   `settings.theme` на кадрах окна, радиус композера использует
   `opencode_ui::style::composer_radius()` (21 / 24 / 22 pt по скинам).
 - **Visual QA (`--snap`)**: проверены и приняты все 5 экранов —
-  Original/Antigravity, Material You, Apple Liquid Glass, eXCode Settings и
+  Original/Antigravity, Material You, Apple Liquid Glass, exCode Settings и
   Draft wordmark.
 - **Guardrails**: `guardrails: ok (14/14 passed)`; prebaked-хеши обновлены
   (native `6c403f66e1be34a7`, web `51f1b78e2c3d79e8`).

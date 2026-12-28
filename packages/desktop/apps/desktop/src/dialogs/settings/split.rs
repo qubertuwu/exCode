@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 
 use opencode_feature_settings::{
     ABOUT_NOTICES_OVERLAY_ID, AboutInfo, OVERLAY_ID, SettingsJob, apply_reply, back_to_app,
-    close_settings, execute_request, open_settings_at, open_settings_on_server_tx, page, pages,
+    close_settings, execute_request, open_settings_at, open_settings_on_server_tx, open_settings_tx, page, pages,
     search, settings_key, toggle_settings,
 };
 use opencode_i18n::t;
@@ -146,7 +146,14 @@ pub(crate) async fn load_settings_module() -> SettingsModule {
         poll_projects: |s| pages::projects::poll(s),
         settings_key: |s, ev, tx| settings_key(s, ev, tx),
         open_settings_at: |s, pg| open_settings_at(s, pg),
-        open_settings_page: |s, pg, tx| pages::open_page(s, pg, tx),
+        open_settings_page: |s, pg, tx| {
+            use opencode_feature_settings::SettingsHost as _;
+            if s.settings_open() {
+                pages::open_page(s, pg, tx);
+            } else {
+                open_settings_tx(s, pg, tx);
+            }
+        },
         open_settings_on_server_tx: |s, srv, pg, tx| open_settings_on_server_tx(s, srv, pg, tx),
         toggle_settings: |s, tx| toggle_settings(s, tx),
         close_settings: |s| close_settings(s),

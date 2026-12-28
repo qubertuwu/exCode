@@ -5,6 +5,7 @@
 pub mod about;
 pub mod appearance;
 pub mod console_link;
+pub mod excode;
 pub mod experimental;
 pub mod extensions;
 pub mod general;
@@ -306,20 +307,21 @@ pub fn page_with(p: &Pal, key: &str, header: El, body: El, sectioned: bool) -> E
         .pin(Some(0.0), None, Some(0.0), Some(-24.0))
         .h(24.0)
         .gradient(if ambient { Color::TRANSPARENT } else { p.bg_base }, if ambient { Color::TRANSPARENT } else { p.bg_base.alpha(0.0) });
+    let mut header_band = col()
+        .key("settings-tab-header-band")
+        .w_full()
+        .pt(if crate::compact() { 12.0 } else { 48.0 })
+        .fill(if ambient { Color::TRANSPARENT } else { p.bg_base })
+        .child(header)
+        .child(fade);
+    if !ambient {
+        header_band = header_band.sticky_top(0.0);
+    }
     col()
         .key(key.to_owned())
         .w_full()
         .px(4.0)
-        .child(
-            col()
-                .key("settings-tab-header-band")
-                .w_full()
-                .pt(if crate::compact() { 12.0 } else { 48.0 })
-                .fill(if ambient { Color::TRANSPARENT } else { p.bg_base })
-                .sticky_top(0.0)
-                .child(header)
-                .child(fade),
-        )
+        .child(header_band)
         .child(col().key(format!("{key}-body")).w_full().gap(32.0).pt(if sectioned { 32.0 } else { 24.0 }).pb(80.0).child(body))
 }
 
@@ -767,6 +769,7 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
         Page::Worktrees => worktrees::view(s, p),
         Page::General => general::view(s, p),
         Page::Appearance => appearance::view(s, p),
+        Page::Excode => excode::view(s, p),
         Page::Notifications => notifications::view(s, p),
         Page::Shortcuts => shortcuts::view(s, p),
         Page::Servers => servers::view(s, p),

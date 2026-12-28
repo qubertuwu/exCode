@@ -187,6 +187,39 @@ impl SettingsHost for App {
         crate::projects::open_project_dialog_in_settings(self, tx);
     }
 
+    fn sync_excode_appearance(&mut self, snap: &opencode_ui::excode_style::ExcodeAppearance, tx: &mut Tx) {
+        let ns = opencode_storage::plugin_namespace("excode");
+        crate::plugin_host::stores::set(&ns, "state", snap.to_json().to_string());
+        if let Some(id) = snap.active_theme.as_deref() {
+            if opencode_ui::themes::index(id) != 0 {
+                opencode_ui::themes::set_active(id);
+                self.settings.theme = id.to_owned();
+            }
+        }
+        let (sans, mono) = crate::appearance::families(&self.settings);
+        tx.set_font_families(sans, mono);
+        let dark = self.settings.scheme != opencode_feature_settings::Scheme::Light;
+        opencode_ui::excode_fx::sync_backdrop_fx_palette(dark, snap.glass_tinted);
+        if opencode_ui::excode_style::animations_enabled() {
+            tx.color_motion(rune::Spring::new(0.28, 0.16));
+        } else {
+            tx.instant();
+        }
+    }
+
+    fn excode_mascot_action(&mut self, action: &str, tx: &mut Tx) {
+        match action {
+            "pet" => crate::shell::view::mascot::action_pet(),
+            "treat" => crate::shell::view::mascot::action_treat(),
+            "toss" => crate::shell::view::mascot::action_toss_up(),
+            "sleep" => crate::shell::view::mascot::action_toggle_sleep(),
+            "reset" => crate::shell::view::mascot::action_reset_position(),
+            _ => {}
+        }
+        tx.wake_after(std::time::Duration::from_millis(16));
+        tx.instant();
+    }
+
     fn server_directory(&self) -> Option<&str> {
         crate::start_location::server_directory(self)
     }

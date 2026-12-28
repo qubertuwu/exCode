@@ -290,7 +290,7 @@ impl BackdropBlurDrawFxExt for crate::Renderer {
                 let batch_pos = blur.batch_members.len() as u32;
                 blur.batch_members.push(input_idx as u32);
                 blur.batch_regions.push(inp.plan.region);
-                let sharp = instances.get(inp.at as usize).is_some_and(|inst| inst.params[0] <= 1.0);
+                let sharp = instances.get(inp.at as usize).is_some_and(|inst| inst.params[0] <= 0.6);
                 let rec = Record {
                     at: inp.at,
                     slot: input_idx,

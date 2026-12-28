@@ -173,9 +173,11 @@ pub fn switch(p: &Pal, key: &str, on: bool) -> El {
     let spring = if opencode_ui::odometer::reduced_motion() {
         Spring::NONE
     } else if m3 {
-        Spring::new(0.32, 0.54)
+        Spring::new(0.34, 0.32)
+    } else if glass {
+        Spring::new(0.34, 0.36)
     } else {
-        Spring::new(0.28, 0.62)
+        Spring::new(0.26, 0.22)
     };
     let x = if on { track_w - inset - knob } else { inset };
     let thumb_fill = if m3 {
@@ -210,7 +212,7 @@ pub fn switch(p: &Pal, key: &str, on: bool) -> El {
     if m3 && !on {
         track = track.border(2.0, p.faint);
     } else if glass {
-        track = if on {
+        track = opencode_ui::excode_fx::interactive_pill(if on {
             opencode_ui::excode_fx::glass_accent_surface(
                 track,
                 opencode_ui::excode_style::radius::PILL,
@@ -226,7 +228,7 @@ pub fn switch(p: &Pal, key: &str, on: bool) -> El {
                 opencode_ui::excode_style::glass_tinted(),
                 p.accent,
             )
-        };
+        });
     }
     let mut host = el()
         .key(key)

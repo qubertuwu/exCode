@@ -174,7 +174,7 @@ fn composer_box_shell(p: &Pal, spec: ComposerBoxSpec<'_>) -> El {
         } else {
             spec.min_editor_h + 44.0
         })
-        // eXCode's composer radius (21 / 24 / 22 pt by skin) overrides the built-in rounded-xl.
+        // exCode's composer radius (21 / 24 / 22 pt by skin) overrides the built-in rounded-xl.
         .corners([opencode_ui::style::composer_radius(); 4]);
     let box_el = apply_card_surface_in(
         p,

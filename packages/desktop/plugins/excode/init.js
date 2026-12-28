@@ -1,4 +1,4 @@
-// eXCode v0.8.0 — skins (Original / Material You / Apple Liquid Glass),
+// exCode v0.8.0 — skins (Original / Material You / Apple Liquid Glass),
 // HCT studio-canvas mesh shader, refraction underlay, interactive Clawd mascot and skin switcher.
 "use strict";
 const plugin = require("@opencode/plugin");
@@ -20,7 +20,7 @@ const DEFAULT_STATE = {
     animationsEnabled: true,
     quickActionsEnabled: true,
     radiusScale: 1.0,
-    brandName: "eXCode",
+    brandName: "exCode",
     uiFont: "",
     activeTheme: "excode-antigravity",
     m3Seed: "#6750A4",
@@ -53,7 +53,7 @@ function normalize(raw) {
         animationsEnabled: src.animationsEnabled !== false,
         quickActionsEnabled: src.quickActionsEnabled !== false,
         radiusScale: Number.isFinite(scale) ? Math.min(2.0, Math.max(0.5, scale)) : 1.0,
-        brandName: typeof src.brandName === "string" && src.brandName.trim() ? src.brandName.trim().slice(0, 64) : "eXCode",
+        brandName: typeof src.brandName === "string" && src.brandName.trim() ? src.brandName.trim().slice(0, 64) : "exCode",
         uiFont: typeof src.uiFont === "string" ? src.uiFont : "",
         activeTheme: typeof src.activeTheme === "string" && src.activeTheme ? src.activeTheme : "excode-antigravity",
         m3Seed: isHex(src.m3Seed) ? src.m3Seed : "#6750A4",
@@ -241,7 +241,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.AddPopover({
         id: "skin-menu",
-        title: "eXCode",
+        title: "exCode",
         width: 264,
         render: (view) => {
             const ui = require("@opencode/ui");
@@ -288,18 +288,18 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.AddPanel({
         id: "excode-hub",
-        title: "eXCode",
-        description: common.t(ctx, "description", "Настройка eXCode", "eXCode Settings"),
+        title: "exCode",
+        description: common.t(ctx, "description", "Настройка exCode", "exCode Settings"),
         icon: "appearance",
         order: 45,
         wide: true,
-        mobile: { title: "eXCode", order: 60, kind: "drawer", icon: "appearance" },
+        mobile: { title: "exCode", order: 60, kind: "drawer", icon: "appearance" },
         render: (view) => renderShared(view, "excode-hub-panel"),
     });
     ctx.AddSettingsPage({
         id: "excode",
-        title: common.t(ctx, "title", "eXCode", "eXCode"),
-        description: common.t(ctx, "description", "Настройка eXCode", "eXCode Settings"),
+        title: common.t(ctx, "title", "exCode", "exCode"),
+        description: common.t(ctx, "description", "Настройка exCode", "exCode Settings"),
         icon: "appearance",
         entries: [
             {
@@ -313,8 +313,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.AddCommand({
         id: "open",
-        title: common.t(ctx, "command.open", "Открыть eXCode", "Open eXCode"),
-        description: common.t(ctx, "command.openDesc", "Открыть панель eXCode", "Open the eXCode panel"),
+        title: common.t(ctx, "command.open", "Открыть exCode", "Open exCode"),
+        description: common.t(ctx, "command.openDesc", "Открыть панель exCode", "Open the exCode panel"),
         group: common.t(ctx, "category.view", "Просмотр", "View"),
         keywords: "excode panel skins palette mascot",
         run: () => {
@@ -327,7 +327,7 @@ module.exports = plugin.defineWindow((ctx) => {
     });
     ctx.AddCommand({
         id: "cycle-skin",
-        title: common.t(ctx, "command.cycleSkin", "Сменить скин eXCode", "Cycle eXCode skin"),
+        title: common.t(ctx, "command.cycleSkin", "Сменить скин exCode", "Cycle exCode skin"),
         description: common.t(ctx, "command.cycleSkinDesc", "Переключить Original, Material You и Apple Liquid Glass", "Switch between Original, Material You and Apple Liquid Glass"),
         group: common.t(ctx, "category.view", "Просмотр", "View"),
         keywords: "excode skin original material you liquid glass",
@@ -346,7 +346,7 @@ module.exports = plugin.defineWindow((ctx) => {
     });
     ctx.AddCommand({
         id: "toggle-mascot",
-        title: common.t(ctx, "command.toggleMascot", "Переключить маскота eXCode", "Toggle eXCode mascot"),
+        title: common.t(ctx, "command.toggleMascot", "Переключить маскота exCode", "Toggle exCode mascot"),
         description: common.t(ctx, "command.toggleMascotDesc", "Показать или скрыть Clawd", "Show or hide Clawd"),
         group: common.t(ctx, "category.view", "Просмотр", "View"),
         keywords: "excode mascot clawd pixel",

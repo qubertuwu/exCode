@@ -224,7 +224,7 @@ pub(in crate::plugin_host) fn popover_view_impl(app: &App, p: &Pal) -> Vec<El> {
     if key == "browser.site" {
         content = content.motion(rune::Spring::NONE).instant_changes();
     }
-    // Glass plugin popovers sit on the shared dense matte backing; eXCode's own menus carry no
+    // Glass plugin popovers sit on the shared dense matte backing; exCode's own menus carry no
     // frame, so the host supplies their padding and elevation too.
     let content = if glass {
         let mut surface = content.padding(if is_excode { 6.0 } else { 0.0 }).radius(18.0);

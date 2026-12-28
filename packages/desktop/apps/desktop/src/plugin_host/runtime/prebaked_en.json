@@ -981,8 +981,8 @@
             "key": "excode.open",
             "spec": {
               "id": "open",
-              "title": "Open eXCode",
-              "description": "Open the eXCode panel",
+              "title": "Open exCode",
+              "description": "Open the exCode panel",
               "keywords": "excode panel skins palette mascot",
               "group": "View"
             },
@@ -994,7 +994,7 @@
             "key": "excode.cycle-skin",
             "spec": {
               "id": "cycle-skin",
-              "title": "Cycle eXCode skin",
+              "title": "Cycle exCode skin",
               "description": "Switch between Original, Material You and Apple Liquid Glass",
               "keywords": "excode skin original material you liquid glass",
               "group": "View"
@@ -1007,7 +1007,7 @@
             "key": "excode.toggle-mascot",
             "spec": {
               "id": "toggle-mascot",
-              "title": "Toggle eXCode mascot",
+              "title": "Toggle exCode mascot",
               "description": "Show or hide Clawd",
               "keywords": "excode mascot clawd pixel",
               "group": "View"
@@ -1047,13 +1047,13 @@
             "key": "excode.excode-hub",
             "spec": {
               "id": "excode-hub",
-              "title": "eXCode",
-              "description": "eXCode skins, palette and Clawd mascot",
+              "title": "exCode",
+              "description": "exCode skins, palette and Clawd mascot",
               "icon": "appearance",
               "order": 45,
               "wide": true,
               "mobile": {
-                "title": "eXCode",
+                "title": "exCode",
                 "order": 60,
                 "kind": "drawer",
                 "icon": "appearance"
@@ -1069,8 +1069,8 @@
             "key": "excode.excode",
             "spec": {
               "id": "excode",
-              "title": "eXCode",
-              "description": "eXCode skins, palette and Clawd mascot",
+              "title": "exCode",
+              "description": "exCode skins, palette and Clawd mascot",
               "icon": "appearance",
               "entries": [
                 {

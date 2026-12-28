@@ -1,4 +1,4 @@
-# Handoff для следующей сессии: eXCode — Фаза 2 (текущее состояние + точный перенос Claude Studio)
+# Handoff для следующей сессии: exCode — Фаза 2 (текущее состояние + точный перенос Claude Studio)
 
 Дата: 2026-12-22 · Репозиторий: `/home/qubert/Проекты/exCode` · Ветка: `main` (HEAD `8e80b680`, запушено в `origin/main` `qubertuwu/exCode`, приватный).
 
@@ -14,14 +14,14 @@
   - `mascot.js` (315 строк) — маскот в слоте `composer.before` (4 состояния `idle/thinking/coding/done`, клик-прыжок).
   - `heatmap.js` (305 строк) — тепловая карта активности 7×12 / 7×8 из `Sessions.List()` + `Store`.
   - `slider.js` (250 строк) — ползунок уровня рассуждений в `composer.toolbar` (`Composer.SetVariant`).
-  - `panel.js` (573 строки) — панель/настройки eXCode (4 раздела: `Авторотация`, `Автопромпты`, `Персонализация`, `Хаб магазинов`, галерея 33 тем со свотчами, Material You seed, конструктор темы и бренда) + сайдбар-карточка (`Orig / M3 / Glass`).
+  - `panel.js` (573 строки) — панель/настройки exCode (4 раздела: `Авторотация`, `Автопромпты`, `Персонализация`, `Хаб магазинов`, галерея 33 тем со свотчами, Material You seed, конструктор темы и бренда) + сайдбар-карточка (`Orig / M3 / Glass`).
   - `init.js` (290 строк) — регистрация тем, слотов (`composer.before`, `composer.toolbar`, `sidebar.section`), панели `excode-hub`, настроек `excode`, команд.
   - `locales/en.json`, `locales/ru.json` (по 112 строк), `plugin.toml` (`0.2.0`).
 - **Минимальные Rust-хуки (гибридный подход, `#![forbid(unsafe_code)]`):**
-  - `packages/desktop/crates/opencode-ui/src/excode_style.rs` (210 строк) — глобальное хранилище `ExcodeAppearance` (`skin`: Original / MaterialYou / LiquidGlass, `radius_scale`, `radius_composer` 21/24/22pt, `frost_alpha` 0.92/0.97/0.72, `brand_name` `"eXCode"`, `ui_font`, `active_theme`).
+  - `packages/desktop/crates/opencode-ui/src/excode_style.rs` (210 строк) — глобальное хранилище `ExcodeAppearance` (`skin`: Original / MaterialYou / LiquidGlass, `radius_scale`, `radius_composer` 21/24/22pt, `frost_alpha` 0.92/0.97/0.72, `brand_name` `"exCode"`, `ui_font`, `active_theme`).
   - `packages/desktop/apps/desktop/src/plugin_host/services/store.rs` — синхронизация `Store.Value("state")` плагина `excode` в `excode_style` + живое переключение тем.
   - `packages/desktop/crates/opencode-ui/src/palette.rs`, `style.rs`, `popup/standard.rs`, `crates/session-view/src/composer/view.rs` и `dock/*` — применение динамического радиуса композера и `frost`/стеклянной грани Liquid Glass.
-  - `apps/desktop/src/shell/view/{palette_sync.rs,settings_window.rs,splash.rs,draft.rs}`, `surfaces/egg.rs` — сохранение активной темы eXCode при перерисовке и замена wordmark «OpenCode» на `eXCode`/кастомный бренд.
+  - `apps/desktop/src/shell/view/{palette_sync.rs,settings_window.rs,splash.rs,draft.rs}`, `surfaces/egg.rs` — сохранение активной темы exCode при перерисовке и замена wordmark «OpenCode» на `exCode`/кастомный бренд.
 - **Prebaked-манифесты обновлены реальными вкладами `excode`** (`slots`, `panels`, `settings_pages`, `commands`, `signals`) и пересчитаны FNV-1a-64 хеши (`prebaked_en.json` → `6c403f66e1be34a7`, `web-plugin-records-en.json` → `51f1b78e2c3d79e8`).
 - **Проверки и сборка:**
   - `cd /home/qubert/Проекты/exCode/packages/desktop && bash scripts/guardrails.sh` → **14/14 passed**.

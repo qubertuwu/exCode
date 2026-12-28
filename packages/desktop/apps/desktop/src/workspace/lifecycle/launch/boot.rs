@@ -105,9 +105,9 @@ pub fn unwind_check_if_asked() {
     std::process::exit(if caught && alone && dropped == 34 { 0 } else { 1 });
 }
 
-/// Window title (`"eXCode"`, or `OPENCODE_RUNE_WINDOW_TITLE` if overridden at build time).
+/// Window title (`"exCode"`, or `OPENCODE_RUNE_WINDOW_TITLE` if overridden at build time).
 pub fn window_title() -> &'static str {
-    option_env!("OPENCODE_RUNE_WINDOW_TITLE").unwrap_or("eXCode")
+    option_env!("OPENCODE_RUNE_WINDOW_TITLE").unwrap_or("exCode")
 }
 
 /// The build's identity: its name, its app id (the Windows AppUserModelID, the uninstall

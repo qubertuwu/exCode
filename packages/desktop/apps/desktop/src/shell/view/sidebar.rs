@@ -351,7 +351,8 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
                 .children(actions(p, home, automations_open, s.search_label()))
         })
     });
-    let header_slots = crate::plugin_host::sidebar_header_slots(s, p);
+    let mut header_slots = crate::plugin_host::sidebar_header_slots(s, p);
+    header_slots.insert(0, excode_header_button(p));
     let has_native_header = chrome.sidebar_header();
     let header_standalone = !has_native_header && !header_slots.is_empty();
     let mut header_slots_iter = Some(header_slots);
@@ -404,6 +405,66 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
             })
         })
         .children(crate::plugin_host::sidebar_items(s, p))
+}
+
+/// Native exCode trigger pill in the sidebar header:
+/// - Left click: opens Settings › exCode
+/// - Right click: cycles skin preset (Original → Material You → Liquid Glass)
+fn excode_header_button(p: &Pal) -> El {
+    use opencode_ui::excode_style::{self, ExcodeSkin};
+    let skin = excode_style::skin();
+    let brand = excode_style::brand_name();
+    let ru = opencode_i18n::locale().id().starts_with("ru");
+    let skin_name = match skin {
+        ExcodeSkin::Original => "Original",
+        ExcodeSkin::MaterialYou => "Material You",
+        ExcodeSkin::LiquidGlass => "Liquid Glass",
+    };
+    let tip = if ru {
+        format!("{brand} ({skin_name}) — ЛКМ: настройки · ПКМ: сменить скин")
+    } else {
+        format!("{brand} ({skin_name}) — Click: settings · Right-click: cycle skin")
+    };
+    let dot_color = match skin {
+        ExcodeSkin::MaterialYou => p.accent,
+        ExcodeSkin::LiquidGlass => rune::color::hex("#7dd3fc").unwrap_or(p.accent),
+        ExcodeSkin::Original => p.accent,
+    };
+    let base = row()
+        .key("excode-sidebar-trigger")
+        .h(26.0)
+        .px(9.0)
+        .gap(5.0)
+        .center_y()
+        .radius(excode_style::control_radius(999.0))
+        .cursor(rune::Cursor::Pointer)
+        .label(tip)
+        .child(el().size(7.0, 7.0).radius(999.0).fill(dot_color))
+        .child(text(brand).font(rune::TextStyle::new(11.5, 600.0)).color(p.text))
+        .on_press(|s: &mut App, tx: &mut rune::Tx| {
+            s.open_settings_page(crate::settings::pages::Page::Excode, tx);
+        })
+        .on_secondary_press(|s: &mut App, _at: rune::PointerPress, tx: &mut rune::Tx| {
+            let next_skin = match excode_style::skin() {
+                ExcodeSkin::Original => ExcodeSkin::MaterialYou,
+                ExcodeSkin::MaterialYou => ExcodeSkin::LiquidGlass,
+                ExcodeSkin::LiquidGlass => ExcodeSkin::Original,
+            };
+            let (_, snap) = excode_style::update(|a| {
+                a.skin = next_skin;
+                a.radius_scale = next_skin.preset_radius();
+                a.radius_composer = Some(next_skin.preset_composer());
+                a.active_theme = Some(opencode_ui::excode_themes::skin_theme_id(next_skin).to_owned());
+            });
+            use crate::settings::host::SettingsHost as _;
+            s.sync_excode_appearance(&snap, tx);
+        });
+    let styled = if excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_surface(base, 13.0, p.dark, excode_style::glass_tinted(), p.accent)
+    } else {
+        base.fill(p.layer1).border(1.0, p.border).hover(p.layer2)
+    };
+    opencode_ui::excode_fx::interactive_pill(styled)
 }
 
 /// Native sidebar header row (macOS/Linux side tabs), isolated in its own `"sidebar-header"`
@@ -459,9 +520,9 @@ fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static s
         .label_static(t!("command.session.new"))
         .h(if m3 { 48.0 } else { 32.0 })
         .w_full()
-        .pl(if m3 { 16.0 } else { 12.0 })
-        .pr(if m3 { 20.0 } else { 12.0 })
-        .gap(if m3 { 10.0 } else { 8.0 })
+        .pl(if m3 { 14.0 } else { 12.0 })
+        .pr(if m3 { 14.0 } else { 12.0 })
+        .gap(if m3 { 8.0 } else { 8.0 })
         .center_y()
         .radius(new_radius)
         .fill(p.bg_accent)
@@ -471,7 +532,7 @@ fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static s
         .press(if glass { p.bg_accent } else if m3 { m3_press } else { p.bg_accent.alpha(0.84) })
         .child(new_lead)
         .child(section_head::fade(text(t!("command.session.new")).font(new_font).color(new_ink).grow(1.0).shrink().min_w(0.0), new_font))
-        .children((!new_keys.is_empty()).then(|| {
+        .children((!m3 && !new_keys.is_empty()).then(|| {
             el().key("keys").shrink().group_opacity(0.0, 0.85).child(
                 row().gap(2.0).children(new_keys.into_iter().map(|k| {
                     text(k).font(TextStyle::new(10.0, 500.0).lh(12.0)).color(new_ink).px(4.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL).fill(new_ink.alpha(0.14))
