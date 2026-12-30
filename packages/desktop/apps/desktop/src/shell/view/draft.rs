@@ -216,19 +216,44 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
             if opencode_ui::excode_style::quick_actions_enabled() {
                 let ru = opencode_i18n::locale().id().starts_with("ru");
                 let glass = opencode_ui::excode_style::is_liquid_glass();
+                let m3 = opencode_ui::excode_style::is_material_you();
                 let tinted = opencode_ui::excode_style::glass_tinted();
                 let mut chips = row().key("excode-quick-actions").w_full().gap(8.0).wrap().center();
-                for qa in opencode_ui::excode_themes::QUICK_ACTIONS {
+                let qa_icons = [
+                    &rune_theme_opencode::icons::FILE_DOCUMENT,
+                    &rune_theme_opencode::icons::REVIEW,
+                    &rune_theme_opencode::icons::OUTLINE_HEXAGONAL_WARNING,
+                    &rune_theme_opencode::icons::CHECK,
+                ];
+                for (idx, qa) in opencode_ui::excode_themes::QUICK_ACTIONS.iter().enumerate() {
                     let label = if ru { qa.label_ru } else { qa.label_en };
                     let prompt = if ru { qa.prompt_ru } else { qa.prompt_en };
-                    let r = opencode_ui::excode_style::control_radius(999.0);
+                    let r = if m3 {
+                        opencode_ui::excode_style::m3_button_radius()
+                    } else {
+                        opencode_ui::excode_style::control_radius(999.0)
+                    };
+                    let lead_badge = m3.then(|| {
+                        let glyph = qa_icons[idx % qa_icons.len()];
+                        opencode_ui::excode_fx::m3_rotating_badge(
+                            18.0,
+                            p.row_active,
+                            p.accent,
+                            10.0,
+                            rune::icon(opencode_ui::m3_icons::map_icon(glyph), 10.5).color(p.on_secondary_container),
+                        )
+                    });
                     let base = row()
                         .key(qa.id)
-                        .px(12.0)
+                        .pl(if m3 { 8.0 } else { 12.0 })
+                        .pr(12.0)
                         .py(6.0)
+                        .gap(6.0)
+                        .center_y()
                         .radius(r)
                         .cursor(rune::Cursor::Pointer)
-                        .child(rune::text(label).font(rune::TextStyle::new(12.0, 500.0)).color(if glass { p.text } else { p.muted }))
+                        .children(lead_badge)
+                        .child(rune::text(label).font(rune::TextStyle::new(12.0, 520.0)).color(if glass || m3 { p.text } else { p.muted }))
                         .on_press(move |s: &mut App, tx: &mut rune::Tx| {
                             s.composer.clear();
                             s.composer.insert(prompt);
@@ -243,6 +268,15 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
                             tinted,
                             p.accent,
                         ))
+                    } else if m3 {
+                        opencode_ui::excode_fx::m3_surface(
+                            opencode_ui::excode_fx::interactive_pill(
+                                base.fill(p.layer1).border(1.0, p.border).hover(p.layer2),
+                            ),
+                            r,
+                            p.accent,
+                            p.dark,
+                        )
                     } else {
                         opencode_ui::excode_fx::interactive_pill(base.fill(p.layer1).border(1.0, p.border).hover(p.layer2))
                     };

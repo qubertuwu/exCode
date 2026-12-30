@@ -108,17 +108,24 @@ fn field_inner(s: &dyn SettingsHost, p: &Pal, narrow: bool, ops: &dyn field_ops:
         )
         .child(icon(opencode_ui::m3_icons::map_icon(&ic::XMARK_SMALL), 16.0).color(p.icon_faint).group_color(p.icon))
     });
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let field = row()
         .key("settings-search")
         .w_full()
-        .h(28.0)
+        .h(if glass { 32.0 } else { 28.0 })
         .pr(8.0)
         .gap(6.0)
         .center_y()
-        .radius(opencode_ui::excode_style::control_radius(6.0))
-        .fill(if lit { p.hover } else { rune::Color::TRANSPARENT })
-        .hover(p.hover);
-    let field = if q.focused { field.border(1.0, p.v2.border_focus) } else { field };
+        .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::control_radius(6.0) })
+        .fill(if glass { rune::Color::TRANSPARENT } else if lit { p.hover } else { rune::Color::TRANSPARENT })
+        .hover(if glass { rune::Color::TRANSPARENT } else { p.hover });
+    let field = if glass {
+        opencode_ui::excode_fx::glass_search_pill(field, p.dark, q.focused, p.accent)
+    } else if q.focused {
+        field.border(1.0, p.v2.border_focus)
+    } else {
+        field
+    };
     let input = opencode_ui::style::field(q, if narrow { NARROW_INPUT } else { ROW })
         .key("settings-search-input")
         .single_line()

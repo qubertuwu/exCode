@@ -1,10 +1,14 @@
 //! Effort & speed tuning bar and speed submenu for the preset menu
 //! (`packages/app/src/providers/models/preset-menu.tsx`, `opencode#69456`).
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use opencode_kit::model::effort_label;
 use opencode_ui::palette::{Elevate as _, Pal};
 use rune::{
-    Align, Color, El, Side, Spring, TextStyle, Transition, Tx, col, icon, row, spacer, text,
+    Align, Color, Drag, El, Live, Phase, Side, Spring, TextStyle, Transition, Tx, col, el, icon,
+    row, spacer, text,
 };
 use rune_theme_opencode::icons as ic;
 
@@ -27,6 +31,76 @@ const MARGIN: f32 = 8.0;
 const LEVEL_PAD_CHARS: f32 = 3.0;
 const FOOTNOTE: TextStyle = TextStyle::new(11.0, 440.0).lh(14.0);
 
+/// Persistent live animation state for the OriginOS / iOS 26 draggable Liquid Glass effort pill.
+struct EffortDragState {
+    track_rect: Live<[f32; 4]>,
+    rest_rect: Live<[f32; 4]>,
+    rest_opacity: Live<f32>,
+    drag_rect: Live<[f32; 4]>,
+    drag_opacity: Live<f32>,
+    dragging: Cell<bool>,
+    drag_moved: Cell<bool>,
+    primed: Cell<bool>,
+    last_idx: Cell<usize>,
+    last_len: Cell<usize>,
+}
+
+impl EffortDragState {
+    fn new() -> Self {
+        Self {
+            track_rect: Live::new([0.0; 4]),
+            rest_rect: Live::new([3.0, 3.0, 64.0, 28.0]),
+            rest_opacity: Live::new(1.0),
+            drag_rect: Live::new([3.0, 3.0, 64.0, 28.0]),
+            drag_opacity: Live::new(0.0),
+            dragging: Cell::new(false),
+            drag_moved: Cell::new(false),
+            primed: Cell::new(false),
+            last_idx: Cell::new(0),
+            last_len: Cell::new(0),
+        }
+    }
+}
+
+fn effort_drag_state() -> Rc<EffortDragState> {
+    thread_local! {
+        static STATE: Rc<EffortDragState> = Rc::new(EffortDragState::new());
+    }
+    STATE.with(Rc::clone)
+}
+
+/// Computes exact `(x, width)` of each segment inside the `model-presets-levels` pill track.
+fn segment_metrics(weights: &[f32], track_w: f32) -> Vec<(f32, f32)> {
+    const PAD: f32 = 3.0;
+    const GAP: f32 = 2.0;
+    let n = weights.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let total_w: f32 = weights.iter().sum::<f32>().max(1.0);
+    let inner_w = (track_w - PAD * 2.0 - GAP * (n.saturating_sub(1) as f32)).max(1.0);
+    let mut out = Vec::with_capacity(n);
+    let mut x = PAD;
+    for &wt in weights {
+        let w = inner_w * (wt / total_w);
+        out.push((x, w));
+        x += w + GAP;
+    }
+    out
+}
+
+fn segment_index_at(segs: &[(f32, f32)], x: f32) -> usize {
+    if segs.is_empty() {
+        return 0;
+    }
+    for (i, &(sx, sw)) in segs.iter().enumerate() {
+        if x < sx + sw + 1.0 {
+            return i;
+        }
+    }
+    segs.len() - 1
+}
+
 #[inline(never)]
 fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
     let m3 = opencode_ui::excode_style::is_material_you();
@@ -34,7 +108,7 @@ fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
     let label = short_effort_label(level, crowded);
     let tip = effort_label(level);
     let key_name = format!("preset-level-{level}");
-    let active_fill = if m3 || glass { p.row_active } else { p.layer2 };
+    let active_fill = if m3 { p.row_active } else { p.layer2 };
     let active_ink = if m3 { p.on_secondary_container } else { p.text };
     let btn = row()
         .key(key_name)
@@ -55,7 +129,7 @@ fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
         .px(8.0)
         .radius(opencode_ui::excode_style::radius::PILL)
         .center()
-        .fill(if on { active_fill } else { Color::TRANSPARENT })
+        .fill(if on && !glass { active_fill } else { Color::TRANSPARENT })
         .child(
             text(label)
                 .font(if on { SMALL_MED } else { SMALL })
@@ -64,33 +138,19 @@ fn level_button_face(p: &Pal, level: &str, on: bool, crowded: bool) -> El {
                 .shrink()
                 .min_w(0.0),
         );
+    if glass {
+        // In Liquid Glass mode, the parent pill track owns both click and press-and-drag gestures
+        // so the magnifying glass droplet slides seamlessly across all segments without interruption.
+        return btn.inert();
+    }
     let btn = if !on { btn.hover(p.hover) } else { btn };
     opencode_ui::excode_fx::interactive_pill(btn)
 }
 
 #[inline(never)]
-fn tune_bar_frame(p: &Pal, buttons: Vec<El>, speed: Option<El>) -> El {
+fn tune_bar_frame(p: &Pal, level_track: Option<El>, speed: Option<El>) -> El {
     let m3 = opencode_ui::excode_style::is_material_you();
     let glass = opencode_ui::excode_style::is_liquid_glass();
-    let has_levels = !buttons.is_empty();
-    let mut level_track = row()
-        .key("model-presets-levels")
-        .role("group")
-        .label_static(opencode_i18n::t!("model.presets.effort"))
-        .grow(1.0)
-        .shrink()
-        .min_w(0.0)
-        .gap(2.0)
-        .padding(3.0);
-    if m3 || glass {
-        level_track = level_track
-            .radius(opencode_ui::excode_style::radius::PILL)
-            .fill(if m3 { p.layer1 } else { Color::WHITE.alpha(0.06) })
-            .border(1.0, p.border);
-    }
-    for btn in buttons {
-        level_track = level_track.child(btn);
-    }
     col()
         .key("model-presets-tune-wrap")
         .w_full()
@@ -103,28 +163,244 @@ fn tune_bar_frame(p: &Pal, buttons: Vec<El>, speed: Option<El>) -> El {
                 .py(if m3 || glass { 10.0 } else { 8.0 })
                 .gap(6.0)
                 .center_y()
-                .child(if has_levels { level_track } else { spacer() })
+                .child(level_track.unwrap_or_else(spacer))
                 .children(speed),
         )
 }
 
 pub(super) fn tune_bar<S: PickerHost>(s: &S, p: &Pal, row_item: &Row<'_>, offered: &[Speed], menu_w: f32) -> El {
+    let m3 = opencode_ui::excode_style::is_material_you();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let levels = effort_scale(row_item.model.effort_levels());
     let crowded = levels.len() > 6 || (menu_w < 350.0 && levels.len() > 4);
-    let mut buttons = Vec::with_capacity(levels.len());
-    for level in levels {
-        let on = row_item.preset.variant.as_deref() == Some(level.as_str());
-        let face = level_button_face(p, &level, on, crowded);
-        buttons.push(face.on_press(move |s: &mut S, tx: &mut Tx| {
-            if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.28, 0.62)); }
-            set_effort(s, level.clone(), true);
-        }));
-    }
-    tune_bar_frame(
-        p,
-        buttons,
-        speed_button::<S>(s, p, row_item.preset.speed.as_deref(), offered),
-    )
+    let speed = speed_button::<S>(s, p, row_item.preset.speed.as_deref(), offered);
+
+    let level_track = if levels.is_empty() {
+        None
+    } else if glass {
+        let state = effort_drag_state();
+        let weights: Vec<f32> = levels
+            .iter()
+            .map(|lvl| short_effort_label(lvl, crowded).chars().count() as f32 + LEVEL_PAD_CHARS)
+            .collect();
+        let active_idx = levels
+            .iter()
+            .position(|lvl| row_item.preset.variant.as_deref() == Some(lvl.as_str()))
+            .unwrap_or(0);
+        let est_w = (menu_w - 24.0 - if speed.is_some() { 64.0 } else { 0.0 }).max(120.0);
+        let drawn_w = state.track_rect.get()[2];
+        let track_w = rune::memo::layout_size("model-presets-levels")
+            .map(|sz| sz[0])
+            .filter(|&w| w > 1.0)
+            .or_else(|| (drawn_w > 1.0).then_some(drawn_w))
+            .unwrap_or(est_w);
+        let segs = segment_metrics(&weights, track_w);
+        let (ax, aw) = segs.get(active_idx).copied().unwrap_or((3.0, 64.0));
+
+        if !state.dragging.get() {
+            let target = [ax, 3.0, aw, 28.0];
+            if !state.primed.get() || state.last_len.get() != levels.len() {
+                state.rest_rect.snap(target);
+                state.drag_rect.snap(target);
+                state.rest_opacity.snap(1.0);
+                state.drag_opacity.snap(0.0);
+                state.primed.set(true);
+                state.last_len.set(levels.len());
+            } else {
+                state.rest_rect.set(target);
+                state.rest_opacity.set(1.0);
+                state.drag_opacity.set(0.0);
+            }
+            state.last_idx.set(active_idx);
+        }
+
+        let anim = opencode_ui::excode_style::animations_enabled() && !opencode_ui::style::settled_software();
+        let rest_spring = if anim { Spring::new(0.36, 0.34) } else { Spring::NONE };
+        let drag_spring = if anim { Spring::new(0.16, 0.28) } else { Spring::NONE };
+        let fade_spring = if anim { Spring::new(0.14, 0.0) } else { Spring::NONE };
+
+        let rest_lens = opencode_ui::excode_fx::glass_lens_capsule(
+            el().key("effort-rest-lens")
+                .absolute(0.0, 0.0)
+                .size(1.0, 1.0)
+                .radius(999.0)
+                .inert()
+                .a11y_hidden()
+                .transition(Transition::none())
+                .live_rect(state.rest_rect.smooth(rest_spring))
+                .live_opacity(state.rest_opacity.smooth(fade_spring)),
+            p.dark,
+        );
+
+        let drag_lens = opencode_ui::excode_fx::glass_magnifier_droplet(
+            el().key("effort-drag-droplet")
+                .absolute(0.0, 0.0)
+                .size(1.0, 1.0)
+                .radius(999.0)
+                .inert()
+                .a11y_hidden()
+                .transition(Transition::none())
+                .live_rect(state.drag_rect.smooth(drag_spring))
+                .live_opacity(state.drag_opacity.smooth(fade_spring)),
+            p.dark,
+        );
+
+        let track_rim = if p.dark {
+            Color::WHITE.alpha(0.18)
+        } else {
+            Color::WHITE.alpha(0.65)
+        };
+        let mut track = row()
+            .key("model-presets-levels")
+            .role("group")
+            .label_static(opencode_i18n::t!("model.presets.effort"))
+            .grow(1.0)
+            .shrink()
+            .min_w(0.0)
+            .h(34.0)
+            .gap(2.0)
+            .padding(3.0)
+            .center_y()
+            .cursor(rune::Cursor::Pointer)
+            .preserve_focus_on_press(true)
+            .drawn_rect_into(&state.track_rect)
+            .child(rest_lens);
+
+        for level in &levels {
+            let on = row_item.preset.variant.as_deref() == Some(level.as_str());
+            track = track.child(level_button_face(p, level, on, crowded));
+        }
+        // Magnifying water droplet sits ABOVE the labels so pressing & dragging magnifies and
+        // refracts the level text with real Snell's law + RGB chromatic dispersion.
+        track = track
+            .child(drag_lens)
+            .children(opencode_ui::excode_fx::bubble_pop_overlay("model-presets-levels", p.dark));
+
+        let drag_state = state.clone();
+        let drag_weights = weights;
+        let drag_levels = levels;
+        track = track.on_drag(move |s: &mut S, d: &mut Drag, tx: &mut Tx| {
+            let tw = if d.w > 1.0 { d.w } else { drag_state.track_rect.get()[2].max(120.0) };
+            let segs = segment_metrics(&drag_weights, tw);
+            if segs.is_empty() {
+                tx.live_only();
+                return;
+            }
+            match d.phase {
+                Phase::Down => {
+                    opencode_ui::excode_fx::set_active_drag(true);
+                    drag_state.dragging.set(true);
+                    drag_state.drag_moved.set(false);
+                    d.data = d.x;
+                    let cur = drag_state.last_idx.get().min(segs.len() - 1);
+                    let (cx, cw) = segs[cur];
+                    let cur_center = cx + cw * 0.5;
+                    // Swell over the active segment first so simple clicks glide cleanly without jumping.
+                    drag_state.drag_rect.snap([cx, 3.0, cw, 28.0]);
+                    drag_state.drag_rect.set(opencode_ui::excode_fx::droplet_drag_rect(cur_center, 0.0, cw, tw, 34.0));
+                    drag_state.drag_opacity.set(1.0);
+                    drag_state.rest_opacity.set(0.0);
+                    tx.live_only();
+                }
+                Phase::Move => {
+                    let vx = (d.x - d.data).clamp(-36.0, 36.0);
+                    d.data = d.x;
+                    if d.dx.abs() >= 3.0 || d.dy.abs() >= 3.0 {
+                        drag_state.drag_moved.set(true);
+                    }
+                    if drag_state.drag_moved.get() {
+                        let sw = opencode_ui::excode_fx::interpolated_seg_w(&segs, d.x);
+                        // OriginOS / iOS 26 volume-preserving stretch in travel & horizontal squish +
+                        // vertical bulge when pressed past the left/right edges (100% live-only).
+                        drag_state.drag_rect.set(opencode_ui::excode_fx::droplet_drag_rect(d.x, vx, sw, tw, 34.0));
+                        drag_state.drag_opacity.set(1.0);
+                    }
+                    tx.live_only();
+                }
+                Phase::Up => {
+                    opencode_ui::excode_fx::set_active_drag(false);
+                    drag_state.dragging.set(false);
+                    let was_drag = drag_state.drag_moved.replace(false);
+                    let idx = if d.cancelled || d.escaped {
+                        drag_state.last_idx.get().min(segs.len() - 1)
+                    } else {
+                        segment_index_at(&segs, d.x)
+                    };
+                    let (sx, sw) = segs[idx];
+                    let target = [sx, 3.0, sw, 28.0];
+                    let base_w = (sw + 14.0).min(tw + 12.0);
+                    let (over, dir_x) = opencode_ui::excode_fx::droplet_overscroll(d.x, base_w, tw);
+                    if was_drag && over >= opencode_ui::excode_fx::BUBBLE_POP_THRESHOLD {
+                        let cur = drag_state.drag_rect.get();
+                        let pop_cx = cur[0] + cur[2] * 0.5;
+                        let pop_cy = cur[1] + cur[3] * 0.5;
+                        let burst_w = cur[2] * 1.45;
+                        let burst_h = cur[3] * 1.55;
+                        drag_state.drag_rect.set([pop_cx - burst_w * 0.5, pop_cy - burst_h * 0.5, burst_w, burst_h]);
+                        drag_state.drag_opacity.set(0.0);
+                        opencode_ui::excode_fx::trigger_bubble_pop("model-presets-levels", pop_cx, pop_cy, dir_x);
+                        drag_state.rest_rect.snap([sx + sw * 0.5 - 6.0, 14.0, 12.0, 6.0]);
+                        drag_state.rest_rect.set(target);
+                        drag_state.rest_opacity.set(1.0);
+                    } else if !was_drag {
+                        // Simple click: glide `rest_lens` smoothly from old segment to `target`!
+                        drag_state.rest_rect.set(target);
+                        drag_state.drag_rect.set(target);
+                        drag_state.rest_opacity.set(1.0);
+                        drag_state.drag_opacity.set(0.0);
+                    } else {
+                        drag_state.rest_rect.snap(target);
+                        drag_state.drag_rect.set(target);
+                        drag_state.rest_opacity.set(1.0);
+                        drag_state.drag_opacity.set(0.0);
+                    }
+                    drag_state.drag_opacity.set(0.0);
+                    drag_state.rest_opacity.set(1.0);
+                    drag_state.last_idx.set(idx);
+                    if opencode_ui::odometer::reduced_motion() {
+                        tx.instant();
+                    } else {
+                        tx.motion(Spring::new(0.36, 0.34));
+                    }
+                    set_effort(s, drag_levels[idx].clone(), true);
+                }
+            }
+        });
+
+        Some(opencode_ui::excode_fx::glass_input_surface(
+            track.radius(opencode_ui::excode_style::radius::PILL).border(1.0, track_rim),
+            999.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+        ))
+    } else {
+        let mut level_track = row()
+            .key("model-presets-levels")
+            .role("group")
+            .label_static(opencode_i18n::t!("model.presets.effort"))
+            .grow(1.0)
+            .shrink()
+            .min_w(0.0)
+            .gap(2.0)
+            .padding(3.0);
+        if m3 {
+            level_track = level_track
+                .radius(opencode_ui::excode_style::radius::PILL)
+                .fill(p.layer1)
+                .border(1.0, p.border);
+        }
+        for level in levels {
+            let on = row_item.preset.variant.as_deref() == Some(level.as_str());
+            let face = level_button_face(p, &level, on, crowded);
+            level_track = level_track.child(face.on_press(move |s: &mut S, tx: &mut Tx| {
+                if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.28, 0.62)); }
+                set_effort(s, level.clone(), true);
+            }));
+        }
+        Some(level_track)
+    };
+
+    tune_bar_frame(p, level_track, speed)
 }
 
 // Inline: a direct toggle and a price menu, including for one alternative.
@@ -179,14 +455,25 @@ fn speed_button<S: PickerHost>(
             if opencode_ui::odometer::reduced_motion() { tx.instant(); } else { tx.motion(Spring::new(0.26, 0.78)); }
             open_speeds(s, !s.pickers().preset_menu.speed_menu.is_open());
         });
-    Some(row()
+    let pill = row()
         .center_y()
         .radius(opencode_ui::excode_style::radius::PILL)
         .fill(if current.is_some() { p.layer2 } else { Color::TRANSPARENT })
         .box_shadow(Pal::ring_in(p.border))
         .child(toggle)
         .child(rune::el().size(1.0, 16.0).fill(p.border))
-        .child(options))
+        .child(options);
+    Some(if opencode_ui::excode_style::is_liquid_glass() {
+        let rim = if p.dark { Color::WHITE.alpha(0.22) } else { Color::WHITE.alpha(0.70) };
+        opencode_ui::excode_fx::glass_input_surface(
+            pill.border(1.0, rim),
+            999.0,
+            p.dark,
+            opencode_ui::excode_style::glass_tinted(),
+        )
+    } else {
+        pill
+    })
 }
 
 fn speed_factor(speed: Option<&str>, offered: &[Speed]) -> Option<f64> {

@@ -190,6 +190,11 @@ pub fn border_width(w: f32) -> f32 {
 /// `scrollbar.css`'s bar, in the room its box keeps for it: its thumb's length rounded and its
 /// place truncated to the device pixels, as Chromium's (`ScrollbarTheme::ThumbPosition`).
 pub fn native_bar(p: &Pal) -> ScrollBarStyle {
+    if crate::excode_style::is_liquid_glass() {
+        let idle = if p.dark { Color::WHITE.alpha(0.20) } else { Color::srgb_u8(15, 23, 42).alpha(0.18) };
+        let active = if p.dark { Color::WHITE.alpha(0.46) } else { Color::srgb_u8(15, 23, 42).alpha(0.40) };
+        return ScrollBarStyle::native(idle, active).inside().device_pixels(SCALE.get());
+    }
     ScrollBarStyle::native(p.border_muted, p.q.border_strong).inside().device_pixels(SCALE.get())
 }
 
@@ -365,7 +370,18 @@ impl Scroller {
                 native(bar, h_start, self.key, self.stable, self.both_axes, viewport, content)
             }
             Bar::ScrollView => attach(viewport.child(content), ScrollBarStyle::scroll_view(&kit(p))),
-            Bar::MenuScroll => attach(viewport.child(content), ScrollBarStyle::menu_scroll(p.border_muted, p.q.border_strong)),
+            Bar::MenuScroll => {
+                let (idle, active) = if crate::excode_style::is_liquid_glass() {
+                    if p.dark {
+                        (Color::WHITE.alpha(0.22), Color::WHITE.alpha(0.48))
+                    } else {
+                        (Color::srgb_u8(15, 23, 42).alpha(0.18), Color::srgb_u8(15, 23, 42).alpha(0.40))
+                    }
+                } else {
+                    (p.border_muted, p.q.border_strong)
+                };
+                attach(viewport.child(content), ScrollBarStyle::menu_scroll(idle, active))
+            }
             Bar::Styled(style) => attach(viewport.child(content), style),
             Bar::Tree { fg, bg } => attach(viewport.child(col().w_full().pr(TREE_GUTTER).child(content)), tree_bar(fg, bg)),
             Bar::Hidden => viewport.child(content),

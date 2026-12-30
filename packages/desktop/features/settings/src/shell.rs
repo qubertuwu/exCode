@@ -431,6 +431,7 @@ fn nav<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, width: f32, height
             .fold(col().key("settings-nav-group-0").role("tablist").focus_group().w_full().gap(4.0), |c, tab| {
                 c.child(nav_item(s, p, &Page::Project(dir.clone(), *tab), frame))
             });
+        let tabs = opencode_ui::excode_fx::glass_glide_container("settings-nav", tabs, p.dark);
         return col()
             .key("settings-nav")
             .w(width)
@@ -453,11 +454,25 @@ fn nav<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, width: f32, height
     let content_h: f32 = groups.iter().map(|g| g.len() as f32 * 28.0 + g.len().saturating_sub(1) as f32 * 4.0).sum::<f32>()
         + groups.len().saturating_sub(1) as f32 * 16.0;
     let gutter = if content_h > room + 0.5 { 8.0 } else { 0.0 };
-    let mut list = col().key("settings-nav-list").role("tablist").focus_group().w_full().pr(gutter).gap(16.0);
+    let pad_x = if opencode_ui::excode_style::is_liquid_glass() || opencode_ui::excode_style::is_material_you() {
+        5.0
+    } else {
+        0.0
+    };
+    let mut list = col()
+        .key("settings-nav-list")
+        .role("tablist")
+        .focus_group()
+        .w_full()
+        .pl(pad_x)
+        .pr(gutter + pad_x)
+        .py(if pad_x > 0.0 { 4.0 } else { 0.0 })
+        .gap(16.0);
     for (g, group) in groups.into_iter().enumerate() {
         let items = group.iter().fold(col().key(format!("settings-nav-group-{g}")).w_full().gap(4.0), |c, page| c.child(nav_item(s, p, page, frame)));
         list = list.child(items);
     }
+    let list = opencode_ui::excode_fx::glass_glide_container("settings-nav", list, p.dark);
     let groups = opencode_ui::scroller::scroller("settings-nav-groups")
         .build::<H>(p, col().w_full().shrink().min_h(0.0).scroll_fade(rune::ScrollFade::feather(24.0)).scroll_margin(24.0), list);
     nav.child(col().key("settings-nav-room").w_full().max_h(room).child(groups))
@@ -519,7 +534,7 @@ fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &Fram
         .fill(if on { active_fill } else { Color::TRANSPARENT })
         // Under the pointer a row that isn't the open page takes `bg-layer-01` and the base ink,
         // over 120 ms (`transition: background-color, color 120ms ease-in-out`).
-        .hover(if on { active_fill } else if m3 { p.hover } else { p.layer1 })
+        .hover(if on { active_fill } else if glass { Color::TRANSPARENT } else if m3 { p.hover } else { p.layer1 })
         .hover_group()
         .hover_motion(NAV_FADE, NAV_FADE)
         .on_press(move |s: &mut H, tx: &mut Tx| press_nav_item(s, &to, tx))
@@ -537,13 +552,14 @@ fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &Fram
         );
     }
     let row = opencode_ui::excode_fx::interactive_pill(row);
-    let row = if on && (m3 || glass) {
-        row.matched("settings-nav-active-pill")
-    } else {
-        row
-    };
+    let row = opencode_ui::excode_fx::glass_glide_item("settings-nav", row);
+    let anim = opencode_ui::excode_style::animations_enabled();
     if glass && on {
-        opencode_ui::excode_fx::glass_surface(row, opencode_ui::excode_style::radius::PILL, p.dark, opencode_ui::excode_style::glass_tinted(), p.accent)
+        opencode_ui::excode_fx::origin_glass_capsule(row, "settings-nav-active-pill", p)
+    } else if m3 && on {
+        let m = opencode_ui::excode_fx::m3_surface(row, nav_r, p.accent, p.dark)
+            .matched("settings-nav-active-pill");
+        if anim { m.matched_motion(rune::Spring::new(0.28, 0.16)) } else { m }
     } else if m3 {
         opencode_ui::excode_fx::m3_surface(row, nav_r, p.accent, p.dark)
     } else {

@@ -223,47 +223,155 @@ pub fn surfaces(seed_hex: &str, dark: bool) -> Surfaces {
     }
 }
 
-/// Material 3 Expressive role map for any HCT seed (balanced primary, clean harmonic secondary +6°, vibrant tertiary +60°).
+/// Material 3 role map for any HCT seed using the active exCode M3 customization settings
+/// (contrast level, chroma scale, and brightness).
 pub fn scheme(seed_hex: &str, dark: bool) -> Scheme {
+    scheme_with(
+        seed_hex,
+        dark,
+        crate::excode_style::M3SchemeVariant::Expressive,
+        crate::excode_style::m3_contrast(),
+        crate::excode_style::m3_chroma_scale() as f64,
+    )
+}
+
+/// Configurable Material 3 Dynamic Color scheme supporting official scheme variants
+/// (TonalSpot, Expressive, Vibrant, Neutral, Monochrome, Fidelity), contrast levels
+/// (Standard / Medium / High), and user chroma scaling.
+pub fn scheme_with(
+    seed_hex: &str,
+    dark: bool,
+    variant: crate::excode_style::M3SchemeVariant,
+    contrast: crate::excode_style::M3Contrast,
+    chroma_scale: f64,
+) -> Scheme {
+    use crate::excode_style::M3SchemeVariant;
+
     let seed = parse_hex(seed_hex).unwrap_or_else(|| parse_hex(DEFAULT_SEED).unwrap());
     let hct = Hct::from_int(seed);
-    let primary = TonalPalette::from_hue_and_chroma(hct.hue, 42.0);
-    let secondary = TonalPalette::from_hue_and_chroma(sanitize_degrees(hct.hue + 6.0), 16.0);
-    let tertiary = TonalPalette::from_hue_and_chroma(sanitize_degrees(hct.hue + 60.0), 30.0);
-    let neutral = TonalPalette::from_hue_and_chroma(hct.hue, 6.0);
-    let nv = TonalPalette::from_hue_and_chroma(hct.hue, 8.0);
+    let cs = chroma_scale.clamp(0.5, 1.6);
+    // Pure black / graphite / grey / silver / white seeds (chroma < 4.5) must stay genuinely
+    // achromatic instead of snapping to red (hue 0°) with forced chroma!
+    let achromatic = hct.chroma < 4.5;
+    let is_pure_black = achromatic && hct.tone < 10.0;
+    let is_pure_white = achromatic && hct.tone > 92.0;
+
+    let (p_h, p_c, s_h, s_c, t_h, t_c, n_c, nv_c) = if achromatic {
+        (hct.hue, 0.0, hct.hue, 0.0, hct.hue, 0.0, 0.0, 0.0)
+    } else {
+        match variant {
+            M3SchemeVariant::TonalSpot => (
+                hct.hue, 38.0 * cs,
+                hct.hue, 16.0 * cs,
+                sanitize_degrees(hct.hue + 60.0), 24.0 * cs,
+                6.0 * cs.min(1.2), 8.0 * cs.min(1.2),
+            ),
+            M3SchemeVariant::Expressive => (
+                hct.hue, 44.0 * cs,
+                sanitize_degrees(hct.hue + 18.0), 20.0 * cs,
+                sanitize_degrees(hct.hue + 120.0), 34.0 * cs,
+                8.0 * cs.min(1.25), 11.0 * cs.min(1.25),
+            ),
+            M3SchemeVariant::Vibrant => (
+                hct.hue, (hct.chroma.max(54.0)) * cs,
+                sanitize_degrees(hct.hue + 16.0), 26.0 * cs,
+                sanitize_degrees(hct.hue + 38.0), 38.0 * cs,
+                10.0 * cs.min(1.3), 12.0 * cs.min(1.3),
+            ),
+            M3SchemeVariant::Neutral => (
+                hct.hue, 14.0 * cs,
+                hct.hue, 8.0 * cs,
+                sanitize_degrees(hct.hue + 30.0), 16.0 * cs,
+                2.0, 4.0,
+            ),
+            M3SchemeVariant::Monochrome => (
+                hct.hue, 0.0,
+                hct.hue, 0.0,
+                hct.hue, 0.0,
+                0.0, 0.0,
+            ),
+            M3SchemeVariant::Fidelity => (
+                hct.hue, hct.chroma.clamp(12.0, 84.0) * cs,
+                hct.hue, (hct.chroma * 0.42).clamp(8.0, 34.0) * cs,
+                sanitize_degrees(hct.hue + 48.0), (hct.chroma * 0.65).clamp(16.0, 52.0) * cs,
+                (hct.chroma * 0.12).clamp(4.0, 10.0), (hct.chroma * 0.18).clamp(6.0, 14.0),
+            ),
+        }
+    };
+
+    let primary = TonalPalette::from_hue_and_chroma(p_h, p_c);
+    let secondary = TonalPalette::from_hue_and_chroma(s_h, s_c);
+    let tertiary = TonalPalette::from_hue_and_chroma(t_h, t_c);
+    let neutral = TonalPalette::from_hue_and_chroma(hct.hue, n_c);
+    let nv = TonalPalette::from_hue_and_chroma(hct.hue, nv_c);
     let error = TonalPalette::from_hue_and_chroma(25.0, 84.0);
+
+    let cl = contrast.level(); // 0.0, 0.5, 1.0
+    // Brightness slider (`m3_brightness`: 0.15..=1.0, neutral at 0.72) shifts surface & accent
+    // tones smoothly so dragging Brightness visibly darkens (OLED-deep) or brightens the UI.
+    let br = crate::excode_style::m3_brightness() as f64;
+    let br_delta = ((br - 0.72) / 0.28).clamp(-1.8, 1.0);
+    let oled_shift = if is_pure_black && dark { -5.0 } else if is_pure_white && dark { 2.0 } else { 0.0 };
+    let surf_shift = br_delta * 7.5 + oled_shift;
+    let accent_shift = br_delta * 10.0 + if is_pure_white && dark { 14.0 } else if is_pure_black && !dark { -24.0 } else { 0.0 };
+
+    let shift = |l: f64, d: f64, dl: f64, dd: f64| -> f64 {
+        if dark {
+            (d + dd * cl + accent_shift).clamp(0.0, 100.0)
+        } else {
+            (l + dl * cl + accent_shift * 0.6).clamp(0.0, 100.0)
+        }
+    };
     let t = |pal: &TonalPalette, l: f64, d: f64| pal.tone(if dark { d } else { l });
-    let surf = surfaces(seed_hex, dark);
+
+    // 5-step M3 tonal surface elevation with clear visual separation + live brightness offset.
+    let levels = if dark {
+        [
+            (6.0 + surf_shift).clamp(1.0, 18.0),
+            (10.0 + surf_shift).clamp(3.0, 22.0),
+            (14.0 + surf_shift).clamp(6.0, 26.0),
+            (19.0 + surf_shift).clamp(10.0, 32.0),
+            (24.0 + surf_shift).clamp(14.0, 38.0),
+        ]
+    } else {
+        [
+            (98.0 + surf_shift * 0.5).clamp(88.0, 100.0),
+            (95.0 + surf_shift * 0.5).clamp(84.0, 99.0),
+            (92.0 + surf_shift * 0.5).clamp(80.0, 97.0),
+            (88.0 + surf_shift * 0.5).clamp(76.0, 94.0),
+            (84.0 + surf_shift * 0.5).clamp(72.0, 91.0),
+        ]
+    };
+
     Scheme {
-        surface: surf.bg_base,
+        surface: neutral.tone(levels[0]),
         surface_dim: t(&neutral, 87.0, 6.0),
         surface_bright: t(&neutral, 98.0, 24.0),
-        surface_container_lowest: t(&neutral, 100.0, 4.0),
-        surface_container_low: surf.bg_deep,
-        surface_container: surf.layer1,
-        surface_container_high: surf.layer2,
-        surface_container_highest: surf.layer3,
-        primary: t(&primary, 40.0, 80.0),
-        on_primary: t(&primary, 100.0, 20.0),
-        primary_container: t(&primary, 90.0, 30.0),
-        on_primary_container: t(&primary, 10.0, 90.0),
-        secondary: t(&secondary, 40.0, 80.0),
-        on_secondary: t(&secondary, 100.0, 20.0),
-        secondary_container: t(&secondary, 90.0, 30.0),
-        on_secondary_container: t(&secondary, 10.0, 90.0),
-        tertiary: t(&tertiary, 40.0, 80.0),
-        on_tertiary: t(&tertiary, 100.0, 20.0),
-        tertiary_container: t(&tertiary, 90.0, 30.0),
-        on_tertiary_container: t(&tertiary, 10.0, 90.0),
-        error: t(&error, 40.0, 80.0),
-        on_error: t(&error, 100.0, 20.0),
-        error_container: t(&error, 90.0, 30.0),
-        on_error_container: t(&error, 10.0, 90.0),
-        on_surface: t(&neutral, 10.0, 90.0),
-        on_surface_variant: t(&nv, 30.0, 80.0),
-        outline: t(&nv, 50.0, 60.0),
-        outline_variant: t(&nv, 80.0, 30.0),
+        surface_container_lowest: neutral.tone(if dark { (levels[0] - 1.5).max(0.5) } else { 100.0 }),
+        surface_container_low: neutral.tone(levels[1]),
+        surface_container: neutral.tone(levels[2]),
+        surface_container_high: neutral.tone(levels[3]),
+        surface_container_highest: neutral.tone(levels[4]),
+        primary: primary.tone(shift(40.0, 80.0, -14.0, 10.0)),
+        on_primary: primary.tone(shift(100.0, 20.0, 0.0, -12.0)),
+        primary_container: primary.tone(shift(90.0, 30.0, -18.0, 12.0)),
+        on_primary_container: primary.tone(shift(10.0, 90.0, -8.0, 8.0)),
+        secondary: secondary.tone(shift(40.0, 80.0, -14.0, 10.0)),
+        on_secondary: secondary.tone(shift(100.0, 20.0, 0.0, -12.0)),
+        secondary_container: secondary.tone(shift(90.0, 30.0, -14.0, 10.0)),
+        on_secondary_container: secondary.tone(shift(10.0, 90.0, -8.0, 8.0)),
+        tertiary: tertiary.tone(shift(40.0, 80.0, -14.0, 10.0)),
+        on_tertiary: tertiary.tone(shift(100.0, 20.0, 0.0, -12.0)),
+        tertiary_container: tertiary.tone(shift(90.0, 30.0, -14.0, 10.0)),
+        on_tertiary_container: tertiary.tone(shift(10.0, 90.0, -8.0, 8.0)),
+        error: error.tone(shift(40.0, 80.0, -14.0, 10.0)),
+        on_error: error.tone(shift(100.0, 20.0, 0.0, -12.0)),
+        error_container: error.tone(shift(90.0, 30.0, -14.0, 10.0)),
+        on_error_container: error.tone(shift(10.0, 90.0, -8.0, 8.0)),
+        on_surface: neutral.tone(shift(10.0, 92.0, -8.0, 8.0)),
+        on_surface_variant: nv.tone(shift(30.0, 80.0, -12.0, 10.0)),
+        outline: nv.tone(shift(50.0, 62.0, -14.0, 14.0)),
+        outline_variant: nv.tone(shift(80.0, 34.0, -16.0, 14.0)),
         inverse_surface: t(&neutral, 20.0, 90.0),
         inverse_on_surface: t(&neutral, 95.0, 20.0),
         inverse_primary: t(&primary, 80.0, 40.0),

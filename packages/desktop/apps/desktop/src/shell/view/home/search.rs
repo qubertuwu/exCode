@@ -24,6 +24,7 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
         None => input,
     };
     // Not `search`: that key is the titlebar's and the sidebar's Search sessions button.
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let mut field = row()
         .key("home-search")
         .w_full()
@@ -32,9 +33,9 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
         .pr(8.0)
         .gap(8.0)
         .center_y()
-        .radius(opencode_ui::excode_style::control_radius(6.0))
-        .fill(if s.search.focused { p.layer2 } else { p.search_bg })
-        .hover(p.layer2)
+        .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::control_radius(6.0) })
+        .fill(if glass { rune::Color::TRANSPARENT } else if s.search.focused { p.layer2 } else { p.search_bg })
+        .hover(if glass { rune::Color::TRANSPARENT } else { p.layer2 })
         .child(icon(opencode_ui::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), 16.0).color(p.icon_muted))
         .child(
             // The input's 24 line (13/24, `home-sessions`, no negative tracking), which its selection fills.
@@ -88,6 +89,9 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
             field = field.child(el().key("scope-divider").mx(2.0).w(1.0).h(16.0).fill(p.border_muted).a11y_hidden());
         }
         field = field.child(super::projects::scope_trigger(s, p, selected));
+    }
+    if glass {
+        field = opencode_ui::excode_fx::glass_search_pill(field, p.dark, s.search.focused, p.accent);
     }
     let root = col().key("home-search-root").w_full();
     let Some((results, active)) = open_search else {
@@ -185,26 +189,35 @@ fn panel(s: &App, p: &Pal, selected: Option<&model::Project>, results: &[&Sessio
                             false
                         })
                         .on_scroll_offset(super::list::watch_home_scroll(s, super::list::ScrollTarget::Search)),
-                    rows,
+                    opencode_ui::excode_fx::glass_glide_container("home-search", rows, p.dark),
                 ),
             )
     };
-    col()
+    let panel_r = opencode_ui::excode_style::panel_radius(12.0);
+    let panel = col()
         .key("home-search-panel")
         .role("listbox")
         .label_static(opencode_i18n::t!("home.sessions.search.sessions"))
         .pin(Some(-6.0), Some(-6.0), Some(-6.0), None)
         .pt(36.0 + 16.0)
-        .radius(opencode_ui::excode_style::panel_radius(12.0))
+        .radius(panel_r)
         .fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { p.bg_base })
-        .elevate(p.floating)
-        .transition(rune::Transition::none())
+        .transition(opencode_ui::excode_fx::glass_droplet_transition(
+            rune::Vec2::new(0.5, 0.0),
+            0.0,
+            -10.0,
+        ))
         .motion(rune::Spring::NONE)
         // Presses in the panel keep the field focused, so it stays open until a result opens.
         .keeps_text_selection()
         .child(body)
         .children(partial.then(|| row().key("home-search-indexing").role("status").px(18.0).pb(8.0)
-            .child(text(opencode_i18n::t!("rune.search.partial")).font(session_view::style::UI_SMALL).color(p.muted))))
+            .child(text(opencode_i18n::t!("rune.search.partial")).font(session_view::style::UI_SMALL).color(p.muted))));
+    if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(panel, panel_r, p.dark)
+    } else {
+        panel.elevate(p.floating)
+    }
 }
 
 /// `HomeSessionSearchResultRow`: 40 tall, `pl-[18px] pr-6`, the overlay when hovered or
@@ -247,7 +260,7 @@ fn result_row(
             .gap(if cfg!(target_arch = "wasm32") { 8.0 } else { 6.0 })
             .center_y()
             .hover_group()
-            .hover(if selected { rune::Color::TRANSPARENT } else { p.hover })
+            .hover(if selected || opencode_ui::excode_style::is_liquid_glass() { rune::Color::TRANSPARENT } else { p.hover })
             .on_hover_change(move |s: &mut App, inside, tx: &mut Tx| {
                 if super::list::on_home_row_hover(s, &hover_id, inside, true, tx) {
                     tx.instant();
@@ -274,7 +287,8 @@ fn result_row(
             .child(parts.avatar)
             .child(parts.labels)
             .children(parts.ring);
-        if selected {
+        r = opencode_ui::excode_fx::glass_glide_item("home-search", r);
+        if selected && !opencode_ui::excode_style::is_liquid_glass() {
             r = r.fill(p.hover);
         }
         if let Some(desc) = description {

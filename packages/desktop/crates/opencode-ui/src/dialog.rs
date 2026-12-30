@@ -243,8 +243,11 @@ pub fn compact_rows_height(count: usize) -> f32 { count as f32 * (COMPACT_ROW_H 
 
 /// Compact search-list option row (`32 pt` tall, `8/6 pt` horizontal padding, `6 pt` corners).
 pub fn compact_option_row(p: &Pal, key: String, label: String, active: bool, gap: f32) -> El {
-    row().key(key).role("option").label(label).focus_selected(active).w_full().h(COMPACT_ROW_H).pl(8.0).pr(6.0).gap(gap).center_y().radius(crate::excode_style::row_radius(6.0))
-        .fill(if active { p.row_active } else { Color::TRANSPARENT }).transition(Transition::none()).motion(Spring::NONE)
+    let glass = crate::excode_style::is_liquid_glass();
+    let r = if glass { crate::excode_style::radius::PILL } else { crate::excode_style::row_radius(6.0) };
+    let row_el = row().key(key).role("option").label(label).focus_selected(active).w_full().h(COMPACT_ROW_H).pl(8.0).pr(6.0).gap(gap).center_y().radius(r)
+        .fill(if active && !glass { p.row_active } else { Color::TRANSPARENT }).transition(Transition::none()).motion(Spring::NONE);
+    crate::excode_fx::glass_glide_item("dialog-list", row_el)
 }
 
 /// `Bar::MenuScroll` listbox scroller (`role="listbox"`, `scroll_h` tall).
@@ -255,6 +258,7 @@ pub fn compact_listbox_scroll<S: 'static>(key: &'static str, label: &'static str
 
 #[inline(never)]
 fn compact_listbox_scroll_inner(key: &'static str, label: &'static str, p: &Pal, scroll_h: f32, list: El) -> El {
+    let list = crate::excode_fx::glass_glide_container("dialog-list", list, p.dark);
     scroller(key).bar(Bar::MenuScroll).build::<()>(p, col().role("listbox").label_static(label).w_full().h(scroll_h), list)
 }
 
@@ -270,7 +274,7 @@ pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: E
     };
     let radius = crate::excode_style::panel_radius(12.0);
     let mut card_el = col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(radius)
-        .fill(fill).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
+        .fill(fill).clip_soft(0.0).transition(crate::excode_fx::glass_modal_transition()).motion(Spring::NONE)
         .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))
         .children(section)

@@ -549,6 +549,7 @@ fn strip(
             .on_pointer_move_local(|s: &mut App, p: rune::PointerEvent, tx: &mut Tx| {
                 s.preview_pointer_moved([p.window_x, p.window_y], tx);
             });
+        let el = opencode_ui::excode_fx::glass_glide_container("tab-strip", el, p.dark);
         if track_layout {
             el.on_layout_tx(|s: &mut App, r: [f32; 4], tx: &mut Tx| {
                 tx.live_only();

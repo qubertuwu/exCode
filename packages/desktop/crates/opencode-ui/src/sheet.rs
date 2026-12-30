@@ -79,10 +79,17 @@ pub fn draggable_sheet<S: 'static>(p: &Pal, key: &str, leaving: bool, travel: f3
         .no_window_drag()
         .offset(0.0, if leaving { travel } else { drag.unwrap_or(0.0) })
         .offset_motion(Curve::tween(if leaving { SLIDE_OUT } else { SLIDE_IN }, SLIDE))
-        .transition(Transition::asymmetric(
-            Transition::move_edge(rune::Edge::Bottom).springs(SpringPair::new(Spring::new(SLIDE_IN, 0.0), Spring::NONE)),
-            Transition::none(),
-        ))
+        .transition(if glass && crate::excode_style::animations_enabled() && !crate::style::settled_software() {
+            Transition::asymmetric(
+                Transition::move_edge(rune::Edge::Bottom).springs(SpringPair::new(Spring::new(0.42, 0.28), Spring::NONE)),
+                Transition::none(),
+            )
+        } else {
+            Transition::asymmetric(
+                Transition::move_edge(rune::Edge::Bottom).springs(SpringPair::new(Spring::new(SLIDE_IN, 0.0), Spring::NONE)),
+                Transition::none(),
+            )
+        })
         // Presses inside stay inside.
         .on_press(|_: &mut S| {})
         .child(handle)

@@ -326,6 +326,7 @@ pub(crate) fn list(s: &App, p: &Pal, lead: Option<El>) -> El {
         }
     }
     items = flush_top(items, &mut top_run);
+    items = opencode_ui::excode_fx::glass_glide_container("sidebar-sessions", items, p.dark);
     live.places.replace(placed.into_inner());
     if let Some(shifts) = st.drag.shifts()
         && let Some(ey) = shifts.end_line

@@ -74,9 +74,9 @@ fn apply_card_surface_in(
             })
             .clip_soft(0.0);
         return if focused {
-            styled.border(2.0, p.accent)
+            styled.border(1.5, p.accent.alpha(0.68))
         } else {
-            styled.border(1.0, p.border.alpha(0.65))
+            styled.border(1.0, p.border)
         };
     }
     if opencode_ui::excode_style::is_liquid_glass() {
@@ -396,13 +396,20 @@ fn toolbar_frame(
             None => cluster,
         }
     });
+    let bar_gap = if opencode_ui::excode_style::is_liquid_glass() {
+        8.0
+    } else if opencode_ui::excode_style::is_material_you() {
+        6.0
+    } else {
+        2.0
+    };
     let bar = row()
         .key("toolbar")
         .transition(transition)
-        // `editor.tsx:424-462`: 44 tall, 8 in, the pickers 2 apart.
+        // `editor.tsx:424-462`: 44 tall, 8 in, the pickers 2 apart (8 in Liquid Glass for capsule rims).
         .h(44.0)
         .px(8.0)
-        .gap(2.0)
+        .gap(bar_gap)
         .center_y()
         .children(items)
         // Trailing controls (Exit shell, dictation mic, and Send/Stop) ride the

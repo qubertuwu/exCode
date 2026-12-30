@@ -41,7 +41,11 @@ pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
     let glass = opencode_ui::excode_style::is_liquid_glass();
     let m3 = opencode_ui::excode_style::is_material_you();
     let panel_r = opencode_ui::excode_style::panel_radius(20.0);
-    let mut card = col().key(key).w_full().px(20.0);
+    let mut card = if glass {
+        col().key(key).w_full().px(8.0).py(6.0)
+    } else {
+        col().key(key).w_full().px(20.0)
+    };
     card = if glass {
         opencode_ui::excode_fx::glass_surface(
             card.radius(panel_r).clip_rounded(panel_r),
@@ -55,7 +59,24 @@ pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
     } else {
         card.radius(panel_r).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
     };
-    rows.into_iter().enumerate().fold(card, |l, (i, r)| l.child(r).children((i + 1 < n).then(|| rule(0.5, p.border))))
+    let lane = format!("settings-card-{key}");
+    let card = rows.into_iter().enumerate().fold(card, |l, (i, r)| {
+        let r = if glass {
+            opencode_ui::excode_fx::glass_glide_item(&lane, r.px(12.0))
+        } else {
+            r
+        };
+        let sep = (i + 1 < n).then(|| {
+            let line = rule(0.5, p.border);
+            if glass { line.mx(12.0) } else { line }
+        });
+        l.child(r).children(sep)
+    });
+    if glass {
+        opencode_ui::excode_fx::glass_glide_container_radius(&lane, card, p.dark, 14.0)
+    } else {
+        card
+    }
 }
 
 /// `SettingsRow`: its title and description beside its control, the control centred on them.
@@ -118,6 +139,7 @@ pub fn setting_with(p: &Pal, key: &str, title: &str, about: El, control: El, cen
 
 #[inline(never)]
 fn setting_row(p: &Pal, key: &str, title: &str, about: Option<El>, control: El, centred: bool) -> El {
+    let control = opencode_ui::excode_fx::wire_glass_switch_drag(control);
     let heading = text(title.to_owned()).key("title").font(ROW_TITLE).color(p.text).wrap();
     let copy = col().grow(1.0).shrink().min_w(0.0).gap(4.0).child(heading).children(about.map(|a| a.key("about")));
     if ROWS_WRAP.get() {
@@ -160,13 +182,25 @@ pub(crate) fn open_external(host: &mut dyn SettingsHost, url: &str, tx: &mut Tx)
 pub fn switch(p: &Pal, key: &str, on: bool) -> El {
     let m3 = opencode_ui::excode_style::is_material_you();
     let glass = opencode_ui::excode_style::is_liquid_glass();
+    if glass {
+        let track = opencode_ui::excode_fx::glass_switch_track(p, key, on);
+        let host = el()
+            .key(key)
+            .role("switch")
+            .checked(on)
+            .focusable(true)
+            .radius(opencode_ui::excode_style::radius::PILL)
+            .focus_default(p)
+            .padding(4.0)
+            .labelled_by("title")
+            .described_by("about")
+            .child(track);
+        return opencode_ui::excode_fx::interactive_pill(host);
+    }
     // M3 spec: 52×32 track, 16px OFF thumb (outline) -> 24px ON thumb (onPrimary) with check icon,
     // 2px outline border when OFF, circular state layer on thumb instead of rectangular outer box.
-    // Glass spec: optical 42×24 capsule track with accent refraction when ON and crisp white thumb.
     let (track_w, track_h, knob, inset) = if m3 {
         (52.0, 32.0, if on { 24.0 } else { 16.0 }, if on { 4.0 } else { 8.0 })
-    } else if glass {
-        (42.0, 24.0, 18.0, 3.0)
     } else {
         (36.0, 20.0, 16.0, 2.0)
     };
@@ -174,16 +208,12 @@ pub fn switch(p: &Pal, key: &str, on: bool) -> El {
         Spring::NONE
     } else if m3 {
         Spring::new(0.34, 0.32)
-    } else if glass {
-        Spring::new(0.34, 0.36)
     } else {
         Spring::new(0.26, 0.22)
     };
     let x = if on { track_w - inset - knob } else { inset };
     let thumb_fill = if m3 {
         if on { p.on_fill } else { p.faint }
-    } else if glass {
-        Color::WHITE
     } else {
         p.switch_thumb
     };
@@ -211,24 +241,6 @@ pub fn switch(p: &Pal, key: &str, on: bool) -> El {
         .child(thumb);
     if m3 && !on {
         track = track.border(2.0, p.faint);
-    } else if glass {
-        track = opencode_ui::excode_fx::interactive_pill(if on {
-            opencode_ui::excode_fx::glass_accent_surface(
-                track,
-                opencode_ui::excode_style::radius::PILL,
-                p.dark,
-                opencode_ui::excode_style::glass_tinted(),
-                p.accent,
-            )
-        } else {
-            opencode_ui::excode_fx::glass_surface(
-                track,
-                opencode_ui::excode_style::radius::PILL,
-                p.dark,
-                opencode_ui::excode_style::glass_tinted(),
-                p.accent,
-            )
-        });
     }
     let mut host = el()
         .key(key)

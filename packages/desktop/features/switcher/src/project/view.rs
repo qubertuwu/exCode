@@ -81,7 +81,13 @@ impl<H: ProjectSwitcherHost + 'static> ProjectSwitcherOps for H {
     }
 
     fn scroll_listbox(&self, label: &'static str, p: &Pal, scroll_h: f32, list: El) -> El {
-        dlg::compact_listbox_scroll::<H>("project-switcher-scroll", label, p, scroll_h, list)
+        if opencode_ui::excode_style::is_liquid_glass() {
+            scroller("project-switcher-scroll")
+                .bar(Bar::MenuScroll)
+                .build::<H>(p, col().role("listbox").label_static(label).w_full().h(scroll_h), list)
+        } else {
+            dlg::compact_listbox_scroll::<H>("project-switcher-scroll", label, p, scroll_h, list)
+        }
     }
 
     fn wire_modal_close(&self, card: El) -> El {
@@ -157,6 +163,7 @@ fn view_inner(host: &dyn ProjectSwitcherHost, ops: &dyn ProjectSwitcherOps, p: &
     let mut shown_other_heading = false;
     let mut children = Vec::with_capacity(if window.is_some() { 32 } else { list_rows.len() });
     let mut skipped: Option<(usize, usize)> = None;
+    let mut lit_y: Option<f32> = None;
     for (idx, r) in list_rows.iter().enumerate() {
         if !q.is_empty() && open.mode == StepMode::Projects && r.section == "Other projects" && !shown_other_heading {
             shown_other_heading = true;
@@ -175,6 +182,9 @@ fn view_inner(host: &dyn ProjectSwitcherHost, ops: &dyn ProjectSwitcherOps, p: &
         let row_y = y;
         y += ROW_STRIDE;
         let is_active = lit.as_deref() == Some(r.key.as_str());
+        if is_active {
+            lit_y = Some(row_y);
+        }
         if !is_active && window.is_some_and(|vp| !vp.contains(row_y, dlg::COMPACT_ROW_H)) {
             if let Some((_, count)) = &mut skipped {
                 *count += 1;
@@ -199,6 +209,16 @@ fn view_inner(host: &dyn ProjectSwitcherHost, ops: &dyn ProjectSwitcherOps, p: &
         children.push(line.children(checked.then(|| icon(&ic::CHECK, 16.0).color(p.icon_muted))));
     }
     flush_gap(&mut children, &mut skipped);
+    if opencode_ui::excode_style::is_liquid_glass() {
+        if let Some(ly) = lit_y {
+            children.insert(
+                0,
+                opencode_ui::excode_fx::glass_glide_slot("project-switcher", ly, dlg::COMPACT_ROW_H, 6.0, p.dark),
+            );
+        } else {
+            opencode_ui::excode_fx::glass_glide_slot_reset("project-switcher");
+        }
+    }
     if !children.is_empty() {
         list = list.children(children);
     }

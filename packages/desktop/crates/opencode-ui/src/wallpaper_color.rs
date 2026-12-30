@@ -76,35 +76,58 @@ fn read_json_color(path: &PathBuf, keys: &[&str]) -> Option<String> {
     None
 }
 
+fn normalize_seed_hct(hex: &str) -> String {
+    let Some(argb) = crate::m3_hct::parse_hex(hex) else {
+        return hex.to_owned();
+    };
+    let hct = crate::m3_hct::Hct::from_int(argb);
+    // Raw wallpaper samples (e.g. night-sky #28345C) are often very dark (tone ~20) or very light
+    // (tone ~85). Lift tone into the vibrant mid-range (48.0) while preserving the true hue and
+    // ensuring chromatic wallpapers keep a clear, accurate seed chroma.
+    let target_tone = if hct.tone < 34.0 || hct.tone > 76.0 { 48.0 } else { hct.tone };
+    let target_chroma = if hct.chroma >= 8.0 {
+        hct.chroma.clamp(32.0, 72.0)
+    } else {
+        hct.chroma
+    };
+    let normalized = crate::m3_hct::Hct::from_hct(hct.hue, target_chroma, target_tone).argb;
+    format!("#{:06X}", normalized & 0x00FF_FFFF)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn probe_wallpaper_seed() -> Option<String> {
     let home = home_dir()?;
 
-    // 1. Quickshell / illogical-impulse Material You JSON (prefer generated primary/source_color
-    // over raw `color.txt`, which can be a dark desaturated background sample).
+    // 1. Explicit source/seed key from Quickshell or Matugen JSON (true raw seed, never toned primary).
     let qs_json = home.join(".local/state/quickshell/user/generated/colors.json");
-    if let Some(hex) = read_json_color(&qs_json, &["source_color", "primary", "primaryContainer", "accent"]) {
-        return Some(hex);
+    if let Some(hex) = read_json_color(&qs_json, &["source_color", "seed"]) {
+        return Some(normalize_seed_hct(&hex));
     }
 
-    // 2. Matugen cache
-    let matugen = home.join(".cache/matugen/colors.json");
-    if let Some(hex) = read_json_color(&matugen, &["source_color", "primary"]) {
-        return Some(hex);
-    }
-
-    // 3. Pywal / Wallust cache
-    let wal = home.join(".cache/wal/colors.json");
-    if let Some(hex) = read_json_color(&wal, &["color4", "color1", "color2", "color6"]) {
-        return Some(hex);
-    }
-
-    // 4. Fallback: Quickshell direct seed file (`~/.local/state/quickshell/user/generated/color.txt`)
+    // 2. Quickshell direct wallpaper seed (`color.txt`) — preserves the true wallpaper hue before
+    //    dark/light tone-80 desaturation happens in `colors.json`'s `primary`.
     let qs_color = home.join(".local/state/quickshell/user/generated/color.txt");
     if let Ok(text) = std::fs::read_to_string(&qs_color)
         && let Some(hex) = text.lines().find_map(normalize_hex)
     {
-        return Some(hex);
+        return Some(normalize_seed_hct(&hex));
+    }
+
+    // 3. Matugen cache (prefer source_color / seed over already-toned primary).
+    let matugen = home.join(".cache/matugen/colors.json");
+    if let Some(hex) = read_json_color(&matugen, &["source_color", "seed", "primary"]) {
+        return Some(normalize_seed_hct(&hex));
+    }
+
+    // 4. Pywal / Wallust cache
+    let wal = home.join(".cache/wal/colors.json");
+    if let Some(hex) = read_json_color(&wal, &["color4", "color1", "color2", "color6"]) {
+        return Some(normalize_seed_hct(&hex));
+    }
+
+    // 5. Fallback: Quickshell generated primaryContainer / primary if `color.txt` is absent.
+    if let Some(hex) = read_json_color(&qs_json, &["primaryContainer", "primary", "accent"]) {
+        return Some(normalize_seed_hct(&hex));
     }
 
     None

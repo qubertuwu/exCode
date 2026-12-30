@@ -228,7 +228,9 @@ pub fn submit_button(p: &Pal, live: bool) -> El {
         let size = crate::excode_fx::submit_size();
         let fab_r = crate::excode_style::m3_fab_radius();
         if !live {
-            // M3 Disabled Expressive FAB: subtle tonal `secondaryContainer` surface.
+            // M3 Disabled Expressive FAB: opaque tonal `surfaceContainerHighest` (M3_COOKIE_WGSL
+            // renders opaque RGB, so alpha-only white would paint solid white).
+            let disabled_fill = p.layer3;
             if crate::excode_style::m3_button_style().lobes().is_some() {
                 let b = crate::excode_fx::m3_cookie_button(
                     el()
@@ -239,8 +241,8 @@ pub fn submit_button(p: &Pal, live: bool) -> El {
                         .fill(Color::TRANSPARENT)
                         .disabled(true)
                         .focusable(false),
-                    p.row_active,
-                    p.row_active,
+                    disabled_fill,
+                    disabled_fill,
                     p.dark,
                     10.0,
                 );
@@ -252,7 +254,7 @@ pub fn submit_button(p: &Pal, live: bool) -> El {
                 .size(size, size)
                 .radius(fab_r)
                 .center()
-                .fill(p.row_active)
+                .fill(disabled_fill)
                 .disabled(true)
                 .focusable(false);
             return not_allowed(b, true);

@@ -247,7 +247,7 @@ pub fn wordmark(s: &crate::App, p: &opencode_ui::palette::Pal, width: f32, top: 
         return rune::row().key("wordmark-row").w_full().justify_center().mb(4.0).child(boxed);
     }
     let wordmark_color = if opencode_ui::excode_style::is_material_you() {
-        p.accent.alpha(if p.dark { 0.30 } else { 0.26 })
+        p.accent.alpha(if p.dark { 0.44 } else { 0.36 })
     } else {
         p.standard.icon.alpha(0.16)
     };

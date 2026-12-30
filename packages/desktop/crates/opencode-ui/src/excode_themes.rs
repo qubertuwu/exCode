@@ -287,7 +287,13 @@ fn build_m3_variant(seed_hex: &str, dark: bool, opts: M3VariantOpts<'_>) -> Map<
     let seed_argb = m3_hct::parse_hex(seed_str)
         .unwrap_or_else(|| m3_hct::parse_hex(DEFAULT_SEED).unwrap());
     let hct = Hct::from_int(seed_argb);
-    let s = m3_hct::scheme(seed_str, dark);
+    let s = m3_hct::scheme_with(
+        seed_str,
+        dark,
+        crate::excode_style::m3_scheme_variant(),
+        crate::excode_style::m3_contrast(),
+        crate::excode_style::m3_chroma_scale() as f64,
+    );
 
     let bg_argb = opts
         .bg
@@ -310,16 +316,18 @@ fn build_m3_variant(seed_hex: &str, dark: bool, opts: M3VariantOpts<'_>) -> Map<
     let text = hex_str(text_argb);
     let muted = hex_str(muted_argb);
     let faint = hex_str(faint_argb);
+    let outline_var_hex = hex_str(s.outline_variant);
     let border = opts
         .border
         .filter(|b| m3_hct::parse_hex(b).is_some())
         .map(str::to_owned)
-        .unwrap_or_else(|| "#00000000".to_owned());
+        .unwrap_or_else(|| format!("{}{}", outline_var_hex, if dark { "8C" } else { "B3" }));
 
-    let primary_pal = TonalPalette::from_hue_and_chroma(hct.hue, 42.0);
+    let primary_pal = TonalPalette::from_hue_and_chroma(hct.hue, 42.0 * crate::excode_style::m3_chroma_scale() as f64);
     let accent = hex_str(s.primary);
     let accent_hover = hex_str(primary_pal.tone(if dark { 90.0 } else { 30.0 }));
     let on_primary = hex_str(s.on_primary);
+    let secondary_container = hex_str(s.secondary_container);
     let tertiary = hex_str(s.tertiary);
     let outline = hex_str(s.outline);
     let error = hex_str(s.error);
@@ -340,17 +348,17 @@ fn build_m3_variant(seed_hex: &str, dark: bool, opts: M3VariantOpts<'_>) -> Map<
 
     let mut m = Map::with_capacity(72);
     put(&mut m, "background-base", &bg);
-    put(&mut m, "background-weak", &layer1);
+    put(&mut m, "background-weak", &layer0);
     put(&mut m, "background-strong", &layer2);
     put(&mut m, "background-stronger", &layer3);
     put(&mut m, "surface-base", &bg);
-    put(&mut m, "surface-weak", &layer1);
+    put(&mut m, "surface-weak", &layer0);
     put(&mut m, "surface-raised-base", &layer1);
     put(&mut m, "surface-raised-stronger-non-alpha", &layer3);
     put(&mut m, "surface-raised-base-hover", &layer2);
     put(&mut m, "surface-base-hover", &layer1);
-    put(&mut m, "surface-base-active", &layer2);
-    put(&mut m, "surface-inset-base", &layer3);
+    put(&mut m, "surface-base-active", &secondary_container);
+    put(&mut m, "surface-inset-base", &layer2);
     put(&mut m, "surface-inset-base-hover", &layer3);
     put(&mut m, "text-stronger", &text);
     put(&mut m, "text-strong", &text);
@@ -781,4 +789,57 @@ pub fn catalog_cards(app: &ExcodeAppearance, dark: bool) -> Vec<ThemeCardInfo> {
     });
 
     out
+}
+
+/// Live Material 3 role swatches for the exCode Settings palette preview.
+pub fn m3_preview_swatches(seed_hex: &str, dark: bool) -> [(&'static str, String); 8] {
+    let s = m3_hct::scheme_with(
+        seed_hex,
+        dark,
+        crate::excode_style::m3_scheme_variant(),
+        crate::excode_style::m3_contrast(),
+        crate::excode_style::m3_chroma_scale() as f64,
+    );
+    [
+        ("Pri", hex_str(s.primary)),
+        ("PriC", hex_str(s.primary_container)),
+        ("Sec", hex_str(s.secondary)),
+        ("SecC", hex_str(s.secondary_container)),
+        ("Ter", hex_str(s.tertiary)),
+        ("Surf", hex_str(s.surface)),
+        ("Low", hex_str(s.surface_container_low)),
+        ("High", hex_str(s.surface_container_high)),
+    ]
+}
+
+/// Returns `[primary, secondary, tertiary]` hex preview colors for a specific `M3SchemeVariant`.
+pub fn m3_variant_preview(
+    seed_hex: &str,
+    dark: bool,
+    variant: crate::excode_style::M3SchemeVariant,
+) -> [String; 3] {
+    let s = m3_hct::scheme_with(
+        seed_hex,
+        dark,
+        variant,
+        crate::excode_style::m3_contrast(),
+        crate::excode_style::m3_chroma_scale() as f64,
+    );
+    [hex_str(s.primary), hex_str(s.secondary), hex_str(s.tertiary)]
+}
+
+/// Returns `(surface_container, primary)` hex preview colors for a specific `M3Contrast` level.
+pub fn m3_contrast_preview(
+    seed_hex: &str,
+    dark: bool,
+    contrast: crate::excode_style::M3Contrast,
+) -> (String, String) {
+    let s = m3_hct::scheme_with(
+        seed_hex,
+        dark,
+        crate::excode_style::m3_scheme_variant(),
+        contrast,
+        crate::excode_style::m3_chroma_scale() as f64,
+    );
+    (hex_str(s.surface_container), hex_str(s.primary))
 }

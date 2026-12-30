@@ -109,15 +109,15 @@ pub fn model_trigger_badge<S: PickerHost>(s: &S, model_key: &str) -> Option<(Str
 #[inline(never)]
 fn trigger_button(p: &Pal, kind: Kind, label: &str, color: Color, chevron: bool, open: bool) -> El {
     let m3 = opencode_ui::excode_style::is_material_you();
-    let label = if kind == Kind::Effort {
+    let label = if kind == Kind::Effort && !m3 {
         row().key("effort-badge").h(18.0).px(6.0).py(2.0).radius(opencode_ui::excode_style::radius::PILL)
-            .fill(if m3 { p.on_secondary_container.alpha(0.14) } else { p.layer2 })
-            .border(if m3 { 0.0 } else { 0.5 }, if m3 { Color::TRANSPARENT } else { p.border })
+            .fill(p.layer2)
+            .border(0.5, p.border)
             .center()
             .child(
                 text(label.to_owned())
                     .font(rune::TextStyle::new(11.0, 530.0).lh(14.0))
-                    .color(if m3 { p.on_secondary_container } else if open { p.text } else { color })
+                    .color(if open { p.text } else { color })
                     .truncate(),
             )
     } else {

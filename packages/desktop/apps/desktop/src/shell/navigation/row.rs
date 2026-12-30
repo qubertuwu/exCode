@@ -140,7 +140,8 @@ fn render_draft_row_inner(p: &Pal, uid: &str, id: &str, title: String, selected:
     with_prefixed_key("nav-draft-", id, |draft_key| {
         rune::memo(draft_key, ver, || {
             let uid = uid.to_owned();
-            row()
+            let glass = opencode_ui::excode_style::is_liquid_glass();
+            let r = row()
                 .key(draft_key)
                 .role("button")
                 .label(title.clone())
@@ -153,8 +154,8 @@ fn render_draft_row_inner(p: &Pal, uid: &str, id: &str, title: String, selected:
                 .center_y()
                 .radius(opencode_ui::excode_style::radius::PILL)
                 .clip_x()
-                .fill(if selected { p.pressed } else { Color::TRANSPARENT })
-                .hover(if selected { p.pressed } else { p.hover })
+                .fill(if selected && !glass { p.pressed } else { Color::TRANSPARENT })
+                .hover(if selected || glass { Color::TRANSPARENT } else { p.hover })
                 .focus_inset(p)
                 .on_press(move |s: &mut App, tx: &mut Tx| s.select_tab(&uid, tx))
                 .child(icon(opencode_ui::m3_icons::map_icon(&ic::EDIT), 14.0).color(p.icon_muted))
@@ -162,7 +163,14 @@ fn render_draft_row_inner(p: &Pal, uid: &str, id: &str, title: String, selected:
                     // Draft rows match session rows: muted idle and text selected.
                     { let font = section_head::row_font(p, selected); let t = text(title).font(font).color(section_head::row_ink(p, selected)); let t = if !selected { t.group_color(p.text) } else { t }; fade(t.grow(1.0).shrink().min_w(0.0), font) }
                         .dir(rune::Direction::Auto),
-                )
+                );
+            let r = opencode_ui::excode_fx::interactive_pill(r);
+            let r = if glass && selected {
+                opencode_ui::excode_fx::origin_glass_capsule(r, "excode-active-nav-session", p)
+            } else {
+                r
+            };
+            opencode_ui::excode_fx::glass_glide_item("nav-sessions-list", r)
         })
     })
 }
@@ -433,13 +441,14 @@ fn render_session_row(
                 .gap(design.gap());
             // Two-line rows hang their tile, time and status from the first line.
             let row_el = if stacked { row_el.items_start() } else { row_el.center_y() };
+            let glass = opencode_ui::excode_style::is_liquid_glass();
             let row_el = row_el
                 .radius(opencode_ui::excode_style::radius::PILL)
                 .focus_inset(p)
                 .hover_group_focus()
-                .fill(if highlighted || marked { p.pressed } else { Color::TRANSPARENT })
-                .hover(if highlighted { p.pressed } else { p.hover })
-                .press(p.pressed)
+                .fill(if (highlighted || marked) && !glass { p.pressed } else { Color::TRANSPARENT })
+                .hover(if highlighted || glass { Color::TRANSPARENT } else { p.hover })
+                .press(if glass { Color::TRANSPARENT } else { p.pressed })
                 .on_press(move |s: &mut App, tx: &mut Tx| {
                     if draggable && super::pin_drag::take_press(s, &uid_press) {
                         return;
@@ -470,6 +479,13 @@ fn render_session_row(
                 .child(stack)
                 .children(heard.map(|tab| crate::view::sidebar::pins::speaker_mark(p, tab)))
                 .children(sr.subagents.map(|view| subagent_toggle(p, sr, view)));
+            let row_el = opencode_ui::excode_fx::interactive_pill(row_el);
+            let row_el = if glass && highlighted {
+                opencode_ui::excode_fx::origin_glass_capsule(row_el, "excode-active-nav-session", p)
+            } else {
+                row_el
+            };
+            let row_el = opencode_ui::excode_fx::glass_glide_item("nav-sessions-list", row_el);
             let row_el = if draggable { pinned_drag(row_el, sr.uid(), drag_offset, drag_lifted) } else { row_el };
             if muted || has_draft {
                 let tab_status = match sr.status {

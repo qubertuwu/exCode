@@ -95,6 +95,31 @@ pub fn transition(k: &Knobs, side: Side, align: Align) -> Transition {
         return Transition::none();
     }
     let (way, anchor) = toward_trigger(side, align);
+    if crate::excode_style::animations_enabled() {
+        if crate::excode_style::is_liquid_glass() {
+            // Liquid Glass droplet morph: flows directly out of the trigger button like a drop
+            // of glass with a buoyant spring, and retracts cleanly back into the trigger.
+            let open = Transition::scale_anchor(0.24, anchor)
+                .combined(Transition::offset(way.x * 10.0, way.y * 10.0))
+                .combined(Transition::opacity());
+            let close = Transition::scale_anchor(0.24, anchor)
+                .combined(Transition::offset(way.x * 8.0, way.y * 8.0))
+                .combined(Transition::opacity());
+            return Transition::asymmetric(open, close)
+                .springs(SpringPair::new(Spring::new(0.42, 0.34), Spring::new(0.24, 0.14)));
+        }
+        if crate::excode_style::is_material_you() {
+            // Material 3 Expressive anchored spring entrance/exit.
+            let open = Transition::scale_anchor(0.84, anchor)
+                .combined(Transition::offset(way.x * 8.0, way.y * 8.0))
+                .combined(Transition::opacity());
+            let close = Transition::scale_anchor(0.88, anchor)
+                .combined(Transition::offset(way.x * 6.0, way.y * 6.0))
+                .combined(Transition::opacity());
+            return Transition::asymmetric(open, close)
+                .springs(SpringPair::new(Spring::new(0.26, 0.18), Spring::new(0.18, 0.0)));
+        }
+    }
     let (scale, d) = (k.get(&SCALE), k.get(&DISTANCE));
     let open = match k.get(&OPEN) as usize {
         1 => Transition::opacity(),

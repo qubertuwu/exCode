@@ -284,15 +284,30 @@ pub fn view(s: &App, p: &Pal) -> El {
         let home = action_btn(p, "nav-home", &crate::view::sidebar::pinned_area::SESSIONS_STACK, t!("home.title"), home_active);
         let search = action_btn(p, "nav-search", &ic::MAGNIFYING_GLASS, search_label, false);
         let automations = action_btn(p, "nav-automations", &crate::automations::CLOCK, t!("automations.title"), auto_active);
+        let nav_links = col()
+            .key("nav-actions-links")
+            .w_full()
+            .gap(3.0)
+            .child(opencode_ui::excode_fx::glass_glide_item(
+                "nav-actions",
+                home.on_press(|s: &mut App, tx: &mut Tx| {
+                    s.toggle_home(tx);
+                }),
+            ))
+            .child(opencode_ui::excode_fx::glass_glide_item(
+                "nav-actions",
+                search.on_press(App::open_session_search),
+            ))
+            .child(opencode_ui::excode_fx::glass_glide_item(
+                "nav-actions",
+                automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)),
+            ));
+        let nav_links = opencode_ui::excode_fx::glass_glide_container("nav-actions", nav_links, p.dark);
         col()
             .w_full()
             .gap(3.0)
             .child(new_btn.on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx)))
-            .child(home.on_press(|s: &mut App, tx: &mut Tx| {
-                s.toggle_home(tx);
-            }))
-            .child(search.on_press(App::open_session_search))
-            .child(automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
+            .child(nav_links)
     });
 
     let shelf_idx = settings.running_tray().then_some(list_view.shelf_idx).flatten();
@@ -566,6 +581,7 @@ pub fn view(s: &App, p: &Pal) -> El {
         }
         flush_blocks(blocks, &mut block_gap_run)
     };
+    let body = opencode_ui::excode_fx::glass_glide_container("nav-sessions-list", body, p.dark);
 
     // The clip reaches into the sidebar's start padding, as side tabs' sections' does. No scroll
     // anchoring, as side tabs have none: holding the top row in place scrolled at once under a
@@ -773,13 +789,18 @@ fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'s
         .radius(rad)
         .focus_inset(p)
         .hover_group_focus()
-        .fill(if fab { p.bg_accent } else if pressed { if m3 { p.row_active } else { p.pressed } } else { Color::TRANSPARENT })
-        .hover(if fab || pressed { Color::TRANSPARENT } else { p.hover })
+        .fill(if fab { p.bg_accent } else if pressed && !glass { if m3 { p.row_active } else { p.pressed } } else { Color::TRANSPARENT })
+        .hover(if fab || pressed || glass { Color::TRANSPARENT } else { p.hover })
         .press(if fab || pressed { Color::TRANSPARENT } else { p.pressed })
         .child(lead)
         .child(section_head::fade(text(label).font(UI).color(ink).group_color(group_ink), UI));
     if !fab {
-        return opencode_ui::excode_fx::interactive_pill(r);
+        let r = opencode_ui::excode_fx::interactive_pill(r);
+        return if glass && pressed {
+            opencode_ui::excode_fx::origin_glass_capsule(r, "excode-active-nav-action", p)
+        } else {
+            r
+        };
     }
     let r = if m3 { r.elevate(p.raised) } else { r };
     let r = if m3 {

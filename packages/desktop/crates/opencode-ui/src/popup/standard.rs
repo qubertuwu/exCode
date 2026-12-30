@@ -34,24 +34,58 @@ static CHEVRON: Icon = Icon {
 
 /// The menu, row `active` lit, and the row whose submenu `sub` is open.
 pub(super) fn root<S: PopupHost + 'static>(p: &Pal, menu: &Menu, active: Option<usize>, sub: Option<SubOpen>, hair: f32) -> El {
-    let rows = menu.entries.iter().enumerate().map(|(n, entry)| {
+    let glass = is_glass();
+    let pad = surface_pad(hair);
+    let mut y = pad;
+    let mut lit_y: Option<f32> = None;
+    let mut rows = Vec::with_capacity(menu.entries.len() + 1);
+    for (n, entry) in menu.entries.iter().enumerate() {
         // `packages/ui/src/navigation/menu/menu.css`: an expanded trigger stays lit only when no
         // other item in the menu is highlighted.
         let lit = active == Some(n) || (active.is_none() && sub.is_some_and(|o| o.at == n));
-        match entry {
-            Entry::Item(i) => item(p, &row_key(&i.id), &i.title, &i.keycaps, i.enabled, lit)
-                .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 0, n, inside, tx))
-                .on_press(move |s: &mut S, tx: &mut Tx| choose(s, n, tx)),
-            Entry::Sub(sub) if sub.enabled => item(p, &row_key(&sub.id), &sub.title, &[], true, lit)
-                .child(icon(&CHEVRON, 16.0).key("chevron").color(p.standard.icon).mirror_in_rtl())
-                .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 0, n, inside, tx))
-                .on_press(move |s: &mut S, tx: &mut Tx| open_sub(s, n, false, tx)),
-            Entry::Sub(sub) => item(p, &row_key(&sub.id), &sub.title, &[], false, false)
-                .child(icon(&CHEVRON, 16.0).key("chevron").color(p.standard.icon).mirror_in_rtl()),
-            Entry::Separator => rule(p, n, hair),
-            Entry::Group(title) => heading(p, n, title),
+        let row_el = match entry {
+            Entry::Item(i) => {
+                if lit && i.enabled {
+                    lit_y = Some(y);
+                }
+                y += ROW_H;
+                item(p, &row_key(&i.id), &i.title, &i.keycaps, i.enabled, lit)
+                    .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 0, n, inside, tx))
+                    .on_press(move |s: &mut S, tx: &mut Tx| choose(s, n, tx))
+            }
+            Entry::Sub(sub) if sub.enabled => {
+                if lit {
+                    lit_y = Some(y);
+                }
+                y += ROW_H;
+                item(p, &row_key(&sub.id), &sub.title, &[], true, lit)
+                    .child(icon(&CHEVRON, 16.0).key("chevron").color(p.standard.icon).mirror_in_rtl())
+                    .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 0, n, inside, tx))
+                    .on_press(move |s: &mut S, tx: &mut Tx| open_sub(s, n, false, tx))
+            }
+            Entry::Sub(sub) => {
+                y += ROW_H;
+                item(p, &row_key(&sub.id), &sub.title, &[], false, false)
+                    .child(icon(&CHEVRON, 16.0).key("chevron").color(p.standard.icon).mirror_in_rtl())
+            }
+            Entry::Separator => {
+                y += 1.0 + 2.0 * if glass { GLASS_PAD } else { PAD };
+                rule(p, n, hair)
+            }
+            Entry::Group(title) => {
+                y += ROW_H;
+                heading(p, n, title)
+            }
+        };
+        rows.push(row_el);
+    }
+    if glass {
+        if let Some(ly) = lit_y {
+            rows.insert(0, crate::excode_fx::glass_glide_slot("popup-root", ly, ROW_H, GLASS_PAD, p.dark));
+        } else {
+            crate::excode_fx::glass_glide_slot_reset("popup-root");
         }
-    });
+    }
     // It holds focus and takes the keys from there, as Kobalte's menus do (`menu-v2-content`).
     surface::<S>(p, "popup-menu", menu, hair)
         .w(menu.min_w)
@@ -60,22 +94,50 @@ pub(super) fn root<S: PopupHost + 'static>(p: &Pal, menu: &Menu, active: Option<
         .tab_index(-1)
         .no_focus_ring()
         .on_key(|s: &mut S, ev, tx: &mut Tx| key(s, ev, tx))
-        .children(rows.collect::<Vec<_>>())
+        .children(rows)
 }
 
 /// A submenu, row `active` lit.
 pub(super) fn sub<S: PopupHost + 'static>(p: &Pal, menu: &Menu, active: Option<usize>, hair: f32) -> El {
-    let rows = menu.entries.iter().enumerate().map(|(m, entry)| match entry {
-        Entry::Item(i) => item(p, &row_key(&i.id), &i.title, &i.keycaps, i.enabled, active == Some(m))
-            .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 1, m, inside, tx))
-            .on_press(move |s: &mut S, tx: &mut Tx| choose_sub(s, m, tx)),
-        Entry::Separator => rule(p, m, hair),
-        Entry::Group(title) => heading(p, m, title),
-        // One level deep, as Desktop's app menu is.
-        Entry::Sub(_) => el(),
-    });
+    let glass = is_glass();
+    let pad = surface_pad(hair);
+    let mut y = pad;
+    let mut lit_y: Option<f32> = None;
+    let mut rows = Vec::with_capacity(menu.entries.len() + 1);
+    for (m, entry) in menu.entries.iter().enumerate() {
+        let row_el = match entry {
+            Entry::Item(i) => {
+                let lit = active == Some(m);
+                if lit && i.enabled {
+                    lit_y = Some(y);
+                }
+                y += ROW_H;
+                item(p, &row_key(&i.id), &i.title, &i.keycaps, i.enabled, lit)
+                    .on_hover_change(move |s: &mut S, inside, tx: &mut Tx| hover_row(s, 1, m, inside, tx))
+                    .on_press(move |s: &mut S, tx: &mut Tx| choose_sub(s, m, tx))
+            }
+            Entry::Separator => {
+                y += 1.0 + 2.0 * if glass { GLASS_PAD } else { PAD };
+                rule(p, m, hair)
+            }
+            Entry::Group(title) => {
+                y += ROW_H;
+                heading(p, m, title)
+            }
+            // One level deep, as Desktop's app menu is.
+            Entry::Sub(_) => el(),
+        };
+        rows.push(row_el);
+    }
+    if glass {
+        if let Some(ly) = lit_y {
+            rows.insert(0, crate::excode_fx::glass_glide_slot("popup-sub", ly, ROW_H, GLASS_PAD, p.dark));
+        } else {
+            crate::excode_fx::glass_glide_slot_reset("popup-sub");
+        }
+    }
     let w = (2.0 * surface_pad(hair) + menu.entries.iter().map(row_w).fold(0.0, f32::max)).max(SUB_MIN_W);
-    surface::<S>(p, "popup-submenu", menu, hair).w(w).on_pointer_move_local(|s: &mut S, e: rune::PointerEvent, tx: &mut Tx| moved(s, [e.window_x, e.window_y], tx)).children(rows.collect::<Vec<_>>())
+    surface::<S>(p, "popup-submenu", menu, hair).w(w).on_pointer_move_local(|s: &mut S, e: rune::PointerEvent, tx: &mut Tx| moved(s, [e.window_x, e.window_y], tx)).children(rows)
 }
 
 /// A row's width with nothing to squeeze it: its label, its shortcut 8 pt after, and its padding.
@@ -110,32 +172,51 @@ fn item_pad() -> f32 {
 
 #[inline(never)]
 fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
+    let anim = crate::excode_style::animations_enabled();
     if is_glass() {
+        let tr = if anim {
+            let anchor = rune::Vec2::new(0.5, 0.0);
+            let open = rune::Transition::scale_anchor(0.24, anchor)
+                .combined(rune::Transition::offset(0.0, -8.0))
+                .combined(rune::Transition::opacity());
+            let close = rune::Transition::scale_anchor(0.24, anchor)
+                .combined(rune::Transition::offset(0.0, -6.0))
+                .combined(rune::Transition::opacity());
+            rune::Transition::asymmetric(open, close).springs(rune::SpringPair::new(
+                rune::Spring::new(0.42, 0.34),
+                rune::Spring::new(0.24, 0.14),
+            ))
+        } else {
+            rune::Transition::none()
+        };
         let surface = col()
             .key(key.to_owned())
             .role("menu")
             .label(menu.label.clone())
             .padding(GLASS_PAD)
             .radius(GLASS_RADIUS)
-            .transition(rune::Transition::none())
+            .transition(tr)
             .motion(rune::Spring::NONE)
             .instant_changes();
         return crate::excode_fx::glass_popover_surface(surface, GLASS_RADIUS, p.dark);
     }
     let radius = crate::style::popup_radius();
-    if crate::excode_style::is_liquid_glass() {
-        let surface = col()
-            .key(key.to_owned())
-            .role("menu")
-            .label(menu.label.clone())
-            .padding(PAD)
-            .radius(radius)
-            .transition(rune::Transition::none())
-            .motion(rune::Spring::NONE)
-            .instant_changes();
-        return crate::excode_fx::glass_popover_surface(surface, radius, p.dark);
-    }
     if crate::excode_style::is_material_you() {
+        let tr = if anim {
+            let anchor = rune::Vec2::new(0.5, 0.0);
+            let open = rune::Transition::scale_anchor(0.84, anchor)
+                .combined(rune::Transition::offset(0.0, -8.0))
+                .combined(rune::Transition::opacity());
+            let close = rune::Transition::scale_anchor(0.88, anchor)
+                .combined(rune::Transition::offset(0.0, -6.0))
+                .combined(rune::Transition::opacity());
+            rune::Transition::asymmetric(open, close).springs(rune::SpringPair::new(
+                rune::Spring::new(0.26, 0.18),
+                rune::Spring::new(0.18, 0.0),
+            ))
+        } else {
+            rune::Transition::none()
+        };
         return col()
             .key(key.to_owned())
             .role("menu")
@@ -144,7 +225,7 @@ fn surface_shell(p: &Pal, key: &str, menu: &Menu, hair: f32) -> El {
             .radius(radius)
             .fill(p.layer3)
             .elevate(p.floating)
-            .transition(rune::Transition::none())
+            .transition(tr)
             .motion(rune::Spring::NONE)
             .instant_changes();
     }
@@ -193,7 +274,7 @@ fn item(p: &Pal, key: &str, title: &str, keycaps: &[String], enabled: bool, lit:
         .gap(GAP)
         .center_y()
         .radius(if is_glass() { crate::excode_style::radius::PILL } else { crate::style::row_radius() })
-        .fill(if lit && enabled { if is_glass() { p.row_active } else { p.standard.hover } } else { rune::Color::TRANSPARENT })
+        .fill(if lit && enabled && !is_glass() { p.standard.hover } else { rune::Color::TRANSPARENT })
         .child(text(title.to_owned()).key("label").font(LABEL).color(if enabled { p.standard.text } else { p.standard.weak }).grow(1.0))
         .children((!keycaps.is_empty()).then(|| crate::keycap::chord(p, keycaps, crate::keycap::Size::Md, tone).key("shortcut")));
     if enabled { takes_focus(r) } else { r.disabled(true) }

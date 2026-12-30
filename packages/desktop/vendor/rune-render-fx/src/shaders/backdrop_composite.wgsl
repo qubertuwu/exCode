@@ -150,17 +150,18 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
         fluid_wave = sin(wave_d * 0.075 - u.fx.x * 8.0) * exp(-wave_d / 130.0) * local_press;
     }
 
-    // Pronounced quarter-circle convex glass meniscus bevel (iOS 26 / OriginOS 7 optical lens).
-    let bezel = clamp(min_half * select(0.28, 0.68, is_pill), 12.0, select(24.0, 28.0, is_pill));
+    // Pronounced thick-glass convex meniscus bevel: sharp crystal-clear center + real edge lens
+    // refraction that bends background lines cleanly at the rim.
+    let bezel = clamp(min_half * select(0.32, 0.58, is_pill), select(14.0, 10.0, is_pill), select(26.0, 24.0, is_pill));
     let depth = max(-d, 0.0);
     let t = clamp(depth / bezel, 0.0, 1.0);
-    let bevel_curve = (1.0 - t) * (1.0 - t * 0.30);
-    let sin_i = bevel_curve * select(0.84, 0.92, is_pill);
+    let bevel_curve = (1.0 - t) * (1.0 - t * 0.25);
+    let sin_i = bevel_curve * select(0.88, 0.94, is_pill);
     let sin_t = sin_i / ior_eff;
     let cos_i = sqrt(max(0.002, 1.0 - sin_i * sin_i));
     let cos_t = sqrt(max(0.002, 1.0 - sin_t * sin_t));
-    let snell_deflect = clamp((sin_i / cos_i) - (sin_t / cos_t), 0.0, 2.4);
-    let glass_h = min(min_half * select(0.46, 0.84, is_pill), select(22.0, 30.0, is_pill))
+    let snell_deflect = clamp((sin_i / cos_i) - (sin_t / cos_t), 0.0, 2.85);
+    let glass_h = min(min_half * select(0.54, 0.88, is_pill), select(25.0, 32.0, is_pill))
         * (1.0 + 0.22 * local_press + 0.14 * fluid_wave);
 
     // Convex interior lens magnification driven directly by IOR.
@@ -178,7 +179,7 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
     // Physical 7-tap Cauchy spectral dispersion strictly from refracted backdrop samples.
     let rim_factor = mix(0.36, 1.0, smoothstep(bezel * 1.35, 0.0, depth));
     let disp = clamp(
-        disp_param * select(0.62, 1.0, is_pill) * mix(1.0, 0.72, tinted_01) * (1.0 + 0.18 * local_press),
+        disp_param * select(0.80, 1.0, is_pill) * mix(1.0, 0.72, tinted_01) * (1.0 + 0.18 * local_press),
         0.0,
         1.0,
     ) * rim_factor;
@@ -208,15 +209,16 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
 
     // Subtle crystal optical contrast inside dark Clear glass so floating elements separate crisply.
     if (is_dark && tinted_01 < 0.5) {
-        premul_rgb = premul_rgb * 0.94;
+        premul_rgb = premul_rgb * 0.90;
     }
 
-    // Physical Schlick Fresnel across the curved meniscus bevel.
+    // Physical Schlick Fresnel across the curved meniscus bevel (concentrated near the rim so
+    // narrow pills keep a deep, crystal-clear center instead of a milky grey wash).
     let f0_ratio = (ior_eff - 1.0) / (ior_eff + 1.0);
     let f0 = f0_ratio * f0_ratio;
-    let fresnel = (f0 + (1.0 - f0) * pow(1.0 - cos_i, 4.5)) * smoothstep(1.0, 1.08, ior);
+    let fresnel = (f0 + (1.0 - f0) * pow(1.0 - cos_i, 5.0)) * smoothstep(1.0, 1.08, ior);
     let env_tint = select(vec3<f32>(0.97, 0.99, 1.0), vec3<f32>(0.88, 0.94, 1.0), is_dark);
-    let fresnel_amt = fresnel * select(0.24, 0.20, is_dark) * mix(1.0, 0.58, tinted_01);
+    let fresnel_amt = fresnel * select(0.22, 0.15, is_dark) * mix(1.0, 0.58, tinted_01);
 
     // Signature iOS 26 / OriginOS 7 thick-glass meniscus lighting + living gliding rim shimmer:
     let light_dir = normalize(vec2<f32>(-0.58, -0.81));
@@ -257,21 +259,21 @@ fn fs(i: Out) -> @location(0) vec4<f32> {
 
     // Crisp outer glass specular catchlight + wide curved inner meniscus refraction glow.
     let spec_primary = smoothstep(1.9, 0.0, depth) * glint_arc * select(0.68, 0.84, is_pill) * optical_on;
-    let bevel_glow_top = smoothstep(bezel * 0.45, 0.0, depth) * pow(light_facing, 1.6) * select(0.16, 0.22, is_pill) * optical_on;
+    let bevel_glow_top = smoothstep(bezel * 0.36, 0.0, depth) * pow(light_facing, 1.8) * select(0.14, 0.18, is_pill) * optical_on;
     let spec_bounce = smoothstep(1.8, 0.0, depth) * bounce_arc * select(0.34, 0.48, is_pill) * optical_on;
-    let bevel_glow_bot = smoothstep(bezel * 0.36, 0.0, depth) * pow(shadow_facing, 2.0) * select(0.08, 0.12, is_pill) * optical_on;
+    let bevel_glow_bot = smoothstep(bezel * 0.30, 0.0, depth) * pow(shadow_facing, 2.2) * select(0.07, 0.10, is_pill) * optical_on;
     let micro_edge = smoothstep(1.1, 0.0, depth) * select(0.045, 0.055, is_dark) * optical_on;
-    let top_curve = sat(-dome_norm.y) * select(0.030, 0.025, is_dark) * optical_on;
+    let top_curve = sat(-dome_norm.y) * select(0.024, 0.018, is_dark) * optical_on;
 
-    // Cursor-reactive liquid specular shift & smooth press caustic glow.
+    // Cursor-reactive liquid specular shift & smooth press caustic glow (localized to hovered rim).
     var ptr_glow = 0.0;
     if (u.fx.y > 0.0 || u.fx.z > 0.0) {
         let ptr_d = screen - u.fx.yz;
-        let ptr_r = max(min_half * 2.4, 84.0);
+        let ptr_r = max(min_half * 1.6, 56.0);
         let ptr_falloff = exp(-dot(ptr_d, ptr_d) / (ptr_r * ptr_r));
         let ptr_dir = normalize(ptr_d + vec2<f32>(0.0001));
-        let bevel_sheen = smoothstep(bezel * 0.65, 0.0, depth) * pow(max(dot(n, -ptr_dir), 0.0), 2.0) * ptr_falloff * (0.26 + 0.36 * local_press);
-        ptr_glow = (ptr_falloff * (0.04 + 0.14 * local_press) + bevel_sheen + max(fluid_wave, 0.0) * 0.22) * optical_on;
+        let bevel_sheen = smoothstep(bezel * 0.58, 0.0, depth) * pow(max(dot(n, -ptr_dir), 0.0), 2.2) * ptr_falloff * (0.24 + 0.34 * local_press);
+        ptr_glow = (ptr_falloff * (0.025 + 0.12 * local_press) + bevel_sheen + max(fluid_wave, 0.0) * 0.22) * optical_on;
     }
 
     let white_hl = sat(spec_primary + bevel_glow_top + spec_bounce + bevel_glow_bot + micro_edge + top_curve + ptr_glow);

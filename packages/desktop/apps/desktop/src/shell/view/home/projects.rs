@@ -57,6 +57,7 @@ pub(super) fn column(s: &App, p: &Pal, selected: Option<&model::Project>, wide: 
             rows = rows.child(project_row_inner(s, p, server, proj, active, failed, row_w));
         }
     }
+    let rows = opencode_ui::excode_fx::glass_glide_container("home-projects-col", rows, p.dark);
     if !wide {
         return col().key("home-projects").w_full().mt(10.0).gap(16.0).child(header).child(rows);
     }
@@ -101,7 +102,8 @@ pub(super) fn utility(p: &Pal, stacked: bool) -> El {
 /// `HomeProjectNavButton`: 28 tall, `px-1.5 gap-2`, the normal (16 pt) icon in icon-muted, the
 /// label muted at 440 going to the text colour over the layer-01 hover.
 fn nav_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str) -> El {
-    row()
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let r = row()
         .key(key)
         .role("button")
         .label(label)
@@ -109,13 +111,14 @@ fn nav_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str) -> El {
         .px(6.0)
         .gap(8.0)
         .center_y()
-        .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+        .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::nav_row_radius(6.0) })
         .focus_inset(p)
         .hover_group()
-        .hover(p.layer1)
+        .hover(if glass { rune::Color::TRANSPARENT } else { p.layer1 })
         .child(icon(glyph, 16.0).key("icon").color(p.icon_muted))
         // `text-left` on a `flex-1` label: at the left edge right to left too.
-        .child(text(label).font(HOME).color(p.muted).group_color(p.text).grow(1.0).shrink().truncate().align(text_left()))
+        .child(text(label).font(HOME).color(p.muted).group_color(p.text).grow(1.0).shrink().truncate().align(text_left()));
+    opencode_ui::excode_fx::interactive_pill(r)
 }
 
 /// The project menu's trigger: scoped by server and directory so identical project IDs across
@@ -221,21 +224,22 @@ fn project_row_inner(s: &App, p: &Pal, server: &ServerKey, proj: &model::Project
                     super::picked(s, tx);
                 })
             };
+            let glass = opencode_ui::excode_style::is_liquid_glass();
             let mut r = row()
                 .key(row_key)
                 .w(width)
                 .h(28.0)
                 .center_y()
-                .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+                .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::nav_row_radius(6.0) })
                 .hover_group()
-                .hover(surface)
+                .hover(if glass { rune::Color::TRANSPARENT } else { surface })
                 .on_secondary_press(move |s: &mut App, _: rune::PointerPress, tx: &mut Tx| open_menu(s, &ctx_server, &ctx_id, &ctx_dir, tx))
                 .child(nav)
                 .child(if menu_open || hover_none { actions } else { actions.group_opacity(0.0, 1.0) });
             if active || menu_open {
                 r = r.fill(surface);
             }
-            r
+            opencode_ui::excode_fx::glass_glide_item("home-projects-col", r)
         })
     })
 }
@@ -481,8 +485,12 @@ pub(crate) fn home_projects_popover(s: &App, p: &Pal) -> Option<[El; 2]> {
         let mut list = col().key("home-projects-options").w_full().gap(4.0);
         for proj in s.used_projects() {
             let active = selected_dir.as_deref() == Some(opencode_servers::home::same_directory_key(&proj.directory).as_str());
-            list = list.child(project_row_inner(s, p, server, proj, active, failed, row_w));
+            list = list.child(opencode_ui::excode_fx::glass_glide_item(
+                "home-projects-pop",
+                project_row_inner(s, p, server, proj, active, failed, row_w),
+            ));
         }
+        let list = opencode_ui::excode_fx::glass_glide_container("home-projects-pop", list, p.dark);
         let add = nav_row(p, "hpm-add", &ic::FOLDER_ADD_LEFT, t!("home.project.add")).w_full().mt(4.0);
         let add = if failed {
             add.opacity(0.6).disabled(true)
@@ -491,22 +499,31 @@ pub(crate) fn home_projects_popover(s: &App, p: &Pal) -> Option<[El; 2]> {
         };
         (Some(all), scroll(viewport, list), Some(add))
     };
-    let menu = col()
+    let panel_r = opencode_ui::excode_style::panel_radius(10.0);
+    let mut menu = col()
         .key("home-projects-popover")
         .role("menu")
         .label_static(t!("home.projects"))
         .anchored("home-projects-trigger", Side::Bottom, if scope { Align::End } else { Align::Start }, if scope { 8.0 } else { 6.0 })
         .w(width)
         .padding(6.0)
-        .radius(opencode_ui::excode_style::panel_radius(10.0))
+        .radius(panel_r)
         .fill(if opencode_ui::excode_style::is_liquid_glass() { p.layer1 } else if opencode_ui::excode_style::is_material_you() { p.layer3 } else { p.bg_base })
-        .elevate(p.floating)
-        .transition(rune::Transition::none())
+        .transition(opencode_ui::excode_fx::glass_droplet_transition(
+            rune::Vec2::new(if scope { 1.0 } else { 0.0 }, 0.0),
+            0.0,
+            -10.0,
+        ))
         .motion(Spring::NONE)
         .on_press(|_: &mut App| {})
         .children(all)
         .child(body)
         .children(add);
+    menu = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_popover_surface(menu, panel_r, p.dark)
+    } else {
+        menu.elevate(p.floating)
+    };
     let dismiss = el().key("home-projects-dismiss").a11y_hidden().absolute(0.0, 0.0).w_full().h_full().on_press(|s: &mut App, tx: &mut Tx| {
         tx.instant();
         s.project_state.home_menu_open = false;

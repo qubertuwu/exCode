@@ -682,7 +682,7 @@ fn build_tab_row(
         r = r.description(super::super::pins::row_description(m.raw_mark, m.muted, show_draft));
     }
     r = r
-        .hover(if m.active || hidden_by_preview || m.marked || is_editing { Color::TRANSPARENT } else { p.hover })
+        .hover(if m.active || hidden_by_preview || m.marked || is_editing || opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else { p.hover })
         .hover_group_focus()
         .on_layout_tx(move |s: &mut App, r: [f32; 4], tx: &mut Tx| {
             tx.live_only();
@@ -710,6 +710,7 @@ fn build_tab_row(
             })
             .on_drag(move |s: &mut App, d: &mut Drag, tx: &mut Tx| sec::tab_drag(s, &drag_uid, index, d, tx))
             .on_secondary_press(move |s: &mut App, press: PointerPress, tx: &mut Tx| super::menu::tab(s, &menu_uid, press, tx));
+        r = opencode_ui::excode_fx::glass_glide_item("sidebar-sessions", r);
     }
     let mut slot = super::apply_row_transition(
         el().key(slot_key).w_full().h(row_h + super::REACH * 2.0).py(super::REACH).motion(super::GLIDE),

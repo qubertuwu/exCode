@@ -56,14 +56,15 @@ fn liquid_glass(pal: &mut Pal) {
         (false, false) => Color::srgb_u8(248, 250, 254).alpha(0.78),
         (false, true) => Color::srgb_u8(240, 244, 251).alpha(0.92),
     };
-    // Distinct optical surface hierarchy so nested cards, fields and popovers separate clearly.
+    // Distinct optical surface hierarchy: deep obsidian crystal glass in Dark Clear (matching
+    // popover refraction surfaces) instead of milky white fog.
     let (layer1, layer2, layer3, layer4, frost) = match (dark, tinted) {
         (true, false) => (
-            Color::WHITE.alpha(0.08),
-            Color::WHITE.alpha(0.13),
-            Color::WHITE.alpha(0.18),
-            Color::WHITE.alpha(0.24),
-            Color::srgb_u8(16, 20, 30).alpha(0.78),
+            Color::srgb_u8(14, 17, 24).alpha(0.52),
+            Color::srgb_u8(18, 22, 32).alpha(0.62),
+            Color::srgb_u8(22, 27, 38).alpha(0.72),
+            Color::srgb_u8(28, 34, 48).alpha(0.80),
+            Color::srgb_u8(14, 17, 24).alpha(0.64),
         ),
         (true, true) => (
             Color::srgb_u8(20, 24, 34).alpha(0.56),
@@ -95,8 +96,8 @@ fn liquid_glass(pal: &mut Pal) {
     let border_muted = if dark { Color::WHITE.alpha(0.10) } else { Color::srgb_u8(15, 23, 42).alpha(0.09) };
     let border_strong = if dark { Color::WHITE.alpha(0.28) } else { Color::srgb_u8(15, 23, 42).alpha(0.24) };
     let pill_active = if dark { accent.alpha(0.24) } else { accent.alpha(0.16) };
-    let hover = if dark { Color::WHITE.alpha(0.12) } else { Color::srgb_u8(15, 23, 42).alpha(0.07) };
-    let pressed = if dark { Color::WHITE.alpha(0.20) } else { Color::srgb_u8(15, 23, 42).alpha(0.12) };
+    let hover = if dark { Color::WHITE.alpha(0.07) } else { Color::srgb_u8(15, 23, 42).alpha(0.07) };
+    let pressed = if dark { Color::WHITE.alpha(0.13) } else { Color::srgb_u8(15, 23, 42).alpha(0.12) };
     let code_bg = if dark {
         Color::srgb_u8(17, 20, 29).alpha(0.86)
     } else {
@@ -175,7 +176,6 @@ pub fn chat_bg(p: &Pal) -> Color {
 fn material_you(pal: &mut Pal) {
     let seed = m3_seed();
     let s = m3_hct::scheme(&seed, pal.dark);
-    let surf = m3_hct::surfaces(&seed, pal.dark);
     let transparent = Color::TRANSPARENT;
     let primary = argb_color(s.primary);
     let on_primary = argb_color(s.on_primary);
@@ -193,11 +193,11 @@ fn material_you(pal: &mut Pal) {
     let on_surface_variant = argb_color(s.on_surface_variant);
     let outline = argb_color(s.outline);
     let outline_variant = argb_color(s.outline_variant);
-    let bg_base = argb_color(surf.bg_base);
-    let bg_deep = argb_color(surf.bg_deep);
-    let layer1 = argb_color(surf.layer1);
-    let layer2 = argb_color(surf.layer2);
-    let layer3 = argb_color(surf.layer3);
+    let bg_base = argb_color(s.surface);
+    let bg_deep = argb_color(s.surface_container_low);
+    let layer1 = argb_color(s.surface_container);
+    let layer2 = argb_color(s.surface_container_high);
+    let layer3 = argb_color(s.surface_container_highest);
     let seed_argb = m3_hct::parse_hex(&seed).unwrap_or_else(|| m3_hct::parse_hex(m3_hct::DEFAULT_SEED).unwrap());
     let hct = Hct::from_int(seed_argb);
     let primary_pal = TonalPalette::from_hue_and_chroma(hct.hue, 36.0);

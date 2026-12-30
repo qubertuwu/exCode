@@ -41,6 +41,7 @@ pub(super) fn entry_row<H: SwitcherHost + 'static>(
         // its commit would animate the highlight's fill from row to row.
         .on_pointer_move_local(move |s: &mut H, ev: PointerEvent, tx: &mut Tx| crate::row_pointer_move(s, &hover, ev, tx))
         .on_press(move |s: &mut H, tx: &mut Tx| crate::run_action(s, action.clone(), tx));
+    let r = opencode_ui::excode_fx::glass_glide_item("switcher-list", r);
     // A row runs on the click, a release over the row it went down on (`SearchList`'s
     // `onClick`); a session's page starts loading on the press so it's there by then.
     if let Action::Session(id) = &e.action {
@@ -128,9 +129,9 @@ fn entry_row_shell(
 fn option_shell(p: &Pal, e: &Entry, active: bool, shell: El) -> El {
     let m3 = opencode_ui::excode_style::is_material_you();
     let glass = opencode_ui::excode_style::is_liquid_glass();
-    let row_r = if m3 || glass { opencode_ui::excode_style::row_radius(6.0) } else { 6.0 };
+    let row_r = if glass { opencode_ui::excode_style::radius::PILL } else if m3 { opencode_ui::excode_style::row_radius(6.0) } else { 6.0 };
     let active_fill = if m3 { p.row_active } else { p.hover };
-    shell
+    let out = shell
         .role("option")
         .label(e.title.clone())
         // Selected while highlighted, as official's `aria-selected` option is.
@@ -139,17 +140,18 @@ fn option_shell(p: &Pal, e: &Entry, active: bool, shell: El) -> El {
         .pl(if m3 || glass { 12.0 } else { 8.0 })
         .pr(if m3 || glass { 10.0 } else { 6.0 })
         .radius(row_r)
-        .fill(if active { active_fill } else { Color::TRANSPARENT })
+        .fill(if active && !glass { active_fill } else if active { Color::WHITE.alpha(0.08) } else { Color::TRANSPARENT })
         // A contrast theme's highlight is an edge, not only a wash it may lose.
         .border(if active && p.forced { 2.0 } else { 0.0 }, p.text)
         // Each row is a `<button>`, so Tab goes from the search field down the rows and wraps in
         // the dialog; one Tab reached shows the highlight's overlay and no ring, and Return or
         // Space runs it (`dialog.css:208-215`). The highlight stays where the keys left it.
         .focusable(true)
-        .focus_fill(if active { Color::TRANSPARENT } else { p.hover })
+        .focus_fill(if active || glass { Color::TRANSPARENT } else { p.hover })
         .no_focus_ring()
         .transition(Transition::none())
-        .motion(Spring::NONE)
+        .motion(Spring::NONE);
+    out
 }
 
 /// `command-palette-row-text`: the title (`palette-menu-title`, 13 at 530) and, 6 after it, the

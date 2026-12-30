@@ -222,6 +222,7 @@ fn preset_row_inner(
         }
     }
 
+    let glass = opencode_ui::excode_style::is_liquid_glass();
     let mut line = row()
         .w_full()
         .h(ROW_H)
@@ -229,8 +230,8 @@ fn preset_row_inner(
         .pr(12.0)
         .gap(8.0)
         .center_y()
-        .radius(opencode_ui::excode_style::radius::ROW)
-        .fill(if d.is_active {
+        .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::radius::ROW })
+        .fill(if d.is_active && !glass {
             p.pressed
         } else {
             Color::TRANSPARENT
@@ -239,7 +240,7 @@ fn preset_row_inner(
         .child(name_group)
         .child(meta)
         .child(actions);
-    if !d.is_active && !matches!(d.drag, Some((_, Placement::Lifted(_)))) {
+    if !glass && !d.is_active && !matches!(d.drag, Some((_, Placement::Lifted(_)))) {
         line = if d.drag.is_some() {
             line.group_fill(p.hover)
         } else {
@@ -270,13 +271,18 @@ fn preset_row_inner(
             )
             .children(d.number.is_none().then_some(handle));
     }
-    (hooks.wire_row)(
+    let wired = (hooks.wire_row)(
         line.role("option")
             .hover_group()
             .checked(d.is_cur)
             .preserve_focus_on_press(true),
         d.r.id.clone(),
-    )
+    );
+    if glass {
+        opencode_ui::excode_fx::glass_glide_item("model-presets-hover", wired)
+    } else {
+        wired
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

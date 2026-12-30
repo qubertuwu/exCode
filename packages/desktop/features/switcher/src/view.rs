@@ -232,6 +232,11 @@ fn dialog_inner(host: &dyn SwitcherHost, p: &Pal, w: f32, max_h: f32, ops: &dyn 
     let leading = if unified && can_back { ops.back_button(p) } else { dlg::compact_search_icon(p) };
     let trailing = (unified && !host.switcher().search.text.is_empty()).then(|| ops.clear_button(p));
     let field = dlg::compact_search_row("switcher-field", search_metrics, leading, input, trailing);
+    let field = if opencode_ui::excode_style::is_liquid_glass() {
+        opencode_ui::excode_fx::glass_search_pill(field, p.dark, host.switcher().search.focused, p.accent)
+    } else {
+        field
+    };
 
     let mut results = col().key("switcher-results").w_full().px(6.0).pb(6.0);
     let mut content_h = 0.0_f32;
@@ -279,7 +284,8 @@ fn dialog_inner(host: &dyn SwitcherHost, p: &Pal, w: f32, max_h: f32, ops: &dyn 
         sec_idx += 1;
     }
     host.switcher().band.built(&window);
-    let (results, content_h) = finish_results(host, p, results, rows.is_empty(), content_h);
+    let (mut results, content_h) = finish_results(host, p, results, rows.is_empty(), content_h);
+    results = opencode_ui::excode_fx::glass_glide_container("switcher-list", results, p.dark);
     let scroll_h = content_h.min(max_h - header).max(0.0);
     // `MenuScroll`: the thumb shows while the list scrolls (`search-list.tsx:311`).
     let scroll = ops.scroll(p, scroll_box(host, scroll_h, placeholder), results);
@@ -297,7 +303,7 @@ fn dialog_inner(host: &dyn SwitcherHost, p: &Pal, w: f32, max_h: f32, ops: &dyn 
             .radius(panel_r)
             .fill(if m3 { p.layer2 } else if glass { p.frost } else { p.bg_base })
             .clip_soft(0.0)
-            .transition(Transition::none())
+            .transition(if glass { opencode_ui::excode_fx::glass_modal_transition() } else { Transition::none() })
             .motion(Spring::NONE)
             .child(col().key("switcher-search").w_full().pt(UNIFIED_PAD_Y).px(if m3 || glass { 10.0 } else { 6.0 }).pb(if show_tabs { 0.0 } else { UNIFIED_PAD_Y }).child(field))
             .children(show_tabs.then(|| ops.type_tabs(p)))

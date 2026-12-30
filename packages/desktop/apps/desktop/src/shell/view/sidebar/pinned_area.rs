@@ -377,11 +377,11 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
             .pl(8.0)
             .pr(4.0)
             .gap(8.0)
-            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+            .radius(if opencode_ui::excode_style::is_liquid_glass() { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::nav_row_radius(6.0) })
             .focus_inset(p)
             .hover_group_focus()
-            .fill(if highlighted { p.row_active } else if marked { p.hover } else { Color::TRANSPARENT })
-            .hover(if highlighted || marked { Color::TRANSPARENT } else { p.hover })
+            .fill(if highlighted && !opencode_ui::excode_style::is_liquid_glass() { p.row_active } else if marked && !opencode_ui::excode_style::is_liquid_glass() { p.hover } else { Color::TRANSPARENT })
+            .hover(if highlighted || marked || opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else { p.hover })
             .on_press(move |s: &mut App, tx: &mut Tx| {
                 if not_editing && pin_drag::dropped(s) && pin_drag::take_press(s, &pin_click.uid()) {
                     return;
@@ -408,6 +408,14 @@ fn vertical_session(s: &App, p: &Pal, r: &PinRef, nav_order: &[&str], ctx: Verti
             server: &r.server, id: &r.session_id, uid, unread: d.status == Some(TabItemStatus::Unread), actions: ctx.actions, always_show: marked || ctx.hover_none, hover_none: ctx.hover_none,
         });
         let item = details.lay_out(p, item, title, draft, mark, highlighted, pin_actions.as_ref());
+        let glass = opencode_ui::excode_style::is_liquid_glass();
+        let item = opencode_ui::excode_fx::interactive_pill(item);
+        let item = if glass && highlighted {
+            opencode_ui::excode_fx::origin_glass_capsule(item, "excode-active-nav-session", p)
+        } else {
+            item
+        };
+        let item = opencode_ui::excode_fx::glass_glide_item("nav-sessions-list", item);
         match drag_uid {
             Some(uid) => pin_drag::attach_area(item, uid, drag_offset, drag_lifted),
             None => item,

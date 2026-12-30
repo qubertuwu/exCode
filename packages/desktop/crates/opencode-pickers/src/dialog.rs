@@ -210,6 +210,8 @@ fn dialog_inner(s: &dyn dialog_ops::DialogOps, p: &Pal, has_flyout: bool) -> El 
         .elevate(p.overlay)
         .transition(if opencode_ui::odometer::reduced_motion() {
             Transition::none()
+        } else if opencode_ui::excode_style::is_liquid_glass() {
+            opencode_ui::excode_fx::glass_modal_transition()
         } else {
             let sp = Spring::new(0.26, 0.78);
             Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))

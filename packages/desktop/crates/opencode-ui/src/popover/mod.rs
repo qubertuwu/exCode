@@ -149,6 +149,9 @@ impl List {
     pub fn slide(&mut self, k: &Knobs, p: &Pal, query: &str) {
         self.0.slide(k, p, query);
     }
+    pub fn slide_glass(&mut self, dark: bool, lane_id: &'static str) {
+        self.0.slide_glass(dark, lane_id);
+    }
     pub fn other(&mut self, e: El, h: f32) {
         self.0.other(e, h);
     }
@@ -276,14 +279,20 @@ pub fn search_field(p: &Pal, key: &str, edit: &TextEdit, placeholder: &str) -> E
 /// apart, the last 2 pt from the field's end (`text-input.css` `text-input-v2-trailing`). The
 /// hairline runs across the whole surface, 6 pt under the field.
 pub fn search_row(p: &Pal, key: &str, field: El, trailing: Vec<El>) -> El {
+    let glass = crate::excode_style::is_liquid_glass();
     let value = row().key("search-value").grow(1.0).shrink().min_w(0.0).h_full().gap(6.0).center_y()
         .child(row().key("search-glass").w(24.0).pl(8.0).h_full().center_y().child(icon(crate::m3_icons::map_icon(&ic::MAGNIFYING_GLASS), SLOT).color(p.icon_muted)))
         .child(field);
-    let field = row().key("search").h(SEARCH_H).w_full().pr(2.0).gap(8.0).center_y()
+    let field = row().key("search").h(if glass { 34.0 } else { SEARCH_H }).w_full().pr(if glass { 6.0 } else { 2.0 }).gap(8.0).center_y()
         .child(value)
         .children((!trailing.is_empty()).then(|| row().key("search-trailing").gap(4.0).center_y().children(trailing)));
-    col().key(key.to_owned()).w_full().pt(LIST.inset).gap(LIST.inset)
-        .child(row().w_full().px(LIST.inset).child(field))
+    let field = if glass {
+        crate::excode_fx::glass_search_pill(field, p.dark, false, p.accent)
+    } else {
+        field
+    };
+    col().key(key.to_owned()).w_full().pt(if glass { 10.0 } else { LIST.inset }).gap(if glass { 8.0 } else { LIST.inset })
+        .child(row().w_full().px(if glass { 10.0 } else { LIST.inset }).child(field))
         // A 1 pt box drawn at half its height (`transform: scaleY(0.5)`), `border-base`
         // (`select-dialog.css:54-58`).
         .child(rune::hairline(p.border).key("search-rule").w_full())

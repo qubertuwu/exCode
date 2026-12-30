@@ -196,7 +196,7 @@ fn attach_tab_label(
                 None => chip.child(hidden(
                     el().key("ground-hover")
                         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-                        .fill(p.hover)
+                        .fill(if opencode_ui::excode_style::is_liquid_glass() { Color::TRANSPARENT } else { p.hover })
                         .group_opacity(0.0, 1.0),
                 )),
             };
@@ -212,16 +212,19 @@ fn attach_tab_label(
             );
             chip = opencode_ui::excode_fx::interactive_pill(chip);
             chip = if opencode_ui::excode_style::is_liquid_glass() && active_pill {
-                opencode_ui::excode_fx::glass_surface(
-                    chip,
-                    999.0,
-                    p.dark,
-                    opencode_ui::excode_style::glass_tinted(),
-                    p.accent,
-                )
+                opencode_ui::excode_fx::origin_glass_capsule(chip, "excode-active-tab-pill", p)
+            } else if opencode_ui::excode_style::is_material_you() && active_pill {
+                let m = opencode_ui::excode_fx::m3_surface(chip, 999.0, p.accent, p.dark)
+                    .matched("excode-active-tab-pill");
+                if opencode_ui::excode_style::animations_enabled() {
+                    m.matched_motion(rune::Spring::new(0.28, 0.16))
+                } else {
+                    m
+                }
             } else {
                 opencode_ui::excode_fx::m3_surface(chip, 999.0, p.accent, p.dark)
             };
+            chip = opencode_ui::excode_fx::glass_glide_item("tab-strip", chip);
             row()
                 .key(wrap_key)
                 .pin(None, Some(0.0), Some(end), Some(0.0))

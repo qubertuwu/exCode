@@ -426,7 +426,7 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     // notice while it can't be reached, signs us out or is too old, or its list failed.
     use opencode_servers::home_load::{Failure, ListView, Unavailable};
     let list = match crate::projects::home::list_view(s) {
-        ListView::Ready { .. } => list,
+        ListView::Ready { .. } => opencode_ui::excode_fx::glass_glide_container("home-sessions", list, p.dark),
         ListView::Loading { skeleton } => {
             // A server that took the launch's connection and hasn't answered says so (`Link::Slow`).
             let slow = matches!(crate::reconnect::link_of(s, crate::servers::runtime::active(s).as_str()), opencode_kit::servers::link::Link::Slow { .. });

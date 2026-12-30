@@ -481,6 +481,7 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
     if let Some(search_el) = params.search_el {
         list.other(search_el, SEARCH_H);
     }
+    let glass = crate::excode_style::is_liquid_glass();
     let role = if menu.selected.is_some() {
         "menuitemradio"
     } else {
@@ -507,7 +508,8 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
                     .project
                     .as_deref()
                     .and_then(|dir| (hooks.project_badge)(dir));
-                let o = build_item_opt(
+                let is_lit = i.enabled && params.active == Some(n);
+                let mut o = build_item_opt(
                     p,
                     menu.card,
                     i,
@@ -516,8 +518,16 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
                     custom_glyph,
                     project_badge,
                 );
+                if glass {
+                    o = o.slides();
+                }
                 let row = (hooks.item_row)(item_look, o, n);
-                list.row(if i.enabled { takes_focus(row) } else { row });
+                let row = if i.enabled { takes_focus(row) } else { row };
+                if glass {
+                    list.option(row, is_lit);
+                } else {
+                    list.row(row);
+                }
             }
             Entry::Separator => {
                 let (line, h) = build_separator(p, menu.card, n);
@@ -528,11 +538,29 @@ pub(super) fn build_inner(p: &Pal, menu: &Menu, params: BuildParams, hooks: &Bui
                 let is_lit = sub.enabled
                     && (params.active == Some(n)
                         || (params.active.is_none() && params.open == Some(n)));
-                let o = build_sub_opt(p, sub, is_lit);
+                let mut o = build_sub_opt(p, sub, is_lit);
+                if glass {
+                    o = o.slides();
+                }
                 let row = (hooks.sub_row)(menu.sub_look(), o, n);
-                list.row(if sub.enabled { takes_focus(row) } else { row });
+                let row = if sub.enabled { takes_focus(row) } else { row };
+                if glass {
+                    list.option(row, is_lit);
+                } else {
+                    list.row(row);
+                }
             }
         }
+    }
+    if glass {
+        list.slide_glass(
+            p.dark,
+            if params.level == 0 {
+                "popup-menu-root"
+            } else {
+                "popup-menu-sub"
+            },
+        );
     }
     let min_w = if params.at_point {
         CONTEXT_MIN_W.max(menu.min_w)

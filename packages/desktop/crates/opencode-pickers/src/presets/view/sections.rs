@@ -62,7 +62,8 @@ fn list_section_inner(
     } else {
         speed_rest.as_str()
     };
-    let skinned = opencode_ui::excode_style::is_material_you() || opencode_ui::excode_style::is_liquid_glass();
+    let glass = opencode_ui::excode_style::is_liquid_glass();
+    let skinned = opencode_ui::excode_style::is_material_you() || glass;
     let mut body = col()
         .key("model-presets-list")
         .role("listbox")
@@ -71,6 +72,7 @@ fn list_section_inner(
         .pt(4.0)
         .pb(if skinned { 10.0 } else { 4.0 })
         .px(if skinned { 10.0 } else { 7.0 });
+    let mut lit_y: Option<f32> = None;
 
     let windowed = if entry_list.is_empty() {
         body = body.child(
@@ -123,6 +125,9 @@ fn list_section_inner(
                     host,
                 } => {
                     let is_active = active.is_some_and(|a| a.id == r.id);
+                    if is_active {
+                        lit_y = Some(y + 4.0);
+                    }
                     let is_cur = same_preset(Some(&r.preset), current);
                     let drag = if query.is_empty()
                         && !r.is_catalog_row()
@@ -234,6 +239,17 @@ fn list_section_inner(
             }
         }
         body = flush_gap(body, &mut skipped);
+        if glass {
+            if let Some(ly) = lit_y {
+                body.children.insert(
+                    0,
+                    opencode_ui::excode_fx::glass_glide_slot("model-presets-active", ly, PRESET_ROW_H, 10.0, p.dark),
+                );
+            } else {
+                opencode_ui::excode_fx::glass_glide_slot_reset("model-presets-active");
+            }
+            body = opencode_ui::excode_fx::glass_glide_container("model-presets-hover", body, p.dark);
+        }
         window.is_some()
     };
 

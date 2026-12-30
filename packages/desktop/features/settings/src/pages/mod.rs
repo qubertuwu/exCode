@@ -86,6 +86,8 @@ pub struct State {
     pub project: project::State,
     /// Explicit save state machine for the server-backed Settings › Experimental › MCP Apps toggle.
     pub mcp_apps: experimental::McpAppsState,
+    /// HEX color input field in Settings › exCode (Material You custom color code).
+    pub(crate) excode_hex: TextEdit,
 }
 
 impl State {
@@ -344,7 +346,8 @@ fn enable_all_options(options: Vec<(String, String)>) -> Vec<(String, String, bo
 #[inline(never)]
 fn select_trigger_face(p: &Pal, key: &str, label: &str, options: &[(String, String, bool)], current: &str, open: bool) -> El {
     let shown = options.iter().find(|(id, _, _)| id == current).map_or_else(String::new, |(_, l, _)| l.clone());
-    Select::new(key.to_owned(), &[shown.as_str()]).current(Some(&shown)).label(label.to_owned()).open(open).trigger(&kit(p))
+    let trigger = Select::new(key.to_owned(), &[shown.as_str()]).current(Some(&shown)).label(label.to_owned()).open(open).trigger(&kit(p));
+    opencode_ui::excode_fx::interactive_pill(trigger)
 }
 
 /// Desktop's `Select` in a settings row.

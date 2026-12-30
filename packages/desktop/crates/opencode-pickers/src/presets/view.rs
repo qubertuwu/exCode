@@ -383,6 +383,15 @@ fn layer_inner(
         .elevate(p.floating)
         .transition(if opencode_ui::odometer::reduced_motion() {
             Transition::none()
+        } else if opencode_ui::excode_style::is_liquid_glass() {
+            let anchor = match ops.presets_side() {
+                rune::Side::Top => rune::Vec2::new(0.0, 1.0),
+                rune::Side::Bottom => rune::Vec2::new(0.0, 0.0),
+                rune::Side::Left => rune::Vec2::new(1.0, 0.0),
+                rune::Side::Right => rune::Vec2::new(0.0, 0.0),
+            };
+            let dy = if matches!(ops.presets_side(), rune::Side::Top) { 10.0 } else { -10.0 };
+            opencode_ui::excode_fx::glass_droplet_transition(anchor, 0.0, dy)
         } else {
             let sp = Spring::new(0.26, 0.78);
             Transition::opacity().combined(Transition::scale(0.98)).springs(rune::SpringPair::new(sp, sp))
@@ -469,15 +478,23 @@ fn search_header<S: PickerHost>(s: &S, p: &Pal, active_desc: String) -> El {
         .key("model-presets-field")
         .grow(1.0)
         .min_w(0.0)
-        .h(if m3 { 36.0 } else { 32.0 })
+        .h(if m3 || glass { 34.0 } else { 32.0 })
+        .pl(if glass { 10.0 } else { 0.0 })
         .pr(6.0)
+        .gap(if glass { 6.0 } else { 0.0 })
         .radius(if m3 || glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::radius::ROW })
-        .fill(if glass { rune::Color::WHITE.alpha(0.10) } else if m3 { p.layer3 } else { p.layer2 })
+        .fill(if glass { rune::Color::TRANSPARENT } else if m3 { p.layer3 } else { p.layer2 })
         .box_shadow(if glass || m3 { rune::Shadow::default() } else { Pal::ring_in(p.border_muted) })
         .center_y()
         .preserve_focus_on_press(true)
-        .child(field)
+        .children(glass.then(|| icon(opencode_ui::m3_icons::map_icon(&rune_theme_opencode::icons::MAGNIFYING_GLASS), 15.0).color(p.icon_muted)))
+        .child(if glass { field.pl(0.0) } else { field })
         .children(clear);
+    let input = if glass {
+        opencode_ui::excode_fx::glass_search_pill(input, p.dark, s.pickers().search.focused, p.accent)
+    } else {
+        input
+    };
     row().w_full().pt(if m3 || glass { 12.0 } else { 7.0 }).px(if m3 || glass { 12.0 } else { 7.0 }).pb(if m3 || glass { 6.0 } else { 0.0 }).center_y().child(input)
 }
 

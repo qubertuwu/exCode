@@ -636,9 +636,10 @@ fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static s
         .w_full()
         .gap(6.0)
         .center_y()
-        .child(search)
-        .child(home_btn)
-        .child(automations_btn);
+        .child(opencode_ui::excode_fx::glass_glide_item("sidebar-actions", search))
+        .child(opencode_ui::excode_fx::glass_glide_item("sidebar-actions", home_btn))
+        .child(opencode_ui::excode_fx::glass_glide_item("sidebar-actions", automations_btn));
+    let row2 = opencode_ui::excode_fx::glass_glide_container("sidebar-actions", row2, p.dark);
     vec![new, row2]
 }
 

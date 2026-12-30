@@ -161,14 +161,15 @@ pub(super) fn titlebar(s: &App, p: &Pal, cx: &mut Cx<App>) -> Option<El> {
         s.search_label(),
     );
     let nav = rune::memo("titlebar-nav", nav_ver, || {
-        row()
+        let nav_row = row()
             .gap(2.0)
             .mr(-2.0)
             .center_y()
             .no_window_drag()
-            .child(home_button(p, home_open))
-            .child(search_button(p, s.search_label()))
-            .child(automations_button(p, auto_open))
+            .child(opencode_ui::excode_fx::glass_glide_item("titlebar-nav", home_button(p, home_open)))
+            .child(opencode_ui::excode_fx::glass_glide_item("titlebar-nav", search_button(p, s.search_label())))
+            .child(opencode_ui::excode_fx::glass_glide_item("titlebar-nav", automations_button(p, auto_open)));
+        opencode_ui::excode_fx::glass_glide_container("titlebar-nav", nav_row, p.dark)
     });
     let pinned_bar = super::sidebar::pinned_area::horizontal(s, p);
     let (visible_indices, sections) = crate::shell::navigation::tabs::horizontal_strip_indices(s);

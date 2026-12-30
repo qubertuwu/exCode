@@ -156,6 +156,14 @@ pub(in crate::shell::view) fn location(s: &App, p: &Pal, show_folder: bool) -> E
                     opencode_ui::excode_style::glass_tinted(),
                     p.accent,
                 )
+            } else if opencode_ui::excode_style::is_material_you() {
+                let r = opencode_ui::excode_style::m3_button_radius();
+                opencode_ui::excode_fx::m3_surface(
+                    capsule.radius(r).fill(p.layer2).border(1.0, p.border),
+                    r,
+                    p.accent,
+                    p.dark,
+                )
             } else {
                 capsule.fill(p.layer2).border(0.5, p.border)
             }
@@ -184,7 +192,17 @@ fn folder(p: &Pal, dir: &str) -> El {
         .radius(opencode_ui::excode_style::radius::PILL)
         .center_y()
         .dir(rune::Direction::Ltr)
-        .child(icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 14.0).color(p.icon_muted))
+        .child(if opencode_ui::excode_style::is_material_you() {
+            opencode_ui::excode_fx::m3_rotating_badge(
+                20.0,
+                p.row_active,
+                p.accent,
+                10.0,
+                icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 11.5).color(p.on_secondary_container),
+            )
+        } else {
+            icon(opencode_ui::m3_icons::map_icon(&ic::FOLDER), 14.0).color(p.icon_muted)
+        })
         .child(text(dir.to_owned()).font(UI).color(p.muted).shrink().min_w(0.0).truncate())
 }
 

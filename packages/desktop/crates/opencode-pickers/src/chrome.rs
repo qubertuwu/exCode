@@ -19,6 +19,7 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
     let m3_r = opencode_ui::excode_style::m3_button_radius();
     let is_agent = key == "agent";
     let is_model = key == "model";
+    let is_effort = key == "effort";
     let m3_corners: [f32; 4] = if is_agent {
         // M3 Expressive Connected Button Group — leading segment (pill outer left, 4pt inner seam).
         [17.0, 4.0, 4.0, 17.0]
@@ -30,11 +31,41 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
     };
     let m3_fill = if is_agent { p.bg_accent } else { p.row_active };
     let m3_ink = if is_agent { p.icon_contrast } else { p.on_secondary_container };
+    let m3_cookie_icon = if m3 && (is_agent || is_model || is_effort) {
+        let (glyph, badge_fill, glyph_col) = if is_agent {
+            (
+                &ic::SLIDERS,
+                opencode_ui::palette::over(m3_fill, m3_ink, 0.16),
+                p.icon_contrast,
+            )
+        } else if is_model {
+            (
+                &ic::BRAIN,
+                opencode_ui::palette::over(m3_fill, p.accent, if p.dark { 0.24 } else { 0.16 }),
+                p.on_secondary_container,
+            )
+        } else {
+            (
+                &ic::OUTLINE_SLIDERS,
+                opencode_ui::palette::over(m3_fill, p.accent, if p.dark { 0.20 } else { 0.14 }),
+                p.on_secondary_container,
+            )
+        };
+        Some(opencode_ui::excode_fx::m3_rotating_badge(
+            20.0,
+            badge_fill,
+            p.accent,
+            10.0,
+            icon(opencode_ui::m3_icons::map_icon(glyph), 11.5).color(glyph_col),
+        ))
+    } else {
+        None
+    };
     let mut el = row()
         .key(key)
         .role("button")
         .h(if m3 { 34.0 } else if skinned { 30.0 } else { 28.0 })
-        .pl(if m3 { if is_model { 10.0 } else { 13.0 } } else if skinned { 12.0 } else { 11.0 })
+        .pl(if m3 { if m3_cookie_icon.is_some() { 7.0 } else if is_model { 10.0 } else { 13.0 } } else if skinned { 12.0 } else { 11.0 })
         .pr(if m3 { if room { if is_agent { 8.0 } else { 10.0 } } else { 12.0 } } else if skinned { 12.0 } else if room { 7.0 } else { 11.0 })
         .py(if m3 { 4.0 } else if skinned { 5.0 } else { 0.0 })
         .gap(5.0)
@@ -44,6 +75,7 @@ pub(crate) fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: boo
         .hover(if m3 { opencode_ui::palette::over(m3_fill, m3_ink, 0.08) } else { p.hover })
         .press(if m3 { opencode_ui::palette::over(m3_fill, m3_ink, 0.14) } else { p.pressed })
         .focus_inset(p)
+        .children(m3_cookie_icon)
         .child(label)
         .children(room.then(|| {
             icon(opencode_ui::m3_icons::map_icon(&ic::CHEVRON_DOWN), 16.0)

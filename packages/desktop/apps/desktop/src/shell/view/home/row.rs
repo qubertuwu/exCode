@@ -251,6 +251,7 @@ pub(super) fn list_row(
         let hover_id = id.clone();
         let nav = Rc::clone(nav_ids);
         let parts = Parts::of_meta(s, p, ses, &meta, labels_w, show_project, stacked, ROW_GAP);
+        let glass = opencode_ui::excode_style::is_liquid_glass();
         let mut r = row()
             .key(row_key)
             .role("button")
@@ -263,10 +264,10 @@ pub(super) fn list_row(
             .pr(12.0)
             .gap(ROW_GAP)
             .center_y()
-            .radius(opencode_ui::excode_style::nav_row_radius(6.0))
+            .radius(if glass { opencode_ui::excode_style::radius::PILL } else { opencode_ui::excode_style::nav_row_radius(6.0) })
             .focus_inset(p)
             .hover_group()
-            .hover(p.hover)
+            .hover(if glass { rune::Color::TRANSPARENT } else { p.hover })
             .press(p.pressed)
             .on_hover_change(move |s: &mut App, inside, tx: &mut Tx| {
                 if hover_session(s, &hover_id, inside, tx) {
@@ -303,7 +304,8 @@ pub(super) fn list_row(
                 parts.labels
             }
         };
-        crate::session_menu::on_home(r.child(labels).children(parts.ring), target.clone())
+        let r = opencode_ui::excode_fx::glass_glide_item("home-sessions", r.child(labels).children(parts.ring));
+        crate::session_menu::on_home(r, target.clone())
     };
     if rename_field.is_some() {
         return build(rename_field);

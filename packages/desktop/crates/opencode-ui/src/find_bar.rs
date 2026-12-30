@@ -148,7 +148,11 @@ pub fn chrome_with_count(
         None => bar,
     };
     let bar = bar
-        .transition(Transition::none())
+        .transition(if glass {
+            crate::excode_fx::glass_droplet_transition(rune::Vec2::new(0.5, 0.0), 0.0, -10.0)
+        } else {
+            Transition::none()
+        })
         .h(if m3 { 36.0 } else { 28.0 })
         .w(if m3 { 268.0 } else { 240.0 })
         .pl(if m3 { 12.0 } else { 8.0 })

@@ -91,8 +91,12 @@ pub enum M3ButtonStyle {
     Pill,
     #[default]
     Cookie,
-    Squircle,
     Clover,
+    Flower,
+    Sunny,
+    Burst,
+    Gem,
+    Squircle,
 }
 
 impl M3ButtonStyle {
@@ -100,9 +104,26 @@ impl M3ButtonStyle {
         match raw.trim().to_ascii_lowercase().as_str() {
             "pill" | "capsule" | "default" => Some(Self::Pill),
             "cookie" | "scalloped" => Some(Self::Cookie),
+            "clover" => Some(Self::Clover),
+            "flower" | "blossom" => Some(Self::Flower),
+            "sunny" | "sun" => Some(Self::Sunny),
+            "burst" | "starburst" | "softburst" => Some(Self::Burst),
+            "gem" | "pentagon" | "arch" => Some(Self::Gem),
             "squircle" | "rounded" | "square" => Some(Self::Squircle),
-            "clover" | "flower" => Some(Self::Clover),
             _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pill => "pill",
+            Self::Cookie => "cookie",
+            Self::Clover => "clover",
+            Self::Flower => "flower",
+            Self::Sunny => "sunny",
+            Self::Burst => "burst",
+            Self::Gem => "gem",
+            Self::Squircle => "squircle",
         }
     }
 
@@ -110,18 +131,127 @@ impl M3ButtonStyle {
     pub fn radius(self) -> f32 {
         match self {
             Self::Pill => radius::PILL,
-            Self::Cookie => 12.0,
+            Self::Cookie => 16.0,
+            Self::Clover => 18.0,
+            Self::Flower => 16.0,
+            Self::Sunny => 14.0,
+            Self::Burst => 14.0,
+            Self::Gem => 12.0,
             Self::Squircle => 10.0,
-            Self::Clover => 14.0,
         }
     }
 
-    /// Scallop lobe count for circular/FAB M3 Expressive buttons (`None` = smooth pill/squircle).
+    /// Scallop lobe count for circular/FAB/icon-badge M3 Expressive buttons (`None` = smooth pill/squircle).
     pub fn lobes(self) -> Option<f32> {
         match self {
             Self::Cookie => Some(10.0),
             Self::Clover => Some(4.0),
+            Self::Flower => Some(6.0),
+            Self::Sunny => Some(8.0),
+            Self::Burst => Some(12.0),
+            Self::Gem => Some(5.0),
             Self::Pill | Self::Squircle => None,
+        }
+    }
+}
+
+/// Material 3 Dynamic Color scheme algorithm.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum M3SchemeVariant {
+    TonalSpot,
+    #[default]
+    Expressive,
+    Vibrant,
+    Neutral,
+    Monochrome,
+    Fidelity,
+}
+
+impl M3SchemeVariant {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "tonal-spot" | "tonalspot" | "tonal_spot" => Some(Self::TonalSpot),
+            "expressive" => Some(Self::Expressive),
+            "vibrant" => Some(Self::Vibrant),
+            "neutral" => Some(Self::Neutral),
+            "monochrome" | "mono" => Some(Self::Monochrome),
+            "fidelity" | "content" => Some(Self::Fidelity),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::TonalSpot => "tonal-spot",
+            Self::Expressive => "expressive",
+            Self::Vibrant => "vibrant",
+            Self::Neutral => "neutral",
+            Self::Monochrome => "monochrome",
+            Self::Fidelity => "fidelity",
+        }
+    }
+}
+
+/// Material 3 contrast level (Standard 0.0 / Medium 0.5 / High 1.0).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum M3Contrast {
+    #[default]
+    Standard,
+    Medium,
+    High,
+}
+
+impl M3Contrast {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "standard" | "normal" | "default" => Some(Self::Standard),
+            "medium" | "med" => Some(Self::Medium),
+            "high" => Some(Self::High),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+
+    pub fn level(self) -> f64 {
+        match self {
+            Self::Standard => 0.0,
+            Self::Medium => 0.5,
+            Self::High => 1.0,
+        }
+    }
+}
+
+/// Material You background ambient shapes intensity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum M3AmbientMode {
+    Off,
+    Subtle,
+    #[default]
+    Expressive,
+}
+
+impl M3AmbientMode {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" | "none" => Some(Self::Off),
+            "subtle" | "soft" | "calm" => Some(Self::Subtle),
+            "expressive" | "full" | "bold" => Some(Self::Expressive),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Subtle => "subtle",
+            Self::Expressive => "expressive",
         }
     }
 }
@@ -167,6 +297,14 @@ pub struct ExcodeAppearance {
     pub quick_actions_enabled: bool,
     pub m3_seed: String,
     pub m3_button_style: M3ButtonStyle,
+    pub m3_scheme_variant: M3SchemeVariant,
+    pub m3_contrast: M3Contrast,
+    pub m3_ambient_mode: M3AmbientMode,
+    pub m3_chroma_scale: f32,
+    pub m3_brightness: f32,
+    pub m3_shape_morph: bool,
+    pub m3_recent_colors: Vec<String>,
+    pub m3_favorite_colors: Vec<String>,
     pub wallpaper_color: bool,
     pub custom_colors: ExcodeCustomColors,
     pub mascot_enabled: bool,
@@ -183,14 +321,22 @@ impl Default for ExcodeAppearance {
             brand_name: BRAND_FALLBACK.to_owned(),
             ui_font: None,
             glass_tinted: false,
-            glass_blur: 14.0,
-            glass_ior: 1.52,
-            glass_dispersion: 0.22,
+            glass_blur: 0.0,
+            glass_ior: 1.62,
+            glass_dispersion: 0.24,
             optical_shader: true,
             animations_enabled: true,
             quick_actions_enabled: true,
             m3_seed: "#6750A4".to_owned(),
             m3_button_style: M3ButtonStyle::Cookie,
+            m3_scheme_variant: M3SchemeVariant::Expressive,
+            m3_contrast: M3Contrast::Standard,
+            m3_ambient_mode: M3AmbientMode::Expressive,
+            m3_chroma_scale: 1.0,
+            m3_brightness: 0.72,
+            m3_shape_morph: true,
+            m3_recent_colors: Vec::new(),
+            m3_favorite_colors: Vec::new(),
             wallpaper_color: false,
             custom_colors: ExcodeCustomColors::default(),
             mascot_enabled: true,
@@ -207,12 +353,7 @@ impl ExcodeAppearance {
             ExcodeSkin::MaterialYou => "material-you",
             ExcodeSkin::LiquidGlass => "liquid-glass",
         };
-        let m3_btn = match self.m3_button_style {
-            M3ButtonStyle::Pill => "pill",
-            M3ButtonStyle::Cookie => "cookie",
-            M3ButtonStyle::Squircle => "squircle",
-            M3ButtonStyle::Clover => "clover",
-        };
+        let m3_btn = self.m3_button_style.as_str();
         let active_theme = self
             .active_theme
             .as_deref()
@@ -235,6 +376,14 @@ impl ExcodeAppearance {
             "activeTheme": active_theme,
             "m3Seed": self.m3_seed,
             "m3ButtonStyle": m3_btn,
+            "m3SchemeVariant": self.m3_scheme_variant.as_str(),
+            "m3Contrast": self.m3_contrast.as_str(),
+            "m3AmbientMode": self.m3_ambient_mode.as_str(),
+            "m3ChromaScale": (self.m3_chroma_scale * 100.0).round() / 100.0,
+            "m3Brightness": (self.m3_brightness * 100.0).round() / 100.0,
+            "m3ShapeMorph": self.m3_shape_morph,
+            "m3RecentColors": self.m3_recent_colors,
+            "m3FavoriteColors": self.m3_favorite_colors,
             "wallpaperColor": self.wallpaper_color,
             "customColors": {
                 "accent": self.custom_colors.accent,
@@ -371,6 +520,40 @@ pub fn apply_from_json(value: &Value) -> bool {
     }
     if let Some(style) = obj.get("m3ButtonStyle").and_then(Value::as_str).and_then(M3ButtonStyle::parse) {
         next.m3_button_style = style;
+    }
+    if let Some(v) = obj.get("m3SchemeVariant").and_then(Value::as_str).and_then(M3SchemeVariant::parse) {
+        next.m3_scheme_variant = v;
+    }
+    if let Some(c) = obj.get("m3Contrast").and_then(Value::as_str).and_then(M3Contrast::parse) {
+        next.m3_contrast = c;
+    }
+    if let Some(a) = obj.get("m3AmbientMode").and_then(Value::as_str).and_then(M3AmbientMode::parse) {
+        next.m3_ambient_mode = a;
+    }
+    if let Some(cs) = obj.get("m3ChromaScale").and_then(Value::as_f64).filter(|v| v.is_finite()) {
+        next.m3_chroma_scale = (cs as f32).clamp(0.5, 1.6);
+    }
+    if let Some(br) = obj.get("m3Brightness").and_then(Value::as_f64).filter(|v| v.is_finite()) {
+        next.m3_brightness = (br as f32).clamp(0.15, 1.0);
+    }
+    if let Some(sm) = obj.get("m3ShapeMorph").and_then(Value::as_bool) {
+        next.m3_shape_morph = sm;
+    }
+    if let Some(arr) = obj.get("m3RecentColors").and_then(Value::as_array) {
+        next.m3_recent_colors = arr
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(parse_user_hex)
+            .take(10)
+            .collect();
+    }
+    if let Some(arr) = obj.get("m3FavoriteColors").and_then(Value::as_array) {
+        next.m3_favorite_colors = arr
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(parse_user_hex)
+            .take(16)
+            .collect();
     }
     if let Some(wp) = obj.get("wallpaperColor").and_then(Value::as_bool) {
         next.wallpaper_color = wp;
@@ -512,8 +695,79 @@ pub fn m3_fab_radius() -> f32 {
     match read().m3_button_style {
         M3ButtonStyle::Pill => 20.0,
         M3ButtonStyle::Squircle => 12.0,
-        M3ButtonStyle::Cookie => 16.0,
+        M3ButtonStyle::Cookie | M3ButtonStyle::Flower => 16.0,
         M3ButtonStyle::Clover => 18.0,
+        M3ButtonStyle::Sunny | M3ButtonStyle::Burst => 15.0,
+        M3ButtonStyle::Gem => 13.0,
+    }
+}
+
+pub fn m3_scheme_variant() -> M3SchemeVariant {
+    read().m3_scheme_variant
+}
+
+pub fn m3_contrast() -> M3Contrast {
+    read().m3_contrast
+}
+
+pub fn m3_ambient_mode() -> M3AmbientMode {
+    read().m3_ambient_mode
+}
+
+pub fn m3_chroma_scale() -> f32 {
+    read().m3_chroma_scale
+}
+
+pub fn m3_brightness() -> f32 {
+    read().m3_brightness
+}
+
+pub fn m3_shape_morph() -> bool {
+    read().m3_shape_morph
+}
+
+/// Parses a user-entered HEX color (`#RRGGBB`, `RRGGBB`, `#RGB`, or `RGB`) into `#RRGGBB`.
+pub fn parse_user_hex(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_start_matches('#');
+    if trimmed.len() == 6 && trimmed.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(format!("#{}", trimmed.to_ascii_uppercase()))
+    } else if trimmed.len() == 3 && trimmed.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let mut out = String::with_capacity(7);
+        out.push('#');
+        for ch in trimmed.chars() {
+            let up = ch.to_ascii_uppercase();
+            out.push(up);
+            out.push(up);
+        }
+        Some(out)
+    } else {
+        None
+    }
+}
+
+impl ExcodeAppearance {
+    /// Records `hex` at the front of `m3_recent_colors` (deduplicated, max 10).
+    pub fn push_recent_color(&mut self, hex: &str) {
+        let Some(norm) = parse_user_hex(hex) else { return };
+        self.m3_recent_colors.retain(|c| !c.eq_ignore_ascii_case(&norm));
+        self.m3_recent_colors.insert(0, norm);
+        self.m3_recent_colors.truncate(10);
+    }
+
+    /// Toggles `hex` in `m3_favorite_colors` (max 16).
+    pub fn toggle_favorite_color(&mut self, hex: &str) {
+        let Some(norm) = parse_user_hex(hex) else { return };
+        if let Some(idx) = self.m3_favorite_colors.iter().position(|c| c.eq_ignore_ascii_case(&norm)) {
+            self.m3_favorite_colors.remove(idx);
+        } else {
+            self.m3_favorite_colors.insert(0, norm);
+            self.m3_favorite_colors.truncate(16);
+        }
+    }
+
+    pub fn is_favorite_color(&self, hex: &str) -> bool {
+        let Some(norm) = parse_user_hex(hex) else { return false };
+        self.m3_favorite_colors.iter().any(|c| c.eq_ignore_ascii_case(&norm))
     }
 }
 
@@ -652,7 +906,10 @@ pub fn ollie_animated_mode() -> Option<f32> {
 
 /// Whether the active theme/skin renders a live animated ambient backdrop shader.
 pub fn has_animated_backdrop() -> bool {
-    animations_enabled() && (is_material_you() || is_liquid_glass() || ollie_animated_mode().is_some())
+    animations_enabled()
+        && ((is_material_you() && m3_ambient_mode() != M3AmbientMode::Off)
+            || is_liquid_glass()
+            || ollie_animated_mode().is_some())
 }
 
 /// Unified corner radius for cards and tiles across all skins (scaled by `radius_scale`).
@@ -741,6 +998,8 @@ pub fn update(f: impl FnOnce(&mut ExcodeAppearance)) -> (bool, ExcodeAppearance)
     next.glass_blur = next.glass_blur.clamp(0.0, 36.0);
     next.glass_ior = next.glass_ior.clamp(1.0, 2.2);
     next.glass_dispersion = next.glass_dispersion.clamp(0.0, 1.0);
+    next.m3_chroma_scale = next.m3_chroma_scale.clamp(0.5, 1.6);
+    next.m3_brightness = next.m3_brightness.clamp(0.15, 1.0);
     next.mascot_offset.0 = next.mascot_offset.0.clamp(-600.0, 60.0);
     next.mascot_offset.1 = next.mascot_offset.1.clamp(-320.0, 0.0);
     if !is_hex_color(&next.m3_seed) {

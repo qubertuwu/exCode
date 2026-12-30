@@ -11,13 +11,16 @@
 
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 
-use opencode_ui::excode_style::{self, ExcodeAppearance, ExcodeSkin, M3ButtonStyle};
+use opencode_ui::excode_style::{
+    self, ExcodeAppearance, ExcodeSkin, M3AmbientMode, M3ButtonStyle, M3Contrast, M3SchemeVariant,
+};
 use opencode_ui::excode_themes::{self, EXCODE_FONTS, M3_PRESET_SEEDS, ThemeCardInfo, ThemeGroup};
 use opencode_ui::palette::Pal;
 use opencode_ui::popup::PopupHost;
 use rune::{Color, Cursor, Drag, El, Phase, Spring, SpringPair, TextStyle, Transition, Tx, col, el, row, spacer, text};
+use rune_kit::TextInput;
 
-use super::{header, page};
+use super::{header, kit, page};
 use crate::host::SettingsHost;
 use crate::types::Scheme;
 use crate::{list, setting, switch};
@@ -33,6 +36,51 @@ const SECTION_STYLE: TextStyle = TextStyle::new(14.0, 600.0).lh(18.0);
 
 pub fn ui_generation() -> u64 {
     UI_GEN.load(Ordering::Relaxed)
+}
+
+fn hex_to_hsv(s: &str) -> (f32, f32, f32) {
+    let hex = s.trim().trim_start_matches('#');
+    if hex.len() < 6 {
+        return (265.0, 0.51, 0.64);
+    }
+    let r = u8::from_str_radix(&hex[0..2], 16).unwrap_or(103) as f32 / 255.0;
+    let g = u8::from_str_radix(&hex[2..4], 16).unwrap_or(80) as f32 / 255.0;
+    let b = u8::from_str_radix(&hex[4..6], 16).unwrap_or(164) as f32 / 255.0;
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+    let h = if delta < 1e-5 {
+        0.0
+    } else if (max - r).abs() < 1e-5 {
+        60.0 * (((g - b) / delta).rem_euclid(6.0))
+    } else if (max - g).abs() < 1e-5 {
+        60.0 * (((b - r) / delta) + 2.0)
+    } else {
+        60.0 * (((r - g) / delta) + 4.0)
+    };
+    let sat = if max < 1e-5 { 0.0 } else { delta / max };
+    (h.rem_euclid(360.0), sat.clamp(0.0, 1.0), max.clamp(0.05, 1.0))
+}
+
+fn hsv_to_hex(h_deg: f32, s: f32, v: f32) -> String {
+    let h = h_deg.rem_euclid(360.0) / 60.0;
+    let s = s.clamp(0.0, 1.0);
+    let v = v.clamp(0.05, 1.0);
+    let c = v * s;
+    let x = c * (1.0 - ((h % 2.0) - 1.0).abs());
+    let m = v - c;
+    let (r1, g1, b1) = match h as i32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let r = ((r1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    let g = ((g1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    let b = ((b1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!("#{r:02X}{g:02X}{b:02X}")
 }
 
 fn bump_ui() {
@@ -51,6 +99,55 @@ fn apply<H: SettingsHost>(host: &mut H, tx: &mut Tx, f: impl FnOnce(&mut ExcodeA
     let (_, snap) = excode_style::update(f);
     host.sync_excode_appearance(&snap, tx);
     bump_ui();
+}
+
+fn segmented_chip<H: SettingsHost + 'static>(
+    p: &Pal,
+    group: &'static str,
+    key: &'static str,
+    label: impl Into<String>,
+    active: bool,
+    on_click: impl Fn(&mut H, &mut Tx) + 'static,
+) -> El {
+    let glass = excode_style::is_liquid_glass();
+    let m3 = excode_style::is_material_you();
+    let anim = excode_style::animations_enabled();
+    let r = excode_style::control_radius(999.0);
+    let fg = if active && glass {
+        p.text
+    } else if active {
+        p.on_fill
+    } else {
+        p.text
+    };
+    let base = el()
+        .key(key)
+        .px(12.0)
+        .py(6.0)
+        .radius(if glass { 999.0 } else { r })
+        .cursor(Cursor::Pointer)
+        .child(text(label.into()).font(if active { CHIP_ACTIVE_STYLE } else { CHIP_STYLE }).color(fg))
+        .on_press(on_click);
+    let styled = if glass {
+        if active {
+            opencode_ui::excode_fx::origin_glass_capsule(
+                base.fill(p.row_active),
+                group,
+                p,
+            )
+        } else {
+            base.fill(Color::TRANSPARENT).hover(p.hover)
+        }
+    } else if m3 && active {
+        let m = opencode_ui::excode_fx::m3_surface(base.fill(p.accent), r, p.accent, p.dark)
+            .matched(group);
+        if anim { m.matched_motion(Spring::new(0.28, 0.16)) } else { m }
+    } else if active {
+        base.fill(p.accent)
+    } else {
+        base.fill(p.layer2).border(1.0, p.border).hover(p.layer3)
+    };
+    opencode_ui::excode_fx::interactive_pill(styled)
 }
 
 fn pill_chip<H: SettingsHost + 'static>(
@@ -96,35 +193,22 @@ fn glass_slider<H: SettingsHost + 'static>(
     step: f32,
     on_change: impl Fn(&mut H, f32, &mut Tx) + 'static,
 ) -> El {
-    let glass = excode_style::is_liquid_glass();
+    if excode_style::is_liquid_glass() {
+        return opencode_ui::excode_fx::glass_slider_control(p, key, value, min, max, step, on_change);
+    }
     let track_w = 200.0_f32;
-    let thumb_w = if glass { 26.0_f32 } else { 16.0_f32 };
+    let thumb_w = 16.0_f32;
     let thumb_h = 16.0_f32;
     let usable = track_w - thumb_w;
     let frac = ((value - min) / (max - min).max(1e-5)).clamp(0.0, 1.0);
     let fill_w = (frac * usable + thumb_w * 0.5).clamp(6.0, track_w);
     let thumb_x = frac * usable;
-    let track_bg = if glass {
-        if p.dark { Color::WHITE.alpha(0.14) } else { Color::BLACK.alpha(0.12) }
-    } else {
-        p.layer3
-    };
-    let thumb = if glass {
-        let droplet = el()
-            .size(thumb_w, thumb_h)
-            .radius(999.0);
-        opencode_ui::excode_fx::interactive_pill(
-            opencode_ui::excode_fx::glass_surface(droplet, 999.0, p.dark, false, p.accent),
-        )
-        .pin(Some(thumb_x), Some(6.0), None, None)
-    } else {
-        el()
-            .size(thumb_w, thumb_h)
-            .radius(999.0)
-            .fill(Color::WHITE)
-            .border(2.0, p.accent)
-            .pin(Some(thumb_x), Some(6.0), None, None)
-    };
+    let thumb = el()
+        .size(thumb_w, thumb_h)
+        .radius(999.0)
+        .fill(Color::WHITE)
+        .border(2.0, p.accent)
+        .pin(Some(thumb_x), Some(6.0), None, None);
     el()
         .key(key)
         .w(track_w)
@@ -135,7 +219,7 @@ fn glass_slider<H: SettingsHost + 'static>(
                 .w(track_w)
                 .h(6.0)
                 .radius(999.0)
-                .fill(track_bg)
+                .fill(p.layer3)
                 .pin(Some(0.0), Some(11.0), None, None),
         )
         .child(
@@ -407,23 +491,195 @@ fn themes_tab<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, snap: &Exco
             active_skin == ExcodeSkin::LiquidGlass,
         ));
 
-    // 2. Color scheme row
-    let scheme_controls = row()
-        .key("excode-scheme-row")
-        .gap(6.0)
-        .child(pill_chip::<H>(p, "scheme-system", if ru { "Система" } else { "System" }, scheme == Scheme::System, |h, tx| h.set_scheme(Scheme::System, tx)))
-        .child(pill_chip::<H>(p, "scheme-dark", if ru { "Тёмная" } else { "Dark" }, scheme == Scheme::Dark, |h, tx| h.set_scheme(Scheme::Dark, tx)))
-        .child(pill_chip::<H>(p, "scheme-light", if ru { "Светлая" } else { "Light" }, scheme == Scheme::Light, |h, tx| h.set_scheme(Scheme::Light, tx)));
+    // 2. Color scheme row (OriginOS Liquid Glass draggable droplet segmented control!)
+    let scheme_controls = if excode_style::is_liquid_glass() {
+        let labels = if ru {
+            ["Система", "Тёмная", "Светлая"]
+        } else {
+            ["System", "Dark", "Light"]
+        };
+        let active_idx = match scheme {
+            Scheme::System => 0,
+            Scheme::Dark => 1,
+            Scheme::Light => 2,
+        };
+        opencode_ui::excode_fx::glass_segmented_control::<H>(p, "excode-scheme-seg", &labels, active_idx, |h, idx, tx| {
+            let next = match idx {
+                1 => Scheme::Dark,
+                2 => Scheme::Light,
+                _ => Scheme::System,
+            };
+            h.set_scheme(next, tx);
+        })
+    } else {
+        row()
+            .key("excode-scheme-row")
+            .gap(6.0)
+            .child(segmented_chip::<H>(p, "excode-scheme-pill", "scheme-system", if ru { "Система" } else { "System" }, scheme == Scheme::System, |h, tx| h.set_scheme(Scheme::System, tx)))
+            .child(segmented_chip::<H>(p, "excode-scheme-pill", "scheme-dark", if ru { "Тёмная" } else { "Dark" }, scheme == Scheme::Dark, |h, tx| h.set_scheme(Scheme::Dark, tx)))
+            .child(segmented_chip::<H>(p, "excode-scheme-pill", "scheme-light", if ru { "Светлая" } else { "Light" }, scheme == Scheme::Light, |h, tx| h.set_scheme(Scheme::Light, tx)))
+    };
 
     // 3. Skin-specific section (Material You or Liquid Glass)
     let skin_specific: Option<El> = match active_skin {
         ExcodeSkin::MaterialYou => {
-            let mut seed_swatches = row().key("excode-m3-seeds").gap(8.0).wrap();
+            let effective_seed = excode_style::m3_seed();
+            let (cur_h, cur_s, _) = hex_to_hsv(&effective_seed);
+            let cur_v = snap.m3_brightness;
+            let is_fav = snap.is_favorite_color(&effective_seed);
+
+            // Live-drag full-spectrum HSV Color Wheel: updates the entire Material You theme in real
+            // time while dragging, and remembers the final color in Recent Colors on mouse release.
+            let wheel_box = el()
+                .key("excode-m3-color-wheel")
+                .size(168.0, 168.0)
+                .shrink()
+                .radius(999.0)
+                .cursor(Cursor::Pointer)
+                .on_drag(move |h: &mut H, g: &mut Drag, tx: &mut Tx| {
+                    if g.phase == Phase::Up {
+                        let committed = excode_style::m3_seed();
+                        apply(h, tx, |a| a.push_recent_color(&committed));
+                        return;
+                    }
+                    if !matches!(g.phase, Phase::Down | Phase::Move) {
+                        return;
+                    }
+                    let dx = g.x - g.w * 0.5;
+                    let dy = g.y - g.h * 0.5;
+                    let rad = (g.w.min(g.h) * 0.5 - 2.0).max(1.0);
+                    let hue = dy.atan2(dx).to_degrees().rem_euclid(360.0);
+                    let sat = ((dx * dx + dy * dy).sqrt() / rad).clamp(0.0, 1.0);
+                    let live_v = excode_style::m3_brightness().max(0.22);
+                    let next_hex = hsv_to_hex(hue, sat, live_v);
+                    apply(h, tx, |a| {
+                        a.wallpaper_color = false;
+                        a.m3_seed = next_hex.clone();
+                        if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                            a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                        }
+                        a.active_theme = Some("excode:excode-material-you".to_owned());
+                    });
+                    tx.instant();
+                });
+            let wheel = opencode_ui::excode_fx::color_wheel_surface(wheel_box, cur_h, cur_s, cur_v);
+
+            let val_slider = glass_slider::<H>(
+                p,
+                "excode-m3-val-slider",
+                cur_v,
+                0.15,
+                1.0,
+                0.01,
+                move |h, v, tx| {
+                    let (lh, ls, _) = hex_to_hsv(&excode_style::m3_seed());
+                    let next_hex = hsv_to_hex(lh, ls, v);
+                    apply(h, tx, |a| {
+                        a.m3_brightness = v;
+                        if !a.wallpaper_color {
+                            a.m3_seed = next_hex.clone();
+                        }
+                        a.active_theme = Some("excode:excode-material-you".to_owned());
+                    });
+                },
+            );
+
+            // HEX code input + Apply button + Star/Favorite toggle
+            let hex_edit = &s.settings_pages().excode_hex;
+            let hex_input = TextInput::new(hex_edit)
+                .placeholder(effective_seed.clone())
+                .label(if ru { "HEX-код цвета" } else { "HEX color code" }.to_owned())
+                .width(Some(104.0))
+                .text_style(TextStyle::new(12.5, 550.0).mono().lh(16.0))
+                .height(28.0)
+                .selection_style(p.field_selection)
+                .plain()
+                .on_edit(|h: &mut H| &mut h.settings_pages_mut().excode_hex)
+                .on_change(|h: &mut H, tx: &mut Tx| {
+                    let raw = h.settings_pages().excode_hex.text.to_owned();
+                    if let Some(parsed) = excode_style::parse_user_hex(&raw) {
+                        apply(h, tx, |a| {
+                            a.wallpaper_color = false;
+                            a.m3_seed = parsed.clone();
+                            if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                            }
+                            a.active_theme = Some("excode:excode-material-you".to_owned());
+                        });
+                    }
+                    tx.instant();
+                })
+                .on_submit(|h: &mut H, tx: &mut Tx| {
+                    let raw = h.settings_pages().excode_hex.text.to_owned();
+                    if let Some(parsed) = excode_style::parse_user_hex(&raw) {
+                        apply(h, tx, |a| {
+                            a.wallpaper_color = false;
+                            a.m3_seed = parsed.clone();
+                            a.push_recent_color(&parsed);
+                            if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                            }
+                            a.active_theme = Some("excode:excode-material-you".to_owned());
+                        });
+                    }
+                })
+                .build(&kit(p));
+            let hex_field_box = row()
+                .key("excode-m3-hex-box")
+                .h(30.0)
+                .px(8.0)
+                .center_y()
+                .radius(10.0)
+                .fill(p.layer1)
+                .border(1.0, p.border)
+                .child(hex_input);
+
+            let hex_add_btn = pill_chip::<H>(
+                p,
+                "excode-m3-hex-apply",
+                if ru { "+ Код" } else { "+ Add" },
+                false,
+                |h, tx| {
+                    let raw = h.settings_pages().excode_hex.text.to_owned();
+                    if let Some(parsed) = excode_style::parse_user_hex(&raw) {
+                        apply(h, tx, |a| {
+                            a.wallpaper_color = false;
+                            a.m3_seed = parsed.clone();
+                            a.push_recent_color(&parsed);
+                            if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                            }
+                            a.active_theme = Some("excode:excode-material-you".to_owned());
+                        });
+                    }
+                },
+            );
+
+            let fav_seed = effective_seed.clone();
+            let fav_btn = pill_chip::<H>(
+                p,
+                "excode-m3-fav-toggle",
+                if is_fav {
+                    if ru { "★ В избранном" } else { "★ Favorited" }
+                } else if ru {
+                    "☆ В избранное"
+                } else {
+                    "☆ Favorite"
+                },
+                is_fav,
+                move |h, tx| {
+                    let c = fav_seed.clone();
+                    apply(h, tx, |a| a.toggle_favorite_color(&c));
+                },
+            );
+
+            // Vibrant presets + Neutral/Achromatic (Black, Graphite, Greys, Silver, White)
+            let mut seed_swatches = row().key("excode-m3-seeds").gap(6.0).wrap();
             for &(id, name, seed_hex) in M3_PRESET_SEEDS {
                 let selected = !snap.wallpaper_color && snap.m3_seed.eq_ignore_ascii_case(seed_hex);
                 let swatch = el()
                     .key(id)
-                    .size(28.0, 28.0)
+                    .size(22.0, 22.0)
                     .radius(999.0)
                     .fill(hex(seed_hex))
                     .border(if selected { 2.5 } else { 1.0 }, if selected { p.text } else { p.border })
@@ -433,20 +689,326 @@ fn themes_tab<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, snap: &Exco
                         apply(h, tx, |a| {
                             a.wallpaper_color = false;
                             a.m3_seed = seed_hex.to_owned();
+                            a.push_recent_color(seed_hex);
+                            if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                            }
                             a.active_theme = Some("excode:excode-material-you".to_owned());
                         });
                     });
                 seed_swatches = seed_swatches.child(swatch);
             }
 
-            let btn_styles = row()
-                .key("excode-m3-btn-styles")
-                .gap(6.0)
-                .wrap()
-                .child(pill_chip::<H>(p, "m3-btn-cookie", "Cookie", snap.m3_button_style == M3ButtonStyle::Cookie, |h, tx| apply(h, tx, |a| a.m3_button_style = M3ButtonStyle::Cookie)))
-                .child(pill_chip::<H>(p, "m3-btn-pill", "Pill", snap.m3_button_style == M3ButtonStyle::Pill, |h, tx| apply(h, tx, |a| a.m3_button_style = M3ButtonStyle::Pill)))
-                .child(pill_chip::<H>(p, "m3-btn-squircle", "Squircle", snap.m3_button_style == M3ButtonStyle::Squircle, |h, tx| apply(h, tx, |a| a.m3_button_style = M3ButtonStyle::Squircle)))
-                .child(pill_chip::<H>(p, "m3-btn-clover", "Clover", snap.m3_button_style == M3ButtonStyle::Clover, |h, tx| apply(h, tx, |a| a.m3_button_style = M3ButtonStyle::Clover)));
+            const NEUTRAL_SEEDS: &[(&str, &str, &str)] = &[
+                ("m3-n-black", "Чёрный #000000", "#000000"),
+                ("m3-n-graphite", "Графит #1C1C1E", "#1C1C1E"),
+                ("m3-n-charcoal", "Тёмно-серый #48484A", "#48484A"),
+                ("m3-n-grey", "Серый #808080", "#808080"),
+                ("m3-n-silver", "Серебро #C7C7CC", "#C7C7CC"),
+                ("m3-n-white", "Белый #FFFFFF", "#FFFFFF"),
+            ];
+            let mut neutral_swatches = row().key("excode-m3-neutrals").gap(6.0).center_y().wrap().child(
+                text(if ru { "Ч/Б:" } else { "B/W:" })
+                    .font(TextStyle::new(10.5, 550.0).lh(14.0))
+                    .color(p.faint),
+            );
+            for &(id, name, seed_hex) in NEUTRAL_SEEDS {
+                let selected = !snap.wallpaper_color && snap.m3_seed.eq_ignore_ascii_case(seed_hex);
+                let swatch = el()
+                    .key(id)
+                    .size(22.0, 22.0)
+                    .radius(7.0)
+                    .fill(hex(seed_hex))
+                    .border(if selected { 2.5 } else { 1.0 }, if selected { p.accent } else { p.border })
+                    .cursor(Cursor::Pointer)
+                    .label(name)
+                    .on_press(move |h: &mut H, tx: &mut Tx| {
+                        apply(h, tx, |a| {
+                            a.wallpaper_color = false;
+                            a.m3_seed = seed_hex.to_owned();
+                            a.push_recent_color(seed_hex);
+                            a.active_theme = Some("excode:excode-material-you".to_owned());
+                        });
+                    });
+                neutral_swatches = neutral_swatches.child(swatch);
+            }
+
+            // Favorites row (if any)
+            let favorites_row: Option<El> = (!snap.m3_favorite_colors.is_empty()).then(|| {
+                let mut r = row().key("excode-m3-favorites").gap(6.0).center_y().wrap().child(
+                    text(if ru { "★ Избранные:" } else { "★ Favorites:" })
+                        .font(TextStyle::new(10.5, 550.0).lh(14.0))
+                        .color(p.accent),
+                );
+                for (i, fav_hex) in snap.m3_favorite_colors.iter().enumerate() {
+                    let c = fav_hex.clone();
+                    let selected = !snap.wallpaper_color && snap.m3_seed.eq_ignore_ascii_case(&c);
+                    r = r.child(
+                        el()
+                            .key(format!("m3-fav-{i}-{c}"))
+                            .size(22.0, 22.0)
+                            .radius(999.0)
+                            .fill(hex(&c))
+                            .border(if selected { 2.5 } else { 1.5 }, if selected { p.text } else { p.accent })
+                            .cursor(Cursor::Pointer)
+                            .label(c.clone())
+                            .on_press(move |h: &mut H, tx: &mut Tx| {
+                                let chosen = c.clone();
+                                apply(h, tx, |a| {
+                                    a.wallpaper_color = false;
+                                    a.m3_seed = chosen.clone();
+                                    a.push_recent_color(&chosen);
+                                    if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                        a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                                    }
+                                    a.active_theme = Some("excode:excode-material-you".to_owned());
+                                });
+                            }),
+                    );
+                }
+                r
+            });
+
+            // Recent / remembered colors row (if any)
+            let recent_row: Option<El> = (!snap.m3_recent_colors.is_empty()).then(|| {
+                let mut r = row().key("excode-m3-recent").gap(6.0).center_y().wrap().child(
+                    text(if ru { "Недавние:" } else { "Recent:" })
+                        .font(TextStyle::new(10.5, 550.0).lh(14.0))
+                        .color(p.faint),
+                );
+                for (i, rec_hex) in snap.m3_recent_colors.iter().enumerate() {
+                    let c = rec_hex.clone();
+                    let selected = !snap.wallpaper_color && snap.m3_seed.eq_ignore_ascii_case(&c);
+                    r = r.child(
+                        el()
+                            .key(format!("m3-rec-{i}-{c}"))
+                            .size(20.0, 20.0)
+                            .radius(999.0)
+                            .fill(hex(&c))
+                            .border(if selected { 2.0 } else { 1.0 }, if selected { p.text } else { p.border })
+                            .cursor(Cursor::Pointer)
+                            .label(c.clone())
+                            .on_press(move |h: &mut H, tx: &mut Tx| {
+                                let chosen = c.clone();
+                                apply(h, tx, |a| {
+                                    a.wallpaper_color = false;
+                                    a.m3_seed = chosen.clone();
+                                    if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                        a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                                    }
+                                    a.active_theme = Some("excode:excode-material-you".to_owned());
+                                });
+                            }),
+                    );
+                }
+                r
+            });
+
+            // Live M3 Role Palette Preview (updates in real time as you drag the color wheel!)
+            let mut role_preview = row().key("excode-m3-role-preview").gap(6.0).wrap();
+            for (lbl, role_hex) in excode_themes::m3_preview_swatches(&effective_seed, p.dark) {
+                role_preview = role_preview.child(
+                    col()
+                        .key(format!("m3-role-{lbl}"))
+                        .center()
+                        .gap(3.0)
+                        .child(
+                            el()
+                                .size(30.0, 22.0)
+                                .radius(8.0)
+                                .fill(hex(&role_hex))
+                                .border(1.0, p.border),
+                        )
+                        .child(text(lbl).font(TextStyle::new(9.5, 520.0).lh(11.0)).color(p.faint)),
+                );
+            }
+
+            let picker_panel = row()
+                .key("excode-m3-picker-panel")
+                .w_full()
+                .py(12.0)
+                .px(14.0)
+                .gap(18.0)
+                .center_y()
+                .child(wheel)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(9.0)
+                        .child(
+                            row()
+                                .gap(10.0)
+                                .center_y()
+                                .wrap()
+                                .child(
+                                    opencode_ui::excode_fx::m3_rotating_badge(
+                                        34.0,
+                                        hex(&effective_seed),
+                                        p.accent,
+                                        10.0,
+                                        el().size(1.0, 1.0),
+                                    ),
+                                )
+                                .child(hex_field_box)
+                                .child(hex_add_btn)
+                                .child(fav_btn),
+                        )
+                        .child(
+                            row()
+                                .gap(10.0)
+                                .center_y()
+                                .child(
+                                    text(format!(
+                                        "{} {}%",
+                                        if ru { "Яркость" } else { "Brightness" },
+                                        (cur_v * 100.0).round() as i32
+                                    ))
+                                    .font(SUB_STYLE)
+                                    .color(p.muted),
+                                )
+                                .child(val_slider),
+                        )
+                        .child(seed_swatches)
+                        .child(neutral_swatches)
+                        .children(favorites_row)
+                        .children(recent_row)
+                        .child(role_preview),
+                );
+
+            // Visual M3 Button Shape Picker (actual rendered shape icons instead of plain text!)
+            let shape_options: &[(M3ButtonStyle, &str)] = &[
+                (M3ButtonStyle::Cookie, "Cookie"),
+                (M3ButtonStyle::Clover, "Clover"),
+                (M3ButtonStyle::Flower, "Flower"),
+                (M3ButtonStyle::Sunny, "Sunny"),
+                (M3ButtonStyle::Burst, "Burst"),
+                (M3ButtonStyle::Gem, "Gem"),
+                (M3ButtonStyle::Squircle, "Squircle"),
+                (M3ButtonStyle::Pill, "Pill"),
+            ];
+            let mut btn_styles = row().key("excode-m3-btn-styles").gap(8.0).wrap();
+            for &(style, label) in shape_options {
+                let active = snap.m3_button_style == style;
+                let tile = opencode_ui::excode_fx::interactive_pill(
+                    col()
+                        .key(format!("m3-btn-{}", style.as_str()))
+                        .size(44.0, 44.0)
+                        .center()
+                        .radius(14.0)
+                        .fill(if active { p.row_active } else { p.layer1 })
+                        .border(if active { 2.0 } else { 1.0 }, if active { p.accent } else { p.border })
+                        .hover(p.layer2)
+                        .cursor(Cursor::Pointer)
+                        .label(label)
+                        .child(opencode_ui::excode_fx::m3_shape_preview_tile(
+                            26.0,
+                            style,
+                            if active { p.accent } else { p.layer3 },
+                            p.accent,
+                        ))
+                        .on_press(move |h: &mut H, tx: &mut Tx| {
+                            apply(h, tx, |a| a.m3_button_style = style);
+                        }),
+                );
+                btn_styles = btn_styles.child(tile);
+            }
+
+            // Visual M3 Contrast Level Picker (each option shows a live `Aa` contrast preview badge!)
+            let contrast_options: &[(M3Contrast, &str)] = &[
+                (M3Contrast::Standard, if ru { "Стандарт" } else { "Standard" }),
+                (M3Contrast::Medium, if ru { "Средний" } else { "Medium" }),
+                (M3Contrast::High, if ru { "Высокий" } else { "High" }),
+            ];
+            let mut contrast_chips = row().key("excode-m3-contrast").gap(6.0).wrap();
+            for &(con, name) in contrast_options {
+                let active = snap.m3_contrast == con;
+                let (bg_c, fg_c) = excode_themes::m3_contrast_preview(&effective_seed, p.dark, con);
+                let chip = opencode_ui::excode_fx::interactive_pill(
+                    row()
+                        .key(format!("m3-con-{}", con.as_str()))
+                        .px(10.0)
+                        .py(6.0)
+                        .gap(6.0)
+                        .center_y()
+                        .radius(12.0)
+                        .fill(if active { p.row_active } else { p.layer1 })
+                        .border(if active { 2.0 } else { 1.0 }, if active { p.accent } else { p.border })
+                        .hover(p.layer2)
+                        .cursor(Cursor::Pointer)
+                        .child(
+                            el()
+                                .size(22.0, 18.0)
+                                .radius(6.0)
+                                .center()
+                                .fill(hex(&bg_c))
+                                .border(1.0, hex(&fg_c).alpha(0.5))
+                                .child(
+                                    text("Aa")
+                                        .font(TextStyle::new(10.0, 700.0).lh(12.0))
+                                        .color(hex(&fg_c)),
+                                ),
+                        )
+                        .child(
+                            text(name)
+                                .font(if active { CHIP_ACTIVE_STYLE } else { CHIP_STYLE })
+                                .color(if active { p.on_secondary_container } else { p.text }),
+                        )
+                        .on_press(move |h: &mut H, tx: &mut Tx| {
+                            apply(h, tx, |a| a.m3_contrast = con);
+                        }),
+                );
+                contrast_chips = contrast_chips.child(chip);
+            }
+
+            // Visual M3 Animated Wallpaper Mode Picker (mini canvas preview tiles!)
+            let ambient_options: &[(M3AmbientMode, &str, f32)] = &[
+                (M3AmbientMode::Off, if ru { "Выкл" } else { "Off" }, 0.0),
+                (M3AmbientMode::Subtle, if ru { "Мягко" } else { "Subtle" }, 0.38),
+                (M3AmbientMode::Expressive, "Expressive", 0.92),
+            ];
+            let mut ambient_chips = row().key("excode-m3-ambient").gap(6.0).wrap();
+            for &(amb, name, alpha) in ambient_options {
+                let active = snap.m3_ambient_mode == amb;
+                let mini_preview = el()
+                    .size(20.0, 16.0)
+                    .radius(5.0)
+                    .center()
+                    .fill(p.bg_base)
+                    .border(1.0, p.border)
+                    .children((alpha > 0.05).then(|| {
+                        el()
+                            .size(10.0, 10.0)
+                            .radius(999.0)
+                            .fill(p.accent.alpha(alpha))
+                    }));
+                let chip = opencode_ui::excode_fx::interactive_pill(
+                    row()
+                        .key(format!("m3-amb-{}", amb.as_str()))
+                        .px(10.0)
+                        .py(6.0)
+                        .gap(6.0)
+                        .center_y()
+                        .radius(12.0)
+                        .fill(if active { p.row_active } else { p.layer1 })
+                        .border(if active { 2.0 } else { 1.0 }, if active { p.accent } else { p.border })
+                        .hover(p.layer2)
+                        .cursor(Cursor::Pointer)
+                        .child(mini_preview)
+                        .child(
+                            text(name)
+                                .font(if active { CHIP_ACTIVE_STYLE } else { CHIP_STYLE })
+                                .color(if active { p.on_secondary_container } else { p.text }),
+                        )
+                        .on_press(move |h: &mut H, tx: &mut Tx| {
+                            apply(h, tx, |a| a.m3_ambient_mode = amb);
+                        }),
+                );
+                ambient_chips = ambient_chips.child(chip);
+            }
+
+            let chroma_lbl = format!("{}%", (snap.m3_chroma_scale * 100.0).round() as i32);
+            let morph_on = snap.m3_shape_morph;
 
             let wp_on = snap.wallpaper_color;
             let wp_detected = opencode_ui::wallpaper_color::detect_wallpaper_seed();
@@ -464,38 +1026,125 @@ fn themes_tab<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, snap: &Exco
                 p,
                 "excode-m3-section",
                 vec![
+                    picker_panel,
                     setting(
                         p,
                         "excode-wp-row",
                         if ru { "Цвет обоев рабочего стола" } else { "Desktop wallpaper color" },
                         &wp_desc,
                         row()
-                            .gap(10.0)
+                            .gap(8.0)
                             .center_y()
                             .children(wp_detected.as_deref().map(|c| {
                                 el().size(18.0, 18.0).radius(999.0).fill(hex(c)).border(1.5, p.border)
                             }))
+                            .child(pill_chip::<H>(
+                                p,
+                                "excode-wp-refresh",
+                                if ru { "Обновить" } else { "Refresh" },
+                                false,
+                                |h, tx| {
+                                    opencode_ui::wallpaper_color::invalidate_cache();
+                                    apply(h, tx, |a| {
+                                        a.wallpaper_color = true;
+                                        if a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                            a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                                        }
+                                        a.active_theme = Some("excode:excode-material-you".to_owned());
+                                    });
+                                },
+                            ))
                             .child(switch(p, "excode-wp-toggle", wp_on).on_press(move |h: &mut H, tx: &mut Tx| {
                                 opencode_ui::wallpaper_color::invalidate_cache();
                                 apply(h, tx, |a| {
                                     a.wallpaper_color = !wp_on;
+                                    if a.wallpaper_color && a.m3_scheme_variant == M3SchemeVariant::Monochrome {
+                                        a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                                    }
                                     a.active_theme = Some("excode:excode-material-you".to_owned());
                                 });
                             })),
                     ),
                     setting(
                         p,
-                        "excode-m3-seed-row",
-                        if ru { "Палитра Material You (Seed)" } else { "Material You Seed" },
-                        if ru { "Базовый цвет HCT для всей схемы интерфейса" } else { "Base HCT color used to generate the M3 scheme" },
-                        seed_swatches,
+                        "excode-m3-btn-row",
+                        if ru { "Форма кнопок M3 Expressive" } else { "M3 Expressive button shape" },
+                        if ru { "8 форм M3 для кнопок, бейджей, режима и модели" } else { "8 M3 Expressive shapes for buttons, badges, mode & model" },
+                        btn_styles,
                     ),
                     setting(
                         p,
-                        "excode-m3-btn-row",
-                        if ru { "Форма кнопок M3 Expressive" } else { "M3 Expressive button shape" },
-                        if ru { "Геометрия кнопок и интерактивных элементов" } else { "Shape contour for buttons and interactive controls" },
-                        btn_styles,
+                        "excode-m3-contrast-row",
+                        if ru { "Контрастность M3" } else { "M3 Contrast Level" },
+                        if ru { "Стандартный, повышенный или высокий контраст текста и границ" } else { "Standard, medium, or high tonal contrast for text & outlines" },
+                        contrast_chips,
+                    ),
+                    setting(
+                        p,
+                        "excode-m3-chroma-row",
+                        if ru { "Насыщенность (Chroma)" } else { "Chroma Intensity" },
+                        &chroma_lbl,
+                        glass_slider::<H>(p, "m3-chroma-slider", snap.m3_chroma_scale, 0.5, 1.6, 0.05, |h, v, tx| {
+                            apply(h, tx, |a| a.m3_chroma_scale = v);
+                        }),
+                    ),
+                    setting(
+                        p,
+                        "excode-m3-ambient-row",
+                        if ru { "Анимированные обои M3" } else { "M3 Animated Wallpaper" },
+                        if ru { "Интенсивность анимированных органических фигур M3 на фоне" } else { "Intensity of animated M3 Expressive organic shapes on canvas" },
+                        ambient_chips,
+                    ),
+                    setting(
+                        p,
+                        "excode-m3-morph-row",
+                        if ru { "Морфинг формы при нажатии" } else { "Shape morph on press" },
+                        if ru { "Чёткий отклик M3 Expressive без пружин Liquid Glass" } else { "Crisp M3 Expressive tactile press morph (no Liquid Glass jelly)" },
+                        switch(p, "excode-m3-morph-toggle", morph_on).on_press(move |h: &mut H, tx: &mut Tx| {
+                            apply(h, tx, |a| a.m3_shape_morph = !morph_on);
+                        }),
+                    ),
+                    setting(
+                        p,
+                        "excode-m3-reset-row",
+                        if ru { "Сбросить настройки по умолчанию" } else { "Reset settings to defaults" },
+                        if ru { "Вернуть стандартный цвет, яркость, форму кнопок и параметры M3" } else { "Restore default Material You color, brightness, shapes and options" },
+                        row()
+                            .gap(8.0)
+                            .center_y()
+                            .child(pill_chip::<H>(
+                                p,
+                                "excode-m3-reset-btn",
+                                if ru { "↺ Сбросить M3" } else { "↺ Reset M3" },
+                                false,
+                                |h, tx| {
+                                    apply(h, tx, |a| {
+                                        let def = ExcodeAppearance::default();
+                                        a.m3_seed = def.m3_seed;
+                                        a.m3_button_style = def.m3_button_style;
+                                        a.m3_scheme_variant = M3SchemeVariant::Expressive;
+                                        a.m3_contrast = def.m3_contrast;
+                                        a.m3_ambient_mode = def.m3_ambient_mode;
+                                        a.m3_chroma_scale = def.m3_chroma_scale;
+                                        a.m3_brightness = def.m3_brightness;
+                                        a.m3_shape_morph = def.m3_shape_morph;
+                                        a.wallpaper_color = false;
+                                        a.radius_scale = def.radius_scale;
+                                        a.active_theme = Some("excode:excode-material-you".to_owned());
+                                    });
+                                },
+                            ))
+                            .child(pill_chip::<H>(
+                                p,
+                                "excode-m3-reset-all-btn",
+                                if ru { "Сбросить всё" } else { "Reset all" },
+                                false,
+                                |h, tx| {
+                                    let snap = excode_style::reset_defaults();
+                                    h.sync_excode_appearance(&snap, tx);
+                                    bump_ui();
+                                },
+                            )),
                     ),
                 ],
             ))
@@ -593,10 +1242,13 @@ fn themes_tab<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, snap: &Exco
                         "excode-glass-mode-row",
                         if ru { "Вариант стекла" } else { "Glass variant" },
                         if ru { "Clear — прозрачное, Tinted — с мягкой тонировкой" } else { "Clear transparent glass or softly tinted frost" },
-                        row()
-                            .gap(6.0)
-                            .child(pill_chip::<H>(p, "glass-clear", "Clear", !tinted, |h, tx| apply(h, tx, |a| a.glass_tinted = false)))
-                            .child(pill_chip::<H>(p, "glass-tinted", "Tinted", tinted, |h, tx| apply(h, tx, |a| a.glass_tinted = true))),
+                        opencode_ui::excode_fx::glass_segmented_control::<H>(
+                            p,
+                            "excode-glass-var-seg",
+                            &["Clear", "Tinted"],
+                            usize::from(tinted),
+                            |h, idx, tx| apply(h, tx, |a| a.glass_tinted = idx == 1),
+                        ),
                     ),
                     setting(
                         p,
@@ -718,13 +1370,27 @@ fn tuning_tab<H: SettingsHost + 'static>(p: &Pal, snap: &ExcodeAppearance, ru: b
         ("1.5×", 1.5),
         ("2.0×", 2.0),
     ];
-    let mut scale_row = row().key("excode-radius-scales").gap(6.0).wrap();
-    for &(label, val) in scales {
-        let active = (snap.radius_scale - val).abs() < 0.05;
-        scale_row = scale_row.child(pill_chip::<H>(p, label, label, active, move |h, tx| {
-            apply(h, tx, |a| a.radius_scale = val);
-        }));
-    }
+    let scale_row = if excode_style::is_liquid_glass() {
+        let labels = ["0.5×", "0.75×", "1.0×", "1.25×", "1.5×", "2.0×"];
+        let active_idx = scales
+            .iter()
+            .position(|&(_, val)| (snap.radius_scale - val).abs() < 0.05)
+            .unwrap_or(2);
+        opencode_ui::excode_fx::glass_segmented_control::<H>(p, "excode-radius-seg", &labels, active_idx, move |h, idx, tx| {
+            if let Some(&(_, val)) = scales.get(idx) {
+                apply(h, tx, |a| a.radius_scale = val);
+            }
+        })
+    } else {
+        let mut r = row().key("excode-radius-scales").gap(6.0).wrap();
+        for &(label, val) in scales {
+            let active = (snap.radius_scale - val).abs() < 0.05;
+            r = r.child(segmented_chip::<H>(p, "excode-radius-pill", label, label, active, move |h, tx| {
+                apply(h, tx, |a| a.radius_scale = val);
+            }));
+        }
+        r
+    };
 
     let current_font = snap.ui_font.as_deref().unwrap_or("");
     let mut font_rows = col().key("excode-fonts-grid").w_full().gap(6.0);
@@ -861,21 +1527,33 @@ pub(crate) fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El 
     let snap = excode_style::current();
     let tab = ACTIVE_TAB.load(Ordering::Relaxed);
 
-    let tabs = row()
-        .key("excode-subtabs")
-        .gap(6.0)
-        .child(pill_chip::<H>(p, "excode-tab-btn-themes", if ru { "Темы и скины" } else { "Themes & Skins" }, tab == 0, |_, _| {
-            ACTIVE_TAB.store(0, Ordering::Relaxed);
+    let tabs = if excode_style::is_liquid_glass() {
+        let labels = if ru {
+            ["Темы и скины", "Настройка", "Маскот Clawd"]
+        } else {
+            ["Themes & Skins", "Tuning", "Clawd Mascot"]
+        };
+        opencode_ui::excode_fx::glass_segmented_control::<H>(p, "excode-subtabs-seg", &labels, tab as usize, |_, idx, _| {
+            ACTIVE_TAB.store(idx as u8, Ordering::Relaxed);
             bump_ui();
-        }))
-        .child(pill_chip::<H>(p, "excode-tab-btn-tuning", if ru { "Настройка" } else { "Tuning" }, tab == 1, |_, _| {
-            ACTIVE_TAB.store(1, Ordering::Relaxed);
-            bump_ui();
-        }))
-        .child(pill_chip::<H>(p, "excode-tab-btn-mascot", if ru { "Маскот Clawd" } else { "Clawd Mascot" }, tab == 2, |_, _| {
-            ACTIVE_TAB.store(2, Ordering::Relaxed);
-            bump_ui();
-        }));
+        })
+    } else {
+        row()
+            .key("excode-subtabs")
+            .gap(6.0)
+            .child(segmented_chip::<H>(p, "excode-subtab-pill", "excode-tab-btn-themes", if ru { "Темы и скины" } else { "Themes & Skins" }, tab == 0, |_, _| {
+                ACTIVE_TAB.store(0, Ordering::Relaxed);
+                bump_ui();
+            }))
+            .child(segmented_chip::<H>(p, "excode-subtab-pill", "excode-tab-btn-tuning", if ru { "Настройка" } else { "Tuning" }, tab == 1, |_, _| {
+                ACTIVE_TAB.store(1, Ordering::Relaxed);
+                bump_ui();
+            }))
+            .child(segmented_chip::<H>(p, "excode-subtab-pill", "excode-tab-btn-mascot", if ru { "Маскот Clawd" } else { "Clawd Mascot" }, tab == 2, |_, _| {
+                ACTIVE_TAB.store(2, Ordering::Relaxed);
+                bump_ui();
+            }))
+    };
 
     let tab_anim = if excode_style::animations_enabled() {
         Transition::offset(0.0, 12.0)

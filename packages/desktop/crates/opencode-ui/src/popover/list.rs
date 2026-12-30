@@ -331,7 +331,26 @@ impl List {
     /// same `query`.
     pub fn slide(&mut self, k: &Knobs, p: &Pal, query: &str) {
         let fill = self.stuck.as_ref().map_or(p.row_active, |s| s.lit);
-        self.under = self.lit.map(|y| slide::highlight(k, fill, self.look, y, query));
+        self.under = self.lit.map(|y| slide::highlight(k, fill, p.dark, self.look, y, query));
+    }
+
+    /// Liquid Glass programmatic sliding 3D lens capsule for popup menus and selects that do not
+    /// carry `Knobs` (e.g. settings dropdowns like language/theme pickers).
+    pub fn slide_glass(&mut self, dark: bool, lane_id: &'static str) {
+        if !crate::excode_style::is_liquid_glass() {
+            return;
+        }
+        if let Some(y) = self.lit {
+            self.under = Some(crate::excode_fx::glass_glide_slot(
+                lane_id,
+                y,
+                self.look.row_h_for_pointer(),
+                self.look.inset,
+                dark,
+            ));
+        } else {
+            crate::excode_fx::glass_glide_slot_reset(lane_id);
+        }
     }
 
     /// Anything else (an empty state), `h` tall.
